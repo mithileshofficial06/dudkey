@@ -29,6 +29,12 @@ export function fromUnits(units: bigint): string {
   return `${units / UNITS}${part && `.${part}`}`;
 }
 
+/** Units the way people write amounts: 1,000,000.5 */
+export function pretty(units: bigint): string {
+  const [whole = '0', part] = fromUnits(units).split('.');
+  return BigInt(whole).toLocaleString('en') + (part ? `.${part}` : '');
+}
+
 /** The account that issues a token. */
 export function issuerOf(token: Asset): string {
   const issuer = token.getIssuer();

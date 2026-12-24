@@ -11,13 +11,13 @@
  */
 
 import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
-import { type Way, find, inWords, readAccount } from './find.ts';
+import { HALF_XLM, type Way, find, inWords, readAccount, supplyOf, tiedUp } from './find.ts';
 import type { Answer, Net, Party } from './network.ts';
-import { type Terms, openPot } from './pot.ts';
-import { approve, fromUnits, issuerOf, parseToken } from './token.ts';
+import { type Terms, openPot, readPots } from './pot.ts';
+import { approve, deployContract, fromUnits, issuerOf, parseToken } from './token.ts';
 
-/** What a sealed account has to keep. The rest can go home before the lock. */
-const RESERVE = 10_000_000n;
+/** Covers the fees of everything before the lock, and then some. */
+const FEES = 10_000_000n;
 /** Covers the fee of the last transaction. */
 const LAST_FEE = 1_000_000n;
 /** A transaction holds 100 operations. Some are needed for the keys. */
@@ -27,7 +27,7 @@ export type Step =
   | { step: 'find'; ways: Way[]; complete: boolean }
   | { step: 'swap'; closed: Way[]; answer: Answer }
   | { step: 'clean'; closed: Way[]; answers: Answer[] }
-  | { step: 'pot'; answer: Answer }
+  | { step: 'pot'; most: bigint; answer: Answer }
   | { step: 'lock'; returned: bigint; answer: Answer }
   | { step: 'check'; ways: Way[] };
 
@@ -38,8 +38,11 @@ export interface SealOptions {
   fresh: Keypair;
   /** Where the money goes: spare XLM now, and the pot if nobody wins it. */
   refundTo: string;
-  /** The deposit. The issuer pays it, so it must hold enough XLM. */
-  pot?: Pick<Terms, 'most' | 'xlm' | 'ends'>;
+  /**
+   * The deposit. The issuer pays it, so it must hold enough XLM. Without `most`
+   * the promise is: never more than what exists once the old keys are off.
+   */
+  pot?: Pick<Terms, 'xlm' | 'ends'> & Partial<Pick<Terms, 'most'>>;
   /** Addresses that may have an allowance older than the network remembers. */
   spenders?: string[];
 }
@@ -47,7 +50,7 @@ export interface SealOptions {
 /** Runs the steps one by one, and stops with an error if one is refused. */
 export async function* seal(net: Net, token: Asset, options: SealOptions): AsyncGenerator<Step> {
   const issuer = issuerOf(token);
-  const { fresh, refundTo, pot, spenders = [] } = options;
+  const { fresh, refundTo, spenders = [] } = options;
   const before: Party = { address: issuer, keys: options.keys };
   const after: Party = { address: issuer, keys: [fresh] };
 
@@ -58,8 +61,13 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const sign = found.ways.find((way) => way.way === 'sign');
   if (!sign) throw new Error('This issuer is locked already');
 
-  // After an interrupted run the new key is already in place.
-  if (!sign.signers.every(({ key }) => key === fresh.publicKey())) {
+  // After an interrupted run the new key is in place, and the pot may be there too.
+  const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
+  let { pot } = options;
+  if (pot && resumed && (await isOpen(net, token, { ...pot, refundTo }))) pot = undefined;
+  if (pot) await canPay(net, issuer, pot.xlm);
+
+  if (!resumed) {
     const offers = found.ways.filter((way) => way.way === 'offer');
     while (offers.length > OFFERS_AT_ONCE) {
       const batch = offers.splice(0, OFFERS_AT_ONCE);
@@ -67,15 +75,15 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
     }
     const answer = await net.send(before, [
       ...offers.map(cancel(token)),
-      Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } }),
       ...sign.signers.filter(({ key }) => key !== issuer).map(({ key }) => remove(key)),
+      Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } }),
       Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }),
     ]);
     yield { step: 'swap', closed: offers, answer: mustWork('swap', answer) };
   }
 
   // From here on nobody else can sign. What is found now is all there is.
-  const { ways } = await find(net, token, spenders);
+  const { ways, hasContract } = await find(net, token, spenders);
   const allowances = ways.filter((way) => way.way === 'allowance');
   const answers: Answer[] = [];
   for (const { spender } of allowances) {
@@ -89,18 +97,19 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   yield { step: 'clean', closed: [...allowances, ...offers], answers };
 
   if (pot) {
+    // The pot looks at the token through the token's own contract.
+    if (!hasContract) mustWork('contract', await net.call(after, deployContract(token)));
     // The last thing this key signs is a reward for anyone who can use it again.
-    const terms = { ...pot, funder: issuer, refundTo };
-    yield {
-      step: 'pot',
-      answer: mustWork('pot', await net.call(after, openPot(net, token, terms))),
-    };
+    const most = pot.most ?? (await supplyOf(net, token, await net.ledger()));
+    const terms = { ...pot, most, funder: issuer, refundTo };
+    const answer = mustWork('pot', await net.call(after, openPot(net, token, terms)));
+    yield { step: 'pot', most, answer };
   }
 
   // Signatures are checked before anything happens, so the key can turn itself
   // off and still send the spare XLM home in the same transaction.
-  const { balance } = await readAccount(net, issuer);
-  const spare = BigInt(balance) - RESERVE - LAST_FEE;
+  const account = await read(net, issuer);
+  const spare = BigInt(account.balance) - (tiedUp(account) - HALF_XLM) - LAST_FEE;
   const lock = [remove(fresh.publicKey())];
   if (spare > 0n) {
     const amount = fromUnits(spare);
@@ -112,6 +121,30 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const left = await find(net, token, spenders);
   yield { step: 'check', ways: left.ways };
   if (left.ways.length > 0) throw new Error(`Still open: ${left.ways.map(inWords).join(', ')}`);
+}
+
+/** Stops before anything has changed, if there is not enough XLM to finish. */
+export async function canPay(net: Net, issuer: string, xlm: bigint): Promise<void> {
+  const account = await read(net, issuer);
+  const missing = xlm + FEES + HALF_XLM + tiedUp(account) - BigInt(account.balance);
+  if (missing <= 0n) return;
+  throw new Error(`The issuer needs ${fromUnits(missing)} more XLM for the pot and the fees`);
+}
+
+async function read(net: Net, address: string) {
+  const account = await readAccount(net, address);
+  if (!account) throw new Error(`There is no account ${address}`);
+  return account;
+}
+
+async function isOpen(net: Net, token: Asset, terms: Pick<Terms, 'xlm' | 'refundTo'>) {
+  return (await readPots(net, token)).some(
+    ({ state, funder, refundTo, xlm }) =>
+      state === 'open' &&
+      funder === issuerOf(token) &&
+      refundTo === terms.refundTo &&
+      xlm === terms.xlm,
+  );
 }
 
 function cancel(token: Asset) {
