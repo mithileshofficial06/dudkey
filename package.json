@@ -1,0 +1,30 @@
+{
+  "name": "dudkey",
+  "version": "0.1.0",
+  "description": "Lock a Stellar token for good, and leave money behind for anyone who can still open it",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "repository": "github:mithileshofficial06/dudkey",
+  "bin": {
+    "dudkey": "src/cli.ts"
+  },
+  "scripts": {
+    "demo": "node src/demo.ts",
+    "dudkey": "node src/cli.ts",
+    "check": "tsc",
+    "build:contract": "stellar contract build --package dudkey-pot --out-dir artifacts --meta source_repo=github:mithileshofficial06/dudkey",
+    "deploy:contract": "npm run build:contract && node scripts/deploy.ts",
+    "test": "node --test \"test/*.test.ts\""
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^7.1.2"
+  }
+}
