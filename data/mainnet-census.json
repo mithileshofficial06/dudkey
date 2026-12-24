@@ -1,0 +1,921 @@
+{
+  "network": "mainnet",
+  "ledger": 66171071,
+  "readAt": "2026-12-24T21:22:57.779Z",
+  "buckets": 21,
+  "bytesRead": 15143550756,
+  "entriesRead": 132357397,
+  "issuers": 157723,
+  "lockedIssuers": 115972,
+  "goneIssuers": 8653,
+  "tokens": [
+    {
+      "holdersAtLeast": 1,
+      "tokens": 399527,
+      "locked": 120040,
+      "gone": 15001
+    },
+    {
+      "holdersAtLeast": 10,
+      "tokens": 70810,
+      "locked": 10847,
+      "gone": 7750
+    },
+    {
+      "holdersAtLeast": 100,
+      "tokens": 30057,
+      "locked": 2953,
+      "gone": 3155
+    },
+    {
+      "holdersAtLeast": 1000,
+      "tokens": 5606,
+      "locked": 479,
+      "gone": 371
+    }
+  ],
+  "tokenContracts": 679,
+  "tokensWithAnotherAdmin": 170,
+  "allowancesOfAnyKind": 49798,
+  "leaking": [
+    {
+      "token": "NLT:GAX25ZVO4JVPEDK3R7EUFCGVI5XCOQGMVGQNZVFLGY2RWTBIQBW2ZNLT",
+      "holders": 2499,
+      "supply": "317607337892603487",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1024300209",
+          "amount": "84304187944736658",
+          "wants": "SDEXEX:GBQHMDRWV3WU5YACBUUCBY4Y6PPWBJXW5WCSG5XJ63FC4HXJNGXYFD5J",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "BLND:GDJEHTBE6ZHUXSWFI642DCGLUOECLHPF3KSXHPXTSTJ7E3JF6MQ5EZYY",
+      "holders": 2361,
+      "supply": "1199684035587128",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CCOQM6S7ICIUWA225O5PSJWUBEMXGFSSW2PQFO6FP4DQEKMS5DASRGRR"
+        }
+      ]
+    },
+    {
+      "token": "USDT0:GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
+      "holders": 376,
+      "supply": "182273038155503",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CA3GUWLOS3QKN6WNRAELSUDSKLDTVTWEDJ3KLGAJG3SIWGA5L3KZYWGJ"
+        }
+      ]
+    },
+    {
+      "token": "BLNT:GAP2ACGH3O6TRFAERGM4USJ6XWU3U2BFIK224JPV6NI3CUNEEEGTBTFB",
+      "holders": 132,
+      "supply": "1571900479999982",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CDSO6FQSBJ3U3AJHBNNLHHKSMKTTDDN3GLGF3KZTMXBFV7SVB43ZJERT"
+        }
+      ]
+    },
+    {
+      "token": "POTATODOG:GA7DR7OUA2KTCDG26YPHRE4EFJHFX4OF4XDVZXNIZE5L3CSUG7QNOSKL",
+      "holders": 114,
+      "supply": "353696304756080",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1497926218",
+          "amount": "111111110000000",
+          "wants": "XLM",
+          "price": "0.0100000"
+        },
+        {
+          "way": "offer",
+          "id": "1497940214",
+          "amount": "111111110000000",
+          "wants": "XLM",
+          "price": "0.1000000"
+        },
+        {
+          "way": "offer",
+          "id": "1497940215",
+          "amount": "111111110000000",
+          "wants": "XLM",
+          "price": "1.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1497940216",
+          "amount": "90748135215000",
+          "wants": "XLM",
+          "price": "0.0010000"
+        },
+        {
+          "way": "offer",
+          "id": "1497940219",
+          "amount": "111111110000000",
+          "wants": "XLM",
+          "price": "0.0050000"
+        }
+      ]
+    },
+    {
+      "token": "ABRN:GAUEVAZQ5ALR4246WJTASDFUJZEQ6G5SA255M5PHNZHN33HX7PFILW7H",
+      "holders": 83,
+      "supply": "4499999498148751",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1551757615",
+          "amount": "999939266846245",
+          "wants": "XLM",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "CARAT:GBSIV2BPYIEUBJ6CBT5AYYEEP2U2MDPQSENJKIRK5JTD5KXNH6DJFU65",
+      "holders": 45,
+      "supply": "19715313068439004",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "473967158",
+          "amount": "7394874009",
+          "wants": "XLM",
+          "price": "0.9830800"
+        }
+      ]
+    },
+    {
+      "token": "XLD:GBE6IZPK5MPLVPMD3NZ2YW5BY4GBB5IDYDXTIERGA3A5S2XANCUCTXLD",
+      "holders": 45,
+      "supply": "25031520394",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CBMUXOGMG724UVTP54JGR447IDGA47NSRASBXQIWSEFEYB45YC4BIRIT"
+        }
+      ]
+    },
+    {
+      "token": "JEWEL:GBSIV2BPYIEUBJ6CBT5AYYEEP2U2MDPQSENJKIRK5JTD5KXNH6DJFU65",
+      "holders": 39,
+      "supply": "11426412198736741",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "473970461",
+          "amount": "9404438251",
+          "wants": "XLM",
+          "price": "7.2032236"
+        }
+      ]
+    },
+    {
+      "token": "oUSD:GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT",
+      "holders": 31,
+      "supply": "1899990000000",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CDAFTSXPZFIVOXVP3FMZ6ARUHQZM3CICFSCQZPHFCZCXKPNWCX4HRDC2"
+        }
+      ]
+    },
+    {
+      "token": "ChickenT:GA5UTE3E7YBACHTRXCTOMPI4ODY7DZFY234FYLATD3VALB5WKKKUKYRK",
+      "holders": 30,
+      "supply": "213611581569333333",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "601824139",
+          "amount": "5903418420000000",
+          "wants": "XLM",
+          "price": "0.0000010"
+        }
+      ]
+    },
+    {
+      "token": "LIPS:GCKXPGCNHLHZFDHZHHLEKJ4BSDJ2H7RHCU7VHH35UNTCQYH4BHJCSF4J",
+      "holders": 13,
+      "supply": "3928130947370410343",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1174311788",
+          "amount": "11254255620000000",
+          "wants": "XLM",
+          "price": "0.0000001"
+        },
+        {
+          "way": "offer",
+          "id": "1174313014",
+          "amount": "118342556200000000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174313160",
+          "amount": "1591503342000000000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174313786",
+          "amount": "2415985011000000000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174314209",
+          "amount": "1495905003000000000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174314640",
+          "amount": "2565200102370000000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174315267",
+          "amount": "3656657268000000000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174316225",
+          "amount": "1130760215531806640",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174316868",
+          "amount": "3397162218686233790",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1174317246",
+          "amount": "50322828352593321",
+          "wants": "XLM",
+          "price": "0.0000000"
+        }
+      ]
+    },
+    {
+      "token": "BRONGE:GCKXPGCNHLHZFDHZHHLEKJ4BSDJ2H7RHCU7VHH35UNTCQYH4BHJCSF4J",
+      "holders": 11,
+      "supply": "2665009940144000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1201049076",
+          "amount": "49003777287136100",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1201189906",
+          "amount": "553546525004433800",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1201190963",
+          "amount": "1106014012643772400",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1201193289",
+          "amount": "8442826066942208172",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223459546",
+          "amount": "1448258739400000000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223460325",
+          "amount": "2117766397842016000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223461172",
+          "amount": "2830358316334619280",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223462092",
+          "amount": "770571205322361600",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223463495",
+          "amount": "8206672717683230000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223464600",
+          "amount": "7088523454826149800",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223465099",
+          "amount": "1018797666878029800",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223465877",
+          "amount": "7859611670329795750",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1223484811",
+          "amount": "374986770398340300",
+          "wants": "XLM",
+          "price": "0.0000000"
+        }
+      ]
+    },
+    {
+      "token": "redneckico:GDTCP6HLG6IYH6T3H66JFNLJKRRERPG2E4BNTGKIWTZ3ZILIRBRD2QJP",
+      "holders": 10,
+      "supply": "231445271548836",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1339041759",
+          "amount": "9999989257018",
+          "wants": "XLM",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "savUSD:GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
+      "holders": 4,
+      "supply": "74389218620030",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CDZH2IMBK2S32IXTRT2C6GXX45VUFWOMKZ42LKCV3XSEVWIA3OLKE7FE"
+        }
+      ]
+    },
+    {
+      "token": "USPC:GARSY67GO23LDNMWLB5CWW7E6AGHGPU5TCDZF4EYO5UMBV4V4R5FRBO2",
+      "holders": 4,
+      "supply": "110233591850660",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CAJPMDOLAKXKQEPNG4XRBSLF7QRQ7I3XIBF24EFLZPXWZEO5QRZCIHWV"
+        }
+      ]
+    },
+    {
+      "token": "MOTEL:GCDOISJAOAXNLOB4R5DAUZGC2CXS6WRRTOHISZXPP5IC3HXG32SX5P4A",
+      "holders": 3,
+      "supply": "10000000015462853",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "434976398",
+          "amount": "9999961745176",
+          "wants": "XLM",
+          "price": "9.4979811"
+        }
+      ]
+    },
+    {
+      "token": "BRTS:GCKXPGCNHLHZFDHZHHLEKJ4BSDJ2H7RHCU7VHH35UNTCQYH4BHJCSF4J",
+      "holders": 3,
+      "supply": "1032860801186000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1231143538",
+          "amount": "638880479339623090",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1231144499",
+          "amount": "661441864346788656",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1231145400",
+          "amount": "837130490743321920",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1231145956",
+          "amount": "851730544086832000",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1231154830",
+          "amount": "9223372036278269152",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1231155738",
+          "amount": "396767472799663552",
+          "wants": "XLM",
+          "price": "0.0000000"
+        },
+        {
+          "way": "offer",
+          "id": "1231156789",
+          "amount": "8190511233926044712",
+          "wants": "XLM",
+          "price": "0.0000000"
+        }
+      ]
+    },
+    {
+      "token": "AIRESOURCE:GCX6SLRZI6BWM2CT5L4CRLOZ36MDKST4CZOL4RMKKAODMREWSKUFHEFE",
+      "holders": 3,
+      "supply": "100055000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1197407187",
+          "amount": "99945000000000",
+          "wants": "XLM",
+          "price": "0.0010000"
+        }
+      ]
+    },
+    {
+      "token": "starUSD:GB4LPUA66I2OZYGIXLZT2AMQZF3NA53PCU6QMXFS7XSPQ5DC2PXYT2D2",
+      "holders": 3,
+      "supply": "10026638868",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CBRLIQFNNUZEQJJL26DQOFO3BI6FRXKUT6DUMJZ7UWO6AXD4ZEINCE76"
+        }
+      ]
+    },
+    {
+      "token": "JUMBOHOTDOG:GAAYV7KGGJLTUWCQP35KPVLDAQQELVGOUPZGSA3E7S4XQO6RS37KSQJL",
+      "holders": 2,
+      "supply": "2000100000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "699181409",
+          "amount": "1999800000000000000",
+          "wants": "XLM",
+          "price": "0.0000001"
+        }
+      ]
+    },
+    {
+      "token": "Ricks:GAU6QR73TKTQFWNZDZJF5N4IRSFKZ36AQLRHGXFWO4PXKXEWYFKSXN5M",
+      "holders": 2,
+      "supply": "1000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "915642674",
+          "amount": "15596004999",
+          "wants": "XLM",
+          "price": "591393247.0000000"
+        }
+      ]
+    },
+    {
+      "token": "INDIANRUPEE:GCD6HSFCFPNJBXCIOU2IEQOJPC7R33ZKHQMXG54SFWTC3ORJXLL3WAMD",
+      "holders": 2,
+      "supply": "9999999990000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "903950507",
+          "amount": "9999999990000000",
+          "wants": "XLM",
+          "price": "0.1000000"
+        },
+        {
+          "way": "offer",
+          "id": "903951922",
+          "amount": "9999999990000000",
+          "wants": "XLM",
+          "price": "0.0900000"
+        }
+      ]
+    },
+    {
+      "token": "DDCH:GCLGOZEWGNHTFXG5HPLDU3JTDZXP3XL3QDVEA23UA4FNIKZL2F5PG6NI",
+      "holders": 2,
+      "supply": "20000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1305776",
+          "amount": "980000000",
+          "wants": "XLM",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "SGB:GCU5XQ5NR7RJZ5SBKIRGKDAT2ZBM6FEBED3XP4NVPLLJPHEWKNSQYKOE",
+      "holders": 2,
+      "supply": "5000004750000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "975901336",
+          "amount": "985250000000000",
+          "wants": "XLM",
+          "price": "0.0000100"
+        }
+      ]
+    },
+    {
+      "token": "BRFC:GC5FLNF5AKG7BGFGWUKZL4UJMB7KR3BLQRSNLQVJMSK7QCHWBDXRTAUE",
+      "holders": 2,
+      "supply": "150000001410000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1631153275",
+          "amount": "139999998590000000",
+          "wants": "XLM",
+          "price": "0.0700000"
+        }
+      ]
+    },
+    {
+      "token": "STARRITE:GC5HRJKF4MLILHMCFSNDEIEFIRN24KJ4SRELRQ5G24G6YCTV2ZQMXQGE",
+      "holders": 2,
+      "supply": "1383619950000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1694468699",
+          "amount": "1235779999993",
+          "wants": "XLM",
+          "price": "0.1111111"
+        },
+        {
+          "way": "offer",
+          "id": "1694469079",
+          "amount": "1235779999993",
+          "wants": "XLM",
+          "price": "0.1111111"
+        },
+        {
+          "way": "offer",
+          "id": "1694470166",
+          "amount": "1235779999998",
+          "wants": "XLM",
+          "price": "0.2222222"
+        },
+        {
+          "way": "offer",
+          "id": "1694470587",
+          "amount": "1235779999999",
+          "wants": "XLM",
+          "price": "0.3333333"
+        },
+        {
+          "way": "offer",
+          "id": "1694472555",
+          "amount": "1235780000000",
+          "wants": "XLM",
+          "price": "0.5555556"
+        },
+        {
+          "way": "offer",
+          "id": "1694473394",
+          "amount": "1235780000000",
+          "wants": "XLM",
+          "price": "0.8888889"
+        }
+      ]
+    },
+    {
+      "token": "BFCO:GC6WX7N6GTUFNO7YFLHCFTEHKKNUFNZEQJEXIR4Q4HZM2ZLYEWWFBWV7",
+      "holders": 2,
+      "supply": "100000001000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1629513167",
+          "amount": "99999999000000000",
+          "wants": "XLM",
+          "price": "0.0070000"
+        }
+      ]
+    },
+    {
+      "token": "SUSHI:GC37GLWOPSIOXNHYGH5ZS3TTU7EAFMN6OPX5Q2NWWXRKCIVY37JXJFZE",
+      "holders": 2,
+      "supply": "224751890",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CCS7E3ABDTFUYZVWXPGGSEO4YCMJSYEFMQHQUQ6D3LEFR6QM5LWAEI3L"
+        }
+      ]
+    },
+    {
+      "token": "SPLDPT:GBBRKYFRHSDUQ3YQRIFR42GZ4OKFMVKCZN7JYFPESVNSRU3WEE4JPI7Q",
+      "holders": 2,
+      "supply": "220505106",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CAALMLLE4COVQE33RTZOKKFJ3FYEAOONOAGKOUST26P23FE4HX5Q7XZB"
+        }
+      ]
+    },
+    {
+      "token": "Zeni:GAIRSBYVZJ2M4YDVOCVJJMNGKUZZKTYSAPMSWXZEZY4R4N6IQEZSJTEI",
+      "holders": 1,
+      "supply": "550000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "733439079",
+          "amount": "500000000000000",
+          "wants": "XLM",
+          "price": "0.3300000"
+        }
+      ]
+    },
+    {
+      "token": "OMEGA:GALTVO2F4JLHFYVOQHDYPI7ZTTYDOEVDFS4WGVJ5KGS6VTJDKLA7PA25",
+      "holders": 1,
+      "supply": "9999988404729811",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1664043869",
+          "amount": "9999988335270189",
+          "wants": "XLM",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "ENESTJOY:GBN4YBEX6LGC66A4VXRPBOH2FRL26TSMNALBF3MVPH53PBF3HVSWZSZH",
+      "holders": 1,
+      "supply": "10000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1156163171",
+          "amount": "10000000000000",
+          "wants": "XLM",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "CCE:GBCI2QKXI3JD5HTEWPC6QLYORFU5PH63EHYQPJHMGQHYE34IQYNKUOJT",
+      "holders": 1,
+      "supply": "100000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "327701047",
+          "amount": "50000000000",
+          "wants": "XLM",
+          "price": "0.0010000"
+        }
+      ]
+    },
+    {
+      "token": "NUBRIX:GBPZN2FDKET7CCGBQT5GIHIEKSJEUUQSXSGK6URGRYGDNDPYF5JRWP2V",
+      "holders": 1,
+      "supply": "100000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1762934770",
+          "amount": "1000000000000000",
+          "wants": "XLM",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "NHCX:GB7JIJSAQOWFQYGZJY7AT2V2LBUN6TRJMPG325ED52P4GGMZV3GW2WS5",
+      "holders": 1,
+      "supply": "117619047",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "64366798",
+          "amount": "199999834761905",
+          "wants": "XLM",
+          "price": "0.2100000"
+        }
+      ]
+    },
+    {
+      "token": "HeliRoulette:GC43ORRWSVHM2G4YD22BGJC66CD3AGLHWSF3RGMH2PZKAJPRMNAASK55",
+      "holders": 1,
+      "supply": "320000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1701159297",
+          "amount": "200000000000000",
+          "wants": "XLM",
+          "price": "3.3900000"
+        }
+      ]
+    },
+    {
+      "token": "ANDU:GC2QDZWUWMZVDZVFG2RX4TT2UQWSV4N2PL5QPGOCC2X2TBQ2T74WKIEA",
+      "holders": 1,
+      "supply": "1000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1322366288",
+          "amount": "990000000000000",
+          "wants": "XLM",
+          "price": "0.1000000"
+        }
+      ]
+    },
+    {
+      "token": "Palpay:GC755ONUZ2FATV4VGQZSAZXDKVDMM3OX4UKZL3SCIR3J42E77RJVHKJT",
+      "holders": 1,
+      "supply": "1000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1166344972",
+          "amount": "10000000000000",
+          "wants": "XLM",
+          "price": "0.5000000"
+        }
+      ]
+    },
+    {
+      "token": "PEPEv2:GDBBRD7YKDGWU3NWHF2Y6N6IHL4OYWNZDN6Z2NKQ5V4WVZE4DWTQZBZ4",
+      "holders": 1,
+      "supply": "610000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1667871598",
+          "amount": "999999390000000",
+          "wants": "XLM",
+          "price": "0.1000000"
+        }
+      ]
+    },
+    {
+      "token": "TRADE2TRAVEL:GDUXZTPVH5PSVN6ITHXPFG4Q5Q2RN3M2PR4WMPFQFN2PPAAWJXLODMJL",
+      "holders": 1,
+      "supply": "1000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1251102786",
+          "amount": "1000000000000000",
+          "wants": "XLM",
+          "price": "0.1000000"
+        },
+        {
+          "way": "offer",
+          "id": "1251229665",
+          "amount": "1000000000000000",
+          "wants": "XLM",
+          "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "GPT:GD75P5W2LDW5B4IIOG3ZYDWKTJ7E3WXAIOEEU4S7XUWDQ5RHSL6FR3A3",
+      "holders": 1,
+      "supply": "7000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1199962568",
+          "amount": "700000000000000",
+          "wants": "XLM",
+          "price": "0.0004000"
+        }
+      ]
+    },
+    {
+      "token": "USDyc:GCXCNO35ZETERHO52P6ON6WPQUZCVPDP4DQQDYAZIQQURKUQCF55MG75",
+      "holders": 1,
+      "supply": "3333330000000",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CAA6D6TDM3TAXDDBDPXQZILTALBQRUDGYSTWXZOM7UGKKUI2IE4YVRYN"
+        }
+      ]
+    },
+    {
+      "token": "BRS:GC2CQTT27K7MMK7AALZ6UAGP72NDPYZ5I5D7QPUF7YW2LLNFMYIR4YEY",
+      "holders": 1,
+      "supply": "50000000",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CASACM7QF4Q6PEGCLYV6WRANMC5T2MM6PYSYVUPFZP2G2COOK3N6FBRS"
+        }
+      ]
+    },
+    {
+      "token": "MXO1:GBX4YEQQHFUHQXJOM6TYEZJVW5EJUXWDAWR55WPNKMDOBJU7D5ODQOF4",
+      "holders": 1,
+      "supply": "40000000",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CASOJPJQVAFVKLWJCHGATTK3WFGALVUIB6RZ6FUFISJTN7AYPWBICNVV"
+        }
+      ]
+    },
+    {
+      "token": "TUSPC:GBBPFVPFE3DOEKPU2TBFFTPAYZB3MOTH3JFLBXWMLKWTRITBM436X46R",
+      "holders": 1,
+      "supply": "10000000",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CCO36YXNA2IC2KACP7LBHK24RK3TLNBTHXPTTVE67VQWMDU7OAIYCBEE"
+        }
+      ]
+    },
+    {
+      "token": "SPLDPTD:GBNXYAM46QXDKPWKHJLONJQFJJMYOAXCHOPL7G344OIKPGSTVD4FPP7P",
+      "holders": 1,
+      "supply": "99999",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CDAQBKP2AAJJPHAHAUDDLNHIWIVTTWAE3VOKPAWLS3LJCIZHHH6D7P7P"
+        }
+      ]
+    }
+  ]
+}

@@ -20,7 +20,8 @@ import {
 export interface Network {
   name: 'testnet' | 'mainnet';
   passphrase: string;
-  rpc: string;
+  /** Public servers. If one refuses to answer, the next one is asked. */
+  rpc: [string, ...string[]];
   horizon: string;
   explorer: string;
   friendbot?: string;
@@ -29,7 +30,7 @@ export interface Network {
 export const TESTNET: Network = {
   name: 'testnet',
   passphrase: Networks.TESTNET,
-  rpc: 'https://soroban-testnet.stellar.org',
+  rpc: ['https://soroban-testnet.stellar.org'],
   horizon: 'https://horizon-testnet.stellar.org',
   explorer: 'https://stellar.expert/explorer/testnet',
   friendbot: 'https://friendbot.stellar.org',
@@ -38,7 +39,12 @@ export const TESTNET: Network = {
 export const MAINNET: Network = {
   name: 'mainnet',
   passphrase: Networks.PUBLIC,
-  rpc: 'https://mainnet.sorobanrpc.com',
+  rpc: [
+    'https://mainnet.sorobanrpc.com',
+    'https://rpc.lightsail.network',
+    'https://soroban-rpc.mainnet.stellar.gateway.fm',
+    'https://stellar.api.onfinality.io/public',
+  ],
   horizon: 'https://horizon.stellar.org',
   explorer: 'https://stellar.expert/explorer/public',
 };
@@ -79,13 +85,33 @@ const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
 export class Net {
   readonly network: Network;
-  readonly server: rpc.Server;
+  server: rpc.Server;
+  /** How many servers have refused to answer so far. */
+  #turn = 0;
   /** The last transaction of each account. An account can only have one under way. */
   readonly #lanes = new Map<string, Promise<unknown>>();
 
   constructor(network: Network) {
     this.network = network;
-    this.server = new rpc.Server(network.rpc);
+    this.server = new rpc.Server(network.rpc[0]);
+  }
+
+  /** Asks something that only reads. A server that is too busy is passed over. */
+  async ask<T>(question: (server: rpc.Server) => Promise<T>): Promise<T> {
+    const { rpc: servers } = this.network;
+    for (let attempt = 1; ; attempt++) {
+      const turn = this.#turn;
+      try {
+        return await question(this.server);
+      } catch (error) {
+        if (attempt >= servers.length * 2) throw error;
+        // Questions run side by side. Only the first one that fails changes the server.
+        if (turn === this.#turn) {
+          this.server = new rpc.Server(servers[++this.#turn % servers.length]!);
+        }
+        await sleep(300 * attempt);
+      }
+    }
   }
 
   /** Sends classic operations in one transaction, paid by `from`. */

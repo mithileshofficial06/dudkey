@@ -1,6 +1,6 @@
 /** Finds every way in which more of a token can still be made. */
 
-import { Address, type Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, type Asset, StrKey, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type Net, sleep } from './network.ts';
 import { contractOf, fromUnits, issuerOf, toUnits } from './token.ts';
 
@@ -8,6 +8,12 @@ import { contractOf, fromUnits, issuerOf, toUnits } from './token.ts';
 const LONGEST_ALLOWANCE = 3_110_400;
 /** One request for events looks at this many ledgers at most. */
 const LEDGERS_PER_REQUEST = 10_000;
+/**
+ * At this ledger we read every allowance on mainnet, see data/mainnet-census.json.
+ * No locked issuer had one left. So an issuer that was locked by then, and that
+ * nobody has touched since, has none today.
+ */
+export const CENSUS_LEDGER = 66_171_071;
 
 export type Way =
   /** Enough keys still count to make units, or to give that right to others. */
@@ -76,11 +82,13 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
   ways.push(...offers);
   ways.push(...(await readAllowances(net, token, [...recent.spenders, ...spenders])));
 
+  const changed = account?.changed ?? ledger;
   // An account that nobody touched for so long was locked before that, or never
   // used. All it ever allowed is dead by now.
-  const quiet = account ? ledger - account.changed : 0;
-  const complete = quiet > LONGEST_ALLOWANCE;
-  return { ledger, ways, complete, allowancesSince: recent.since };
+  const quiet = ledger - changed > LONGEST_ALLOWANCE;
+  const counted =
+    net.network.name === 'mainnet' && signers.length === 0 && changed <= CENSUS_LEDGER;
+  return { ledger, ways, complete: quiet || counted, allowancesSince: recent.since };
 }
 
 /** Whoever can sign for an account. Nobody, if all of them together weigh too little. */
@@ -124,7 +132,7 @@ export function accountKey(address: string): xdr.LedgerKey {
 }
 
 export async function readAccount(net: Net, address: string): Promise<AccountEntry> {
-  const { entries } = await net.server.getLedgerEntries(accountKey(address));
+  const { entries } = await net.ask((server) => server.getLedgerEntries(accountKey(address)));
   const val = entries[0]?.val;
   if (val?.type !== 'account') throw new Error(`There is no account ${address}`);
   return val.value.toJson() as unknown as AccountEntry;
@@ -132,15 +140,15 @@ export async function readAccount(net: Net, address: string): Promise<AccountEnt
 
 async function readIssuer(net: Net, token: Asset) {
   const contract = new Address(contractOf(net, token)).toScAddress();
-  const { entries, latestLedger } = await net.server.getLedgerEntries(
-    accountKey(issuerOf(token)),
-    xdr.LedgerKey.contractData(
-      new xdr.LedgerKeyContractData({
-        contract,
-        key: xdr.ScVal.scvLedgerKeyContractInstance(),
-        durability: xdr.ContractDataDurability.persistent,
-      }),
-    ),
+  const instance = xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract,
+      key: xdr.ScVal.scvLedgerKeyContractInstance(),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
+  const { entries, latestLedger } = await net.ask((server) =>
+    server.getLedgerEntries(accountKey(issuerOf(token)), instance),
   );
   let account: { entry: AccountEntry; changed: number } | undefined;
   let admin: string | undefined;
@@ -177,8 +185,13 @@ async function readOffers(net: Net, token: Asset): Promise<Way[]> {
 }
 
 /** Everybody whom the issuer gave an allowance in the days that the network remembers. */
-async function recentSpenders(net: Net, token: Asset) {
-  const { oldestLedger, latestLedger } = await net.server.getHealth();
+function recentSpenders(net: Net, token: Asset) {
+  // Each server remembers other days, so one of them has to answer all of it.
+  return net.ask((server) => spendersOn(server, contractOf(net, token), issuerOf(token)));
+}
+
+async function spendersOn(server: rpc.Server, contract: string, issuer: string) {
+  const { oldestLedger, latestLedger } = await server.getHealth();
   // The oldest ledger may be gone by the time the first request arrives.
   const since = oldestLedger + 50;
   const starts: number[] = [];
@@ -187,26 +200,21 @@ async function recentSpenders(net: Net, token: Asset) {
   const topics = [
     [
       xdr.ScVal.scvSymbol('approve').toXdr('base64'),
-      new Address(issuerOf(token)).toScVal().toXdr('base64'),
+      new Address(issuer).toScVal().toXdr('base64'),
       '*',
       '*',
     ],
   ];
-  const filters = [{ type: 'contract' as const, contractIds: [contractOf(net, token)], topics }];
+  const filters = [{ type: 'contract' as const, contractIds: [contract], topics }];
   const found = await Promise.all(
     starts.map(async (start) => {
       const spenders: string[] = [];
       const endLedger = Math.min(start + LEDGERS_PER_REQUEST, latestLedger + 1);
-      let page = await net.server.getEvents({
-        startLedger: start,
-        endLedger,
-        filters,
-        limit: 1000,
-      });
+      let page = await server.getEvents({ startLedger: start, endLedger, filters, limit: 1000 });
       for (;;) {
         for (const event of page.events) spenders.push(scValToNative(event.topic[2]!));
         if (page.events.length < 1000) return spenders;
-        page = await net.server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
+        page = await server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
       }
     }),
   );
@@ -236,8 +244,8 @@ async function readAllowances(net: Net, token: Asset, spenders: string[]): Promi
   );
   const ways: Way[] = [];
   for (let first = 0; first < keys.length; first += 200) {
-    const { entries, latestLedger } = await net.server.getLedgerEntries(
-      ...keys.slice(first, first + 200),
+    const { entries, latestLedger } = await net.ask((server) =>
+      server.getLedgerEntries(...keys.slice(first, first + 200)),
     );
     for (const { val } of entries) {
       if (val.type !== 'contractData') continue;
