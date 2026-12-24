@@ -13,7 +13,7 @@
  * Nothing is stored on disk except the result, data/mainnet-census.json.
  */
 
-import { writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
@@ -30,10 +30,47 @@ import {
 const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
 const AT_ONCE = 4;
 
+/** Remembers a great many keys by their 64-bit hashes. */
+class Seen {
+  readonly #mask: number;
+  readonly #high: Uint32Array;
+  readonly #low: Uint32Array;
+
+  constructor(bits: number) {
+    this.#mask = 2 ** bits - 1;
+    this.#high = new Uint32Array(2 ** bits);
+    this.#low = new Uint32Array(2 ** bits);
+  }
+
+  /** Returns false if the bytes were added before. */
+  add(bytes: Buffer): boolean {
+    let high = 0x9e3779b9;
+    let low = 0x85ebca6b;
+    for (let at = 0; at < bytes.length; at += 4) {
+      const word = bytes.readInt32BE(at);
+      high = Math.imul(high ^ word, 0xcc9e2d51);
+      high ^= high >>> 15;
+      low = Math.imul(low + word, 0x1b873593);
+      low ^= low >>> 13;
+    }
+    low = Math.imul(low ^ (high >>> 7), 0xe6546b64) >>> 0 || 1; // Zero means an empty slot.
+    high >>>= 0;
+    for (let slot = high & this.#mask; ; slot = (slot + 1) & this.#mask) {
+      if (this.#low[slot] === 0) {
+        this.#high[slot] = high;
+        this.#low[slot] = low;
+        return true;
+      }
+      if (this.#low[slot] === low && this.#high[slot] === high) return false;
+    }
+  }
+}
+
 const seen = {
   entries: 0,
   bytes: 0,
-  /** Tokens that somebody holds or held, as "issuer|code", and how many did. */
+  trustlines: new Seen(process.argv[2] ? 22 : 27),
+  /** Tokens as "issuer|code", and how many accounts hold some. */
   tokens: new Map<string, number>(),
   /** Tokens that an offer of their own issuer makes, or made. */
   offers: new Set<string>(),
@@ -48,7 +85,8 @@ const seen = {
 /** One bucket entry. The checks go from cheap to costly: there are many millions. */
 function read(entry: Buffer): void {
   const kind = entry.readInt32BE(0);
-  if (kind !== 0 && kind !== 2) return; // Only entries that exist, not the deleted ones.
+  if (kind === 1 && entry.readInt32BE(4) === 1) seen.trustlines.add(entry.subarray(8)); // Deleted.
+  if (kind !== 0 && kind !== 2) return;
   switch (entry.readInt32BE(8)) {
     case 1:
       return readTrustline(entry);
@@ -63,6 +101,7 @@ function readTrustline(entry: Buffer): void {
   const token = tokenAt(entry, 48);
   if (!token) return;
   const balance = 48 + (entry.readInt32BE(48) === 1 ? 44 : 52);
+  if (!seen.trustlines.add(entry.subarray(12, balance))) return; // An outdated copy.
   if (entry.readBigInt64BE(balance) > 0n) seen.tokens.set(token, (seen.tokens.get(token) ?? 0) + 1);
 }
 
@@ -180,13 +219,13 @@ console.log(`ledger ${state.currentLedger}: ${chosen.length} buckets`);
 
 const started = Date.now();
 let done = 0;
-await inParallel(chosen, AT_ONCE, async (hash) => {
+for (const hash of chosen) {
   // Reading a bucket twice after an error only finds the same things again.
   await again(`bucket ${hash.slice(0, 8)}`, () => readBucket(hash));
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
   const size = (seen.bytes / 1e9).toFixed(2);
   console.log(`${++done}/${chosen.length} buckets, ${size} GB read, ${seen.entries} entries, ${minutes} min`);
-});
+}
 
 const nameOf = (token: string) => {
   const issuer = StrKey.encodeEd25519PublicKey(Buffer.from(token.slice(0, 32), 'latin1'));
@@ -241,6 +280,13 @@ await inParallel([...suspects], 2, async ([name, spenders]) => {
   leaking.push({ token: name, holders: holders.get(name) ?? 0, supply, ways });
 });
 
+/** How many tokens have at least so many holders, and what became of their issuers. */
+const bySize = [1, 10, 100, 1000].map((atLeast) => {
+  const tokens = [...holders].filter(([, count]) => count >= atLeast).map(([name]) => name);
+  const among = (set: Set<string>) => tokens.filter((name) => set.has(name.split(':')[1]!)).length;
+  return { holdersAtLeast: atLeast, tokens: tokens.length, locked: among(locked), gone: among(gone) };
+});
+
 const result = {
   network: 'mainnet',
   ledger: state.currentLedger,
@@ -248,20 +294,18 @@ const result = {
   buckets: chosen.length,
   bytesRead: seen.bytes,
   entriesRead: seen.entries,
-  tokens: holders.size,
   issuers: issuers.length,
   lockedIssuers: locked.size,
   /** Deleted accounts. Whoever has the old key can pay for the account and is back. */
   goneIssuers: gone.size,
-  tokensOfLockedIssuers: [...holders.keys()].filter((name) => locked.has(name.split(':')[1]!)).length,
-  tokensOfGoneIssuers: [...holders.keys()].filter((name) => gone.has(name.split(':')[1]!)).length,
+  tokens: bySize,
   tokenContracts: seen.contracts.size,
   tokensWithAnotherAdmin: seen.admins.size,
   allowancesOfAnyKind: seen.allowances.size,
   leaking: leaking.sort((a, b) => b.holders - a.holders),
 };
-await writeFile(
-  new URL('../data/mainnet-census.json', import.meta.url),
-  `${JSON.stringify(result, (_, value) => (typeof value === 'bigint' ? String(value) : value), 2)}\n`,
-);
-console.log({ ...result, leaking: result.leaking.length });
+const text = JSON.stringify(result, (_, value) => (typeof value === 'bigint' ? String(value) : value), 2);
+console.log(text);
+const folder = new URL('../data/', import.meta.url);
+await mkdir(folder, { recursive: true });
+await writeFile(new URL('mainnet-census.json', folder), `${text}\n`);
