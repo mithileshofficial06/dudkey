@@ -40,7 +40,7 @@ const NIGHT: Record<Stop, number> = {
 };
 
 const WIDE: Record<Stop, View> = {
-  sign: { x: -4.2, high: 13, bottom: -3.4 },
+  sign: { x: -4.2, high: 14, bottom: -3.6 },
   office: { x: -2.2, high: 8.4, bottom: -2.6 },
   '101': { x: 3.6, high: 8.4, bottom: -2.6 },
   '102': { x: 8.9, high: 8.4, bottom: -2.6 },
