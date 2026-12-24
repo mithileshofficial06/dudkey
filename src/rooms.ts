@@ -1,0 +1,126 @@
+/**
+ * Test tokens that come with the leftovers real tokens have. Testnet only.
+ *
+ * A token is like a motel room, and its issuer like the lock on the door. Over
+ * the years keys were handed out: to a colleague, to a partner, to a machine in
+ * the hall that sells on its own. The question is who can still get in.
+ */
+
+import {
+  Asset,
+  AuthClawbackEnabledFlag,
+  AuthRevocableFlag,
+  Keypair,
+  Operation,
+  type xdr,
+} from '@stellar/stellar-sdk';
+import { type Answer, type Net, type Party, type Prepared, invoke, own, val } from './network.ts';
+import { approve, contractOf, deployContract, issuerOf, toUnits } from './token.ts';
+
+/** Everything that was made of the token before its lock. */
+export const SUPPLY = toUnits('1000000');
+/** What the partner may still make, and what the machine still sells. */
+export const ALLOWED = toUnits('1000000');
+export const ON_SALE = '5000';
+export const PRICE = '0.01';
+
+const LEDGERS_IN_A_DAY = 17_280;
+
+export interface Room {
+  token: Asset;
+  /** The issuer's own key. */
+  master: Keypair;
+  /** A second key, added for a colleague. */
+  coSigner: Keypair;
+  /** An old partner who may still make units. */
+  partner: Keypair;
+  /** Owns the whole supply. */
+  holder: Keypair;
+  /** A payment of new units that the master key signed long before the lock. */
+  signedBefore: Prepared;
+}
+
+/** Makes a token and hands out keys, the way it happens over the years. */
+export async function furnish(net: Net, payer: Party, code: string): Promise<Room> {
+  const [master, coSigner, partner, holder] = [1, 2, 3, 4].map(() => Keypair.random()) as Four;
+  const issuer = master.publicKey();
+  const token = new Asset(code, issuer);
+  const create = (key: Keypair, xlm: string) =>
+    Operation.createAccount({ destination: key.publicKey(), startingBalance: xlm });
+
+  must(
+    'furnish',
+    await net.send(
+      payer,
+      [
+        create(master, '150'),
+        create(partner, '10'),
+        create(holder, '10'),
+        Operation.setOptions({
+          source: issuer,
+          setFlags: AuthRevocableFlag | AuthClawbackEnabledFlag,
+        }),
+        Operation.changeTrust({ source: holder.publicKey(), asset: token }),
+        Operation.payment({
+          source: issuer,
+          destination: holder.publicKey(),
+          asset: token,
+          amount: '1000000',
+        }),
+        Operation.setOptions({
+          source: issuer,
+          signer: { ed25519PublicKey: coSigner.publicKey(), weight: 1 },
+        }),
+        Operation.manageSellOffer({
+          source: issuer,
+          selling: token,
+          buying: Asset.native(),
+          amount: ON_SALE,
+          price: PRICE,
+        }),
+      ],
+      [master, holder],
+    ),
+  );
+  must('contract', await net.call(payer, deployContract(token)));
+  const until = (await net.ledger()) + LEDGERS_IN_A_DAY;
+  const allow = approve(net, token, issuer, partner.publicKey(), ALLOWED, until);
+  must('allowance', await net.call(own(master), allow));
+
+  const payment = invoke(
+    contractOf(net, token),
+    'transfer',
+    val.address(issuer),
+    val.address(holder.publicKey()),
+    val.i128(1n),
+  );
+  const trial = await net.prepare(payer.address, payment);
+  const signedBefore = await net.sign(trial, [own(master)], LEDGERS_IN_A_DAY);
+  return { token, master, coSigner, partner, holder, signedBefore };
+}
+
+type Four = [Keypair, Keypair, Keypair, Keypair];
+
+/** The usual way: take the other signers away and turn the master key off. */
+export function lockByTheBook(net: Net, room: Room): Promise<Answer> {
+  const operations: xdr.Operation[] = [
+    Operation.setOptions({ signer: { ed25519PublicKey: room.coSigner.publicKey(), weight: 0 } }),
+    Operation.setOptions({ masterWeight: 0 }),
+  ];
+  return net.send({ address: issuerOf(room.token), keys: [room.master] }, operations);
+}
+
+/** Accounts with some XLM, to try things from. */
+export async function crowd(net: Net, payer: Party, size: number): Promise<Party[]> {
+  const people = Array.from({ length: size }, () => own(Keypair.random()));
+  const operations = people.map(({ address }) =>
+    Operation.createAccount({ destination: address, startingBalance: '100' }),
+  );
+  must('crowd', await net.send(payer, operations));
+  return people;
+}
+
+export function must(what: string, answer: Answer): Answer {
+  if (!answer.ok) throw new Error(`${what}: ${answer.said}`);
+  return answer;
+}
