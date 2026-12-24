@@ -1,0 +1,20 @@
+[package]
+name = "dudkey-pot"
+description = "Money behind the promise that no more of a Stellar token can ever be made"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish = false
+
+[lib]
+crate-type = ["lib", "cdylib"]
+doctest = false
+
+[dependencies]
+soroban-sdk = { workspace = true }
+
+[dev-dependencies]
+soroban-sdk = { workspace = true, features = ["testutils"] }
+ed25519-dalek = "2.2"
+sha2 = "0.10"
