@@ -1,10 +1,7 @@
-/** Tokens, amounts and the account that issues them. */
+/** Classic tokens, their contracts and the accounts that issue them. */
 
 import { Asset, Operation, StrKey, xdr } from '@stellar/stellar-sdk';
 import { type Net, invoke, val } from './network.ts';
-
-/** One token is ten million units. A unit is the least that can exist. */
-const UNITS = 10_000_000n;
 
 /** Reads "CODE:ISSUER", or "CODE-ISSUER" as explorers write it. */
 export function parseToken(text: string): Asset {
@@ -14,25 +11,6 @@ export function parseToken(text: string): Asset {
     throw new Error('A token is written CODE:ISSUER, for example USDC:GA5Z...KZVN');
   }
   return new Asset(code, issuer);
-}
-
-/** "12.5" tokens in units. */
-export function toUnits(amount: string): bigint {
-  const [, whole, part = ''] = /^(\d+)(?:\.(\d{1,7}))?$/.exec(amount.trim()) ?? [];
-  if (whole === undefined) throw new Error(`Not an amount: ${amount}`);
-  return BigInt(whole) * UNITS + BigInt(part.padEnd(7, '0'));
-}
-
-/** Units as a number of tokens, without needless zeros. */
-export function fromUnits(units: bigint): string {
-  const part = (units % UNITS).toString().padStart(7, '0').replace(/0+$/, '');
-  return `${units / UNITS}${part && `.${part}`}`;
-}
-
-/** Units the way people write amounts: 1,000,000.5 */
-export function pretty(units: bigint): string {
-  const [whole = '0', part] = fromUnits(units).split('.');
-  return BigInt(whole).toLocaleString('en') + (part ? `.${part}` : '');
 }
 
 /** The account that issues a token. */

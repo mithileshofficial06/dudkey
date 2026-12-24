@@ -11,13 +11,14 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';
+import { fromUnits } from './amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from './attacks.ts';
 import { find, inWords } from './find.ts';
 import { type Answer, Net, type Party, type Prepared, TESTNET, own } from './network.ts';
 import { openPot, potContract, readPots } from './pot.ts';
 import { type Room, SUPPLY, crowd, furnish, lockByTheBook, must } from './rooms.ts';
 import { seal } from './seal.ts';
-import { contractOf, fromUnits, issuerOf } from './token.ts';
+import { contractOf, issuerOf } from './token.ts';
 
 type Name = 'OPENED' | 'BYBOOK' | 'SEALED';
 const NAMES: Name[] = ['OPENED', 'BYBOOK', 'SEALED'];

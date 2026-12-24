@@ -1,5 +1,6 @@
 /** The visit: what the page says, what it sends to the network, and what the motel shows of it. */
 
+import { pretty } from '../../src/amount.ts';
 import type { Findings, Way } from '../../src/find.ts';
 import type { Step } from '../../src/seal.ts';
 import type { Look } from './scene/props.ts';
@@ -205,7 +206,7 @@ export class Story {
     const token = room === '101' ? 'BYBOOK' : 'SEALED';
     const words = works
       ? [
-          el('b', {}, `${amount(made)} more ${token}. `),
+          el('b', {}, `${pretty(made)} more ${token}. `),
           thing.item === 'coin'
             ? 'The offer was open when the lock closed, and it still sells.'
             : 'The partner had an allowance, and no guide mentions those.',
@@ -222,9 +223,9 @@ export class Story {
     else $('#seal-log').hidden = true;
 
     const { supply, pot } = this.#stay!.suites[room]!;
-    change($(`#tally-${room} .supply`), amount(supply));
+    change($(`#tally-${room} .supply`), pretty(supply));
     if (pot)
-      change($(`#tally-${room} .pot`), pot.state === 'open' ? `${amount(pot.xlm)} XLM` : 'taken');
+      change($(`#tally-${room} .pot`), pot.state === 'open' ? `${pretty(pot.xlm)} XLM` : 'taken');
 
     const tried = this.#tried[room];
     if (room === '101') {
@@ -464,14 +465,7 @@ function sorry(error: unknown, hint: string): HTMLElement {
 }
 
 /** A large amount without its small change. */
-const round = (units: bigint) => amount(units > 10n ** 10n ? units - (units % 10n ** 7n) : units);
-
-/** Units as people write them: 1,000,000.0000001 */
-function amount(units: bigint): string {
-  const text = units.toString().padStart(8, '0');
-  const rest = text.slice(-7).replace(/0+$/, '');
-  return BigInt(text.slice(0, -7)).toLocaleString('en') + (rest && `.${rest}`);
-}
+const round = (units: bigint) => pretty(units > 10n ** 10n ? units - (units % 10n ** 7n) : units);
 
 function change(element: HTMLElement, text: string): void {
   if (element.textContent === text) return;

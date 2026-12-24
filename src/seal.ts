@@ -11,10 +11,11 @@
  */
 
 import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
+import { fromUnits } from './amount.ts';
 import { HALF_XLM, type Way, find, inWords, readAccount, supplyOf, tiedUp } from './find.ts';
 import type { Answer, Net, Party } from './network.ts';
 import { type Terms, openPot, readPots } from './pot.ts';
-import { approve, deployContract, fromUnits, issuerOf, parseToken } from './token.ts';
+import { approve, deployContract, issuerOf, parseToken } from './token.ts';
 
 /** Covers the fees of everything before the lock, and then some. */
 const FEES = 10_000_000n;

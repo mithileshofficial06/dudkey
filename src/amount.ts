@@ -1,0 +1,23 @@
+/** Amounts. The network counts whole units, people count tokens. */
+
+/** One token is ten million units. A unit is the least that can exist. */
+const UNITS = 10_000_000n;
+
+/** "12.5" tokens in units. */
+export function toUnits(amount: string): bigint {
+  const [, whole, part = ''] = /^(\d+)(?:\.(\d{1,7}))?$/.exec(amount.trim()) ?? [];
+  if (whole === undefined) throw new Error(`Not an amount: ${amount}`);
+  return BigInt(whole) * UNITS + BigInt(part.padEnd(7, '0'));
+}
+
+/** Units as a number of tokens, without needless zeros. */
+export function fromUnits(units: bigint): string {
+  const part = (units % UNITS).toString().padStart(7, '0').replace(/0+$/, '');
+  return `${units / UNITS}${part && `.${part}`}`;
+}
+
+/** Units the way people write amounts: 1,000,000.5 */
+export function pretty(units: bigint): string {
+  const [whole = '0', part] = fromUnits(units).split('.');
+  return BigInt(whole).toLocaleString('en') + (part ? `.${part}` : '');
+}

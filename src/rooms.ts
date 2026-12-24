@@ -14,8 +14,9 @@ import {
   Operation,
   type xdr,
 } from '@stellar/stellar-sdk';
+import { toUnits } from './amount.ts';
 import { type Answer, type Net, type Party, type Prepared, invoke, own, val } from './network.ts';
-import { approve, contractOf, deployContract, issuerOf, toUnits } from './token.ts';
+import { approve, contractOf, deployContract, issuerOf } from './token.ts';
 
 /** Everything that was made of the token before its lock. */
 export const SUPPLY = toUnits('1000000');

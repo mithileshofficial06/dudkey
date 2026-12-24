@@ -1,8 +1,9 @@
 /** Finds every way in which more of a token can still be made. */
 
 import { Address, type Asset, StrKey, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { pretty, toUnits } from './amount.ts';
 import { type Net, sleep } from './network.ts';
-import { contractOf, issuerOf, pretty, toUnits } from './token.ts';
+import { contractOf, issuerOf } from './token.ts';
 
 /** An allowance dies after this many ledgers at the latest, about 180 days. */
 const LONGEST_ALLOWANCE = 3_110_400;

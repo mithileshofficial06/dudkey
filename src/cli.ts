@@ -6,6 +6,7 @@ import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { type Asset, Keypair, StrKey } from '@stellar/stellar-sdk';
+import { fromUnits, pretty, toUnits } from './amount.ts';
 import {
   type Findings,
   find,
@@ -19,7 +20,7 @@ import { type Answer, MAINNET, Net, type Party, TESTNET, own } from './network.t
 import { type Pot, type Proof, claimPot, readPots, refundPot } from './pot.ts';
 import { furnish } from './rooms.ts';
 import { canPay, seal } from './seal.ts';
-import { fromUnits, issuerOf, parseToken, pretty, toUnits } from './token.ts';
+import { issuerOf, parseToken } from './token.ts';
 
 const HELP = `
   npm run dudkey find   CODE:ISSUER   every way in which more of a token can still be made
