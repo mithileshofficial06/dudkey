@@ -197,7 +197,12 @@ async function recentSpenders(net: Net, token: Asset) {
     starts.map(async (start) => {
       const spenders: string[] = [];
       const endLedger = Math.min(start + LEDGERS_PER_REQUEST, latestLedger + 1);
-      let page = await net.server.getEvents({ startLedger: start, endLedger, filters, limit: 1000 });
+      let page = await net.server.getEvents({
+        startLedger: start,
+        endLedger,
+        filters,
+        limit: 1000,
+      });
       for (;;) {
         for (const event of page.events) spenders.push(scValToNative(event.topic[2]!));
         if (page.events.length < 1000) return spenders;
@@ -293,7 +298,8 @@ async function getJson<T>(url: string): Promise<T> {
     // Horizon does not know an account that was deleted. It has no offers then.
     if (response.status === 404) return { _embedded: { records: [] } } as T;
     if (response.ok) return (await response.json()) as T;
-    if (response.status !== 429 || attempt === 6) throw new Error(`Horizon said ${response.status}`);
+    if (response.status !== 429 || attempt === 6)
+      throw new Error(`Horizon said ${response.status}`);
     await sleep(5000 * attempt);
   }
 }

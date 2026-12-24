@@ -146,7 +146,8 @@ export class Net {
     for (let attempt = 1; ; attempt++) {
       const response = await fetch(`${this.network.friendbot}?addr=${address}`);
       if (response.ok) return;
-      if (attempt === 4) throw new Error(`Friendbot said ${response.status}. Try again in a minute.`);
+      if (attempt === 4)
+        throw new Error(`Friendbot said ${response.status}. Try again in a minute.`);
       await sleep(2000 * attempt);
     }
   }

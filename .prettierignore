@@ -1,0 +1,9 @@
+artifacts/
+contracts/
+data/
+deployments/
+evidence/
+dist/
+target/
+web/public/
+web/src/scene/*.json

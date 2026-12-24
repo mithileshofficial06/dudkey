@@ -23,3 +23,6 @@ test_snapshots/
 
 # Local keys and runs
 .dudkey/
+
+# Python
+__pycache__/

@@ -4,3 +4,6 @@
 *.webp binary
 *.woff2 binary
 *.png binary
+*.gz binary
+*.ttf binary
+*.jpg binary

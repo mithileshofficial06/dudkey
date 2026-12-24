@@ -15,16 +15,23 @@
   "scripts": {
     "demo": "node src/demo.ts",
     "dudkey": "node src/cli.ts",
-    "check": "tsc",
+    "web": "vite --config web/vite.config.ts",
+    "build:web": "vite build --config web/vite.config.ts",
+    "check": "tsc && prettier --check .",
+    "format": "prettier --write .",
+    "test": "node --test \"test/*.test.ts\"",
     "build:contract": "stellar contract build --package dudkey-pot --out-dir artifacts --meta source_repo=github:mithileshofficial06/dudkey",
-    "deploy:contract": "npm run build:contract && node scripts/deploy.ts",
-    "test": "node --test \"test/*.test.ts\""
+    "deploy:contract": "npm run build:contract && node scripts/deploy.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
-    "typescript": "^7.1.2"
+    "@types/three": "^0.188.0",
+    "prettier": "^3.10.3",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }

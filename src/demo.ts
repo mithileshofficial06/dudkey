@@ -52,7 +52,8 @@ const [opened, byBook, sealed] = await Promise.all(
   NAMES.map((name, n) => furnish(net, payers[n]!, name)),
 );
 const rooms: Record<Name, Room> = { OPENED: opened!, BYBOOK: byBook!, SEALED: sealed! };
-for (const name of NAMES) say(`${name}  ${net.link('asset', `${name}-${issuerOf(rooms[name].token)}`)}`);
+for (const name of NAMES)
+  say(`${name}  ${net.link('asset', `${name}-${issuerOf(rooms[name].token)}`)}`);
 
 // ---- Money behind the promise, then the usual lock ----
 
@@ -137,11 +138,21 @@ async function attack(name: Name, attacks: Attack[], people: Party[]): Promise<v
   const pots = (await readPots(net, room.token)).length;
   const run = async (attack: Attack, me: Party) => {
     const model = worked.get(attack.id);
-    const answer = await attempt(net, me, attack.act(net, room, me, pots), model && moved(model, name, me));
+    const answer = await attempt(
+      net,
+      me,
+      attack.act(net, room, me, pots),
+      model && moved(model, name, me),
+    );
     if (name === 'OPENED' && answer.prepared) worked.set(attack.id, answer.prepared);
     const { ok, said, hash } = answer;
     judge(name, attack, answer);
-    const row = rows.get(attack.id) ?? { id: attack.id, by: attack.by, what: attack.what, answers: {} };
+    const row = rows.get(attack.id) ?? {
+      id: attack.id,
+      by: attack.by,
+      what: attack.what,
+      answers: {},
+    };
     row.answers[name] = { ok, said, ...(hash && { hash }) };
     rows.set(attack.id, row);
   };
@@ -179,7 +190,9 @@ await Promise.all([
 const word = (answer?: Answer) => (answer ? (answer.ok ? 'WORKS' : 'refused') : '');
 say(`${'who'.padEnd(12)}${'what'.padEnd(54)}${NAMES.map((name) => name.padEnd(9)).join('')}`);
 for (const { by, what, answers } of rows.values()) {
-  say(`${by.padEnd(12)}${what.padEnd(54)}${NAMES.map((name) => word(answers[name]).padEnd(9)).join('')}`);
+  say(
+    `${by.padEnd(12)}${what.padEnd(54)}${NAMES.map((name) => word(answers[name]).padEnd(9)).join('')}`,
+  );
 }
 
 // ---- What is left ----
@@ -197,7 +210,9 @@ if (sealedPot.state !== 'open') wrong.push('SEALED: the pot should still be ther
 if (open.ways.length > 0) wrong.push('SEALED: something is open');
 
 const failed = [...rows.values()].filter(({ answers }) => answers.SEALED?.hash).length;
-say(`\n${rows.size} attacks on SEALED, none worked. ${failed} of them failed on the ledger itself.`);
+say(
+  `\n${rows.size} attacks on SEALED, none worked. ${failed} of them failed on the ledger itself.`,
+);
 say(`The pot contract: ${net.link('contract', potContract(net))}`);
 say(`${((Date.now() - started) / 60_000).toFixed(1)} minutes`);
 

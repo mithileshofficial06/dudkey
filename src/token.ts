@@ -8,7 +8,8 @@ const UNITS = 10_000_000n;
 
 /** Reads "CODE:ISSUER", or "CODE-ISSUER" as explorers write it. */
 export function parseToken(text: string): Asset {
-  const [, code, issuer] = /^\s*([a-zA-Z0-9]{1,12})[:-](G[A-Z2-7]{55})(?:-[12])?\s*$/.exec(text) ?? [];
+  const [, code, issuer] =
+    /^\s*([a-zA-Z0-9]{1,12})[:-](G[A-Z2-7]{55})(?:-[12])?\s*$/.exec(text) ?? [];
   if (!code || !issuer || !StrKey.isValidEd25519PublicKey(issuer)) {
     throw new Error('A token is written CODE:ISSUER, for example USDC:GA5Z...KZVN');
   }

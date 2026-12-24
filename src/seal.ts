@@ -91,7 +91,10 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   if (pot) {
     // The last thing this key signs is a reward for anyone who can use it again.
     const terms = { ...pot, funder: issuer, refundTo };
-    yield { step: 'pot', answer: mustWork('pot', await net.call(after, openPot(net, token, terms))) };
+    yield {
+      step: 'pot',
+      answer: mustWork('pot', await net.call(after, openPot(net, token, terms))),
+    };
   }
 
   // Signatures are checked before anything happens, so the key can turn itself

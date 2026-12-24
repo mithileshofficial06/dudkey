@@ -164,7 +164,9 @@ async function readBucket(hash: string): Promise<void> {
   const path = `${hash.slice(0, 2)}/${hash.slice(2, 4)}/${hash.slice(4, 6)}`;
   const response = await fetch(`${ARCHIVE}/bucket/${path}/bucket-${hash}.xdr.gz`);
   if (!response.ok || !response.body) throw new Error(`bucket ${hash}: ${response.status}`);
-  const stream = Readable.fromWeb(response.body as never).pipe(createGunzip({ chunkSize: 1 << 20 }));
+  const stream = Readable.fromWeb(response.body as never).pipe(
+    createGunzip({ chunkSize: 1 << 20 }),
+  );
   let rest = Buffer.alloc(0);
   let bytes = 0;
   let entries = 0;
@@ -198,7 +200,11 @@ async function again<T>(what: string, task: () => Promise<T>): Promise<T> {
   }
 }
 
-async function inParallel<T>(items: T[], workers: number, task: (item: T, index: number) => Promise<void>) {
+async function inParallel<T>(
+  items: T[],
+  workers: number,
+  task: (item: T, index: number) => Promise<void>,
+) {
   let next = 0;
   await Promise.all(
     Array.from({ length: workers }, async () => {
@@ -224,7 +230,9 @@ for (const hash of chosen) {
   await again(`bucket ${hash.slice(0, 8)}`, () => readBucket(hash));
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
   const size = (seen.bytes / 1e9).toFixed(2);
-  console.log(`${++done}/${chosen.length} buckets, ${size} GB read, ${seen.entries} entries, ${minutes} min`);
+  console.log(
+    `${++done}/${chosen.length} buckets, ${size} GB read, ${seen.entries} entries, ${minutes} min`,
+  );
 }
 
 const nameOf = (token: string) => {
@@ -284,7 +292,12 @@ await inParallel([...suspects], 2, async ([name, spenders]) => {
 const bySize = [1, 10, 100, 1000].map((atLeast) => {
   const tokens = [...holders].filter(([, count]) => count >= atLeast).map(([name]) => name);
   const among = (set: Set<string>) => tokens.filter((name) => set.has(name.split(':')[1]!)).length;
-  return { holdersAtLeast: atLeast, tokens: tokens.length, locked: among(locked), gone: among(gone) };
+  return {
+    holdersAtLeast: atLeast,
+    tokens: tokens.length,
+    locked: among(locked),
+    gone: among(gone),
+  };
 });
 
 const result = {
@@ -304,7 +317,11 @@ const result = {
   allowancesOfAnyKind: seen.allowances.size,
   leaking: leaking.sort((a, b) => b.holders - a.holders),
 };
-const text = JSON.stringify(result, (_, value) => (typeof value === 'bigint' ? String(value) : value), 2);
+const text = JSON.stringify(
+  result,
+  (_, value) => (typeof value === 'bigint' ? String(value) : value),
+  2,
+);
 console.log(text);
 const folder = new URL('../data/', import.meta.url);
 await mkdir(folder, { recursive: true });
