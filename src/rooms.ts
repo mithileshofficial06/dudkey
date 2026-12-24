@@ -40,16 +40,25 @@ export interface Room {
   signedBefore: Prepared;
 }
 
+/** Hears about each transaction as it lands. */
+export type Tell = (what: string, answer: Answer) => void;
+
 /** Makes a token and hands out keys, the way it happens over the years. */
-export async function furnish(net: Net, payer: Party, code: string): Promise<Room> {
+export async function furnish(
+  net: Net,
+  payer: Party,
+  code: string,
+  tell: Tell = () => {},
+): Promise<Room> {
+  const done = (what: string, answer: Answer) => tell(what, must(what, answer));
   const [master, coSigner, partner, holder] = [1, 2, 3, 4].map(() => Keypair.random()) as Four;
   const issuer = master.publicKey();
   const token = new Asset(code, issuer);
   const create = (key: Keypair, xlm: string) =>
     Operation.createAccount({ destination: key.publicKey(), startingBalance: xlm });
 
-  must(
-    'furnish',
+  done(
+    'token, signer, offer',
     await net.send(
       payer,
       [
@@ -82,10 +91,10 @@ export async function furnish(net: Net, payer: Party, code: string): Promise<Roo
       [master, holder],
     ),
   );
-  must('contract', await net.call(payer, deployContract(token)));
+  done('token contract', await net.call(payer, deployContract(token)));
   const until = (await net.ledger()) + LEDGERS_IN_A_DAY;
   const allow = approve(net, token, issuer, partner.publicKey(), ALLOWED, until);
-  must('allowance', await net.call(own(master), allow));
+  done('allowance', await net.call(own(master), allow));
 
   const payment = invoke(
     contractOf(net, token),
