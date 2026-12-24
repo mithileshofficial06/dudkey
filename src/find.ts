@@ -1,0 +1,293 @@
+/** Finds every way in which more of a token can still be made. */
+
+import { Address, type Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { type Net, sleep } from './network.ts';
+import { contractOf, issuerOf, toUnits } from './token.ts';
+
+/** An allowance dies after this many ledgers at the latest, about 180 days. */
+const LONGEST_ALLOWANCE = 3_110_400;
+/** One request for events looks at this many ledgers at most. */
+const LEDGERS_PER_REQUEST = 10_000;
+
+export type Way =
+  /** Enough keys still count to make units, or to give that right to others. */
+  | { way: 'sign'; signers: Signer[] }
+  /** The account is gone. Once somebody pays for it again, its old key counts again. */
+  | { way: 'reopen' }
+  /** The token's contract obeys somebody else, who can make units. */
+  | { way: 'admin'; who: string }
+  /** An open offer of the issuer. It makes units for whoever accepts it. */
+  | { way: 'offer'; id: string; amount: bigint; wants: string; price: string }
+  /** Somebody may still take units from the issuer, which makes them. */
+  | { way: 'allowance'; spender: string; amount: bigint; until: number };
+
+export interface Signer {
+  key: string;
+  kind: 'key' | 'transaction signed in advance' | 'secret word';
+  weight: number;
+}
+
+export interface Findings {
+  /** The ledger at which this was true. */
+  ledger: number;
+  ways: Way[];
+  /**
+   * The network does not keep a list of allowances. This is false if one from
+   * before `allowancesSince` may still be alive without showing up here.
+   */
+  complete: boolean;
+  allowancesSince: number;
+}
+
+/** `spenders` are addresses that may have an allowance from long ago. */
+export async function find(net: Net, token: Asset, spenders: string[] = []): Promise<Findings> {
+  const issuer = issuerOf(token);
+  const [{ account, admin, ledger }, offers, recent] = await Promise.all([
+    readIssuer(net, token),
+    readOffers(net, token),
+    recentSpenders(net, token),
+  ]);
+
+  const ways: Way[] = [];
+  const signers = account ? workingSigners(account.entry) : [];
+  if (!account) ways.push({ way: 'reopen' });
+  if (signers.length > 0) ways.push({ way: 'sign', signers });
+  if (admin && admin !== issuer) ways.push({ way: 'admin', who: admin });
+  ways.push(...offers);
+  ways.push(...(await readAllowances(net, token, [...recent.spenders, ...spenders])));
+
+  // An account that nobody touched for so long was locked before that, or never
+  // used. All it ever allowed is dead by now.
+  const quiet = account ? ledger - account.changed : 0;
+  const complete = quiet > LONGEST_ALLOWANCE;
+  return { ledger, ways, complete, allowancesSince: recent.since };
+}
+
+/** Whoever can sign for an account. Nobody, if all of them together weigh too little. */
+export function workingSigners(account: AccountEntry): Signer[] {
+  const [own, , medium, high] = weights(account);
+  const signers = [{ key: account.account_id, weight: own }, ...account.signers].filter(
+    ({ weight }) => weight > 0,
+  );
+  const total = signers.reduce((sum, { weight }) => sum + weight, 0);
+  // A payment needs the medium weight. The high one can change all the rules.
+  if (total < Math.min(medium, high)) return [];
+  return signers.map(({ key, weight }) => ({ key, kind: KINDS[key[0]!] ?? 'key', weight }));
+}
+
+const KINDS: Record<string, Signer['kind']> = {
+  T: 'transaction signed in advance',
+  X: 'secret word',
+};
+
+/** The weight of the account's own key, then what a low, medium and high operation needs. */
+function weights({ thresholds }: AccountEntry) {
+  return [0, 2, 4, 6].map((at) => parseInt(thresholds.slice(at, at + 2), 16)) as Four;
+}
+
+type Four = [number, number, number, number];
+
+/** An account as the network stores it, in its standard JSON form. */
+export interface AccountEntry {
+  account_id: string;
+  /** Four bytes in hex. */
+  thresholds: string;
+  signers: { key: string; weight: number }[];
+}
+
+/** Where the network stores an account. */
+export function accountKey(address: string): xdr.LedgerKey {
+  const key = xdr.PublicKey.publicKeyTypeEd25519(StrKey.decodeEd25519PublicKey(address));
+  return xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: key }));
+}
+
+async function readIssuer(net: Net, token: Asset) {
+  const contract = new Address(contractOf(net, token)).toScAddress();
+  const { entries, latestLedger } = await net.server.getLedgerEntries(
+    accountKey(issuerOf(token)),
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract,
+        key: xdr.ScVal.scvLedgerKeyContractInstance(),
+        durability: xdr.ContractDataDurability.persistent,
+      }),
+    ),
+  );
+  let account: { entry: AccountEntry; changed: number } | undefined;
+  let admin: string | undefined;
+  for (const { val, lastModifiedLedgerSeq } of entries) {
+    if (val.type === 'account') {
+      const entry = val.value.toJson() as unknown as AccountEntry;
+      account = { entry, changed: lastModifiedLedgerSeq ?? latestLedger };
+    } else if (val.type === 'contractData' && val.value.val.type === 'scvContractInstance') {
+      for (const { key, val: stored } of val.value.val.value.storage ?? []) {
+        if (scValToNative(key)?.[0] === 'Admin') admin = scValToNative(stored);
+      }
+    }
+  }
+  return { account, admin, ledger: latestLedger };
+}
+
+async function readOffers(net: Net, token: Asset): Promise<Way[]> {
+  const ways: Way[] = [];
+  let url: string | undefined =
+    `${net.network.horizon}/accounts/${token.getIssuer()}/offers?limit=200`;
+  while (url) {
+    const page: OfferPage = await getJson(url);
+    const records = page._embedded.records;
+    for (const { id, selling, buying, amount, price } of records) {
+      if (selling.asset_code !== token.getCode() || selling.asset_issuer !== token.getIssuer()) {
+        continue;
+      }
+      const wants = buying.asset_code ? `${buying.asset_code}:${buying.asset_issuer}` : 'XLM';
+      ways.push({ way: 'offer', id: String(id), amount: toUnits(amount), wants, price });
+    }
+    url = records.length === 200 ? page._links.next.href : undefined;
+  }
+  return ways;
+}
+
+/** Everybody whom the issuer gave an allowance in the days that the network remembers. */
+async function recentSpenders(net: Net, token: Asset) {
+  const { oldestLedger, latestLedger } = await net.server.getHealth();
+  // The oldest ledger may be gone by the time the first request arrives.
+  const since = oldestLedger + 50;
+  const starts: number[] = [];
+  for (let start = since; start <= latestLedger; start += LEDGERS_PER_REQUEST) starts.push(start);
+
+  const topics = [
+    [
+      xdr.ScVal.scvSymbol('approve').toXdr('base64'),
+      new Address(issuerOf(token)).toScVal().toXdr('base64'),
+      '*',
+      '*',
+    ],
+  ];
+  const filters = [{ type: 'contract' as const, contractIds: [contractOf(net, token)], topics }];
+  const found = await Promise.all(
+    starts.map(async (start) => {
+      const spenders: string[] = [];
+      const endLedger = Math.min(start + LEDGERS_PER_REQUEST, latestLedger + 1);
+      let page = await net.server.getEvents({ startLedger: start, endLedger, filters, limit: 1000 });
+      for (;;) {
+        for (const event of page.events) spenders.push(scValToNative(event.topic[2]!));
+        if (page.events.length < 1000) return spenders;
+        page = await net.server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
+      }
+    }),
+  );
+  return { spenders: found.flat(), since };
+}
+
+async function readAllowances(net: Net, token: Asset, spenders: string[]): Promise<Way[]> {
+  const contract = new Address(contractOf(net, token)).toScAddress();
+  const from = new Address(issuerOf(token)).toScVal();
+  const keys = [...new Set(spenders)].map((spender) =>
+    xdr.LedgerKey.contractData(
+      new xdr.LedgerKeyContractData({
+        contract,
+        key: xdr.ScVal.scvVec([
+          xdr.ScVal.scvSymbol('Allowance'),
+          xdr.ScVal.scvMap([
+            new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol('from'), val: from }),
+            new xdr.ScMapEntry({
+              key: xdr.ScVal.scvSymbol('spender'),
+              val: new Address(spender).toScVal(),
+            }),
+          ]),
+        ]),
+        durability: xdr.ContractDataDurability.temporary,
+      }),
+    ),
+  );
+  const ways: Way[] = [];
+  for (let first = 0; first < keys.length; first += 200) {
+    const { entries, latestLedger } = await net.server.getLedgerEntries(
+      ...keys.slice(first, first + 200),
+    );
+    for (const { val } of entries) {
+      if (val.type !== 'contractData') continue;
+      const { spender } = scValToNative(val.value.key)[1] as { spender: string };
+      const stored = scValToNative(val.value.val) as { amount: bigint; live_until_ledger: number };
+      if (stored.amount > 0n && stored.live_until_ledger >= latestLedger) {
+        ways.push({
+          way: 'allowance',
+          spender,
+          amount: stored.amount,
+          until: stored.live_until_ledger,
+        });
+      }
+    }
+  }
+  return ways;
+}
+
+/** How many units exist, wherever they are. */
+export async function supplyOf(net: Net, token: Asset): Promise<bigint> {
+  const query = `asset_code=${token.getCode()}&asset_issuer=${token.getIssuer()}`;
+  const page: AssetPage = await getJson(`${net.network.horizon}/assets?${query}`);
+  const [stats] = page._embedded.records;
+  if (!stats) return 0n;
+  const { authorized, authorized_to_maintain_liabilities, unauthorized } = stats.balances;
+  return [
+    authorized,
+    authorized_to_maintain_liabilities,
+    unauthorized,
+    stats.claimable_balances_amount,
+    stats.liquidity_pools_amount,
+    stats.contracts_amount,
+  ].reduce((sum, amount) => sum + toUnits(amount), 0n);
+}
+
+/** The accounts that hold most of a token, largest first, with their units. */
+export async function topHolders(net: Net, token: Asset, most = 190) {
+  const holders: { holder: string; units: bigint }[] = [];
+  let url: string | undefined =
+    `${net.network.horizon}/accounts?asset=${token.getCode()}:${token.getIssuer()}&limit=200`;
+  while (url) {
+    const page: AccountPage = await getJson(url);
+    for (const { account_id, balances } of page._embedded.records) {
+      const own = balances.find(
+        ({ asset_code, asset_issuer }) =>
+          asset_code === token.getCode() && asset_issuer === token.getIssuer(),
+      );
+      if (own) holders.push({ holder: account_id, units: toUnits(own.balance) });
+    }
+    url = page._embedded.records.length === 200 ? page._links.next.href : undefined;
+  }
+  return holders.sort((a, b) => (a.units < b.units ? 1 : -1)).slice(0, most);
+}
+
+async function getJson<T>(url: string): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    const response = await fetch(url);
+    // Horizon does not know an account that was deleted. It has no offers then.
+    if (response.status === 404) return { _embedded: { records: [] } } as T;
+    if (response.ok) return (await response.json()) as T;
+    if (response.status !== 429 || attempt === 6) throw new Error(`Horizon said ${response.status}`);
+    await sleep(5000 * attempt);
+  }
+}
+
+interface Page<T> {
+  _links: { next: { href: string } };
+  _embedded: { records: T[] };
+}
+interface NamedAsset {
+  asset_code?: string;
+  asset_issuer?: string;
+}
+type OfferPage = Page<{
+  id: string;
+  selling: NamedAsset;
+  buying: NamedAsset;
+  amount: string;
+  price: string;
+}>;
+type AccountPage = Page<{ account_id: string; balances: (NamedAsset & { balance: string })[] }>;
+type AssetPage = Page<{
+  balances: Record<'authorized' | 'authorized_to_maintain_liabilities' | 'unauthorized', string>;
+  claimable_balances_amount: string;
+  liquidity_pools_amount: string;
+  contracts_amount: string;
+}>;
