@@ -2,7 +2,7 @@
 
 import { Address, type Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type Net, sleep } from './network.ts';
-import { contractOf, issuerOf, toUnits } from './token.ts';
+import { contractOf, fromUnits, issuerOf, toUnits } from './token.ts';
 
 /** An allowance dies after this many ledgers at the latest, about 180 days. */
 const LONGEST_ALLOWANCE = 3_110_400;
@@ -20,6 +20,26 @@ export type Way =
   | { way: 'offer'; id: string; amount: bigint; wants: string; price: string }
   /** Somebody may still take units from the issuer, which makes them. */
   | { way: 'allowance'; spender: string; amount: bigint; until: number };
+
+/** A way in plain words. */
+export function inWords(way: Way): string {
+  switch (way.way) {
+    case 'sign': {
+      const many = way.signers.length > 1 ? `${way.signers.length} signers` : 'one key';
+      return `${many} can still sign for the issuer`;
+    }
+    case 'reopen':
+      return 'the issuer account was deleted, and its old key can open it again';
+    case 'admin':
+      return `its contract obeys ${way.who}`;
+    case 'offer': {
+      const wants = way.wants.split(':')[0];
+      return `an open offer makes ${fromUnits(way.amount)} more for ${way.price} ${wants} each`;
+    }
+    case 'allowance':
+      return `${way.spender} may make ${fromUnits(way.amount)} more, until ledger ${way.until}`;
+  }
+}
 
 export interface Signer {
   key: string;
@@ -90,6 +110,8 @@ type Four = [number, number, number, number];
 /** An account as the network stores it, in its standard JSON form. */
 export interface AccountEntry {
   account_id: string;
+  /** Units of XLM. */
+  balance: string;
   /** Four bytes in hex. */
   thresholds: string;
   signers: { key: string; weight: number }[];
@@ -99,6 +121,13 @@ export interface AccountEntry {
 export function accountKey(address: string): xdr.LedgerKey {
   const key = xdr.PublicKey.publicKeyTypeEd25519(StrKey.decodeEd25519PublicKey(address));
   return xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: key }));
+}
+
+export async function readAccount(net: Net, address: string): Promise<AccountEntry> {
+  const { entries } = await net.server.getLedgerEntries(accountKey(address));
+  const val = entries[0]?.val;
+  if (val?.type !== 'account') throw new Error(`There is no account ${address}`);
+  return val.value.toJson() as unknown as AccountEntry;
 }
 
 async function readIssuer(net: Net, token: Asset) {

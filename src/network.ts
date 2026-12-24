@@ -60,8 +60,14 @@ export interface Prepared {
   trial: rpc.Api.SimulateTransactionSuccessResponse;
 }
 
-/** The keys that sign for each account in a contract call, by account address. */
-export type Signers = Record<string, Keypair[]>;
+/** An account and the keys that sign for it. */
+export interface Party {
+  address: string;
+  keys: Keypair[];
+}
+
+/** An account that signs with its own key. */
+export const own = (key: Keypair): Party => ({ address: key.publicKey(), keys: [key] });
 
 /** Highest fee offered per operation, in units of 0.0000001 XLM. */
 const FEE = '100000';
@@ -82,37 +88,40 @@ export class Net {
     this.server = new rpc.Server(network.rpc);
   }
 
-  /** Sends classic operations in one transaction. */
-  send(source: Keypair, operations: xdr.Operation[], signers: Keypair[] = [source]): Promise<Answer> {
-    return this.#queue(source, async () => {
-      const builder = this.#from(await this.server.getAccount(source.publicKey()));
+  /** Sends classic operations in one transaction, paid by `from`. */
+  send(from: Party, operations: xdr.Operation[], others: Keypair[] = []): Promise<Answer> {
+    return this.#queue(from, async () => {
+      const builder = this.#from(await this.server.getAccount(from.address));
       for (const operation of operations) builder.addOperation(operation);
-      return this.#submit(builder.build(), signers);
+      return this.#submit(builder.build(), [...from.keys, ...others]);
     });
   }
 
   /** Calls a contract. Stops at the trial run if the network would refuse the call. */
-  async call(source: Keypair, operation: xdr.Operation, signers: Signers = {}): Promise<Answer> {
-    let prepared: Prepared;
+  async call(from: Party, operation: xdr.Operation, others: Party[] = []): Promise<Answer> {
     try {
-      prepared = await this.#sign(await this.prepare(source.publicKey(), operation), signers);
-      if (Object.keys(signers).length > 0) {
+      for (let attempt = 1; ; attempt++) {
+        let prepared = await this.sign(await this.prepare(from.address, operation), others);
         // Checking real signatures costs more than the first trial run knew.
-        prepared = await this.prepare(source.publicKey(), prepared.operation);
+        if (others.length > 0) prepared = await this.prepare(from.address, prepared.operation);
+        const answer = await this.#land(from, prepared);
+        // Somebody else changed the ledger since the trial run, so the call went
+        // for something it had not announced.
+        const outdated = !answer.ok && answer.said.includes('outside of the footprint');
+        if (!outdated || attempt === 5) return answer;
       }
     } catch (error) {
       if (error instanceof Refused) return { ok: false, said: error.message };
       throw error;
     }
-    return this.#land(source, prepared);
   }
 
   /**
    * Puts a call on the ledger although it may fail there. The proof of a refusal
    * is a failed transaction that anybody can look up.
    */
-  async force(source: Keypair, prepared: Prepared, signers: Signers = {}): Promise<Answer> {
-    return this.#land(source, roomier(await this.#sign(prepared, signers)));
+  async force(from: Party, prepared: Prepared): Promise<Answer> {
+    return this.#land(from, roomier(prepared));
   }
 
   /** A trial run. Shows what a call touches, and throws `Refused` if it cannot work. */
@@ -151,29 +160,36 @@ export class Net {
     return `${this.network.explorer}/${kind}/${id}`;
   }
 
-  async #land(source: Keypair, { operation, trial }: Prepared): Promise<Answer> {
-    return this.#queue(source, async () => {
-      const account = await this.server.getAccount(source.publicKey());
-      const draft = this.#from(account).addOperation(operation).build();
-      return this.#submit(rpc.assembleTransaction(draft, trial).build(), [source]);
-    });
-  }
-
-  async #sign({ operation, trial }: Prepared, signers: Signers): Promise<Prepared> {
-    const until = (await this.ledger()) + LEDGERS_TO_SIGN;
+  /** Adds the signatures of everybody but the account that pays. */
+  async sign(prepared: Prepared, others: Party[], ledgers = LEDGERS_TO_SIGN): Promise<Prepared> {
+    const { operation, trial } = prepared;
+    if (others.length === 0) return prepared;
+    const until = (await this.ledger()) + ledgers;
     const signed = (trial.result?.auth ?? []).map((entry) => {
       const { address } = inspectAuthEntry(entry);
       if (!address) return entry; // The signature under the transaction covers it.
-      const keys = signers[address];
-      if (!keys) throw new Refused(`nobody signed for ${address}`);
+      const signer = others.find((party) => party.address === address);
+      if (!signer) throw new Refused(`nobody signed for ${address}`);
       return authorizeEntry(
         entry,
-        async (_, payload) => ({ signatureScVal: signatures(keys, payload) }),
+        async (_, payload) => ({ signatureScVal: signatures(signer.keys, payload) }),
         until,
         this.network.passphrase,
       );
     });
-    return { operation: withAuth(operation, await Promise.all(signed)), trial };
+    const auth = await Promise.all(signed);
+    return {
+      operation: withAuth(operation, auth),
+      trial: { ...trial, result: { ...trial.result!, auth } },
+    };
+  }
+
+  async #land(from: Party, { operation, trial }: Prepared): Promise<Answer> {
+    return this.#queue(from, async () => {
+      const account = await this.server.getAccount(from.address);
+      const draft = this.#from(account).addOperation(operation).build();
+      return this.#submit(rpc.assembleTransaction(draft, trial).build(), from.keys);
+    });
   }
 
   async #submit(transaction: Transaction, signers: Keypair[]): Promise<Answer> {
@@ -210,10 +226,9 @@ export class Net {
     }).setTimeout(SECONDS_TO_LAND);
   }
 
-  #queue<T>(source: Keypair, task: () => Promise<T>): Promise<T> {
-    const lane = source.publicKey();
-    const run = (this.#lanes.get(lane) ?? Promise.resolve()).then(task, task);
-    this.#lanes.set(lane, run);
+  #queue<T>({ address }: Party, task: () => Promise<T>): Promise<T> {
+    const run = (this.#lanes.get(address) ?? Promise.resolve()).then(task, task);
+    this.#lanes.set(address, run);
     return run;
   }
 }

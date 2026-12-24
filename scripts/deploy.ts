@@ -8,14 +8,14 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { Address, Asset, Keypair, Operation } from '@stellar/stellar-sdk';
-import { Net, TESTNET, val } from '../src/network.ts';
+import { Net, TESTNET, own, val } from '../src/network.ts';
 
 const net = new Net(TESTNET);
 const wasm = await readFile(new URL('../artifacts/dudkey_pot.wasm', import.meta.url));
 const wasmHash = createHash('sha256').update(wasm).digest();
 
-const deployer = Keypair.random();
-await net.fund(deployer.publicKey());
+const deployer = own(Keypair.random());
+await net.fund(deployer.address);
 
 const upload = await net.call(deployer, Operation.uploadContractWasm({ wasm }));
 if (!upload.ok) throw new Error(`upload: ${upload.said}`);
@@ -23,7 +23,7 @@ if (!upload.ok) throw new Error(`upload: ${upload.said}`);
 const create = await net.call(
   deployer,
   Operation.createCustomContract({
-    address: new Address(deployer.publicKey()),
+    address: new Address(deployer.address),
     wasmHash,
     constructorArgs: [val.address(Asset.native().contractId(TESTNET.passphrase))],
   }),

@@ -1,0 +1,143 @@
+/**
+ * Locks the issuer of a token for good.
+ *
+ * The usual way is to turn the issuer's keys off. What was signed before then
+ * goes on working: an allowance, an open offer. And the old key may have been
+ * copied, so whatever is cleaned up can come back before the lock.
+ *
+ * The seal therefore swaps the lock first. One transaction turns every old key
+ * off and a new one on that has never been anywhere else. Then it cleans up,
+ * lets the new key put money behind the promise, and turns that key off too.
+ */
+
+import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
+import { type Way, find, inWords, readAccount } from './find.ts';
+import type { Answer, Net, Party } from './network.ts';
+import { type Terms, openPot } from './pot.ts';
+import { approve, fromUnits, issuerOf, parseToken } from './token.ts';
+
+/** What a sealed account has to keep. The rest can go home before the lock. */
+const RESERVE = 10_000_000n;
+/** Covers the fee of the last transaction. */
+const LAST_FEE = 1_000_000n;
+/** A transaction holds 100 operations. Some are needed for the keys. */
+const OFFERS_AT_ONCE = 70;
+
+export type Step =
+  | { step: 'find'; ways: Way[]; complete: boolean }
+  | { step: 'swap'; closed: Way[]; answer: Answer }
+  | { step: 'clean'; closed: Way[]; answers: Answer[] }
+  | { step: 'pot'; answer: Answer }
+  | { step: 'lock'; returned: bigint; answer: Answer }
+  | { step: 'check'; ways: Way[] };
+
+export interface SealOptions {
+  /** Keys that can sign for the issuer now. */
+  keys: Keypair[];
+  /** The new key. Keep it until the lock is done: without it nobody can finish. */
+  fresh: Keypair;
+  /** Where the money goes: spare XLM now, and the pot if nobody wins it. */
+  refundTo: string;
+  /** The deposit. The issuer pays it, so it must hold enough XLM. */
+  pot?: Pick<Terms, 'most' | 'xlm' | 'ends'>;
+  /** Addresses that may have an allowance older than the network remembers. */
+  spenders?: string[];
+}
+
+/** Runs the steps one by one, and stops with an error if one is refused. */
+export async function* seal(net: Net, token: Asset, options: SealOptions): AsyncGenerator<Step> {
+  const issuer = issuerOf(token);
+  const { fresh, refundTo, pot, spenders = [] } = options;
+  const before: Party = { address: issuer, keys: options.keys };
+  const after: Party = { address: issuer, keys: [fresh] };
+
+  const found = await find(net, token, spenders);
+  yield { step: 'find', ways: found.ways, complete: found.complete };
+  const strangers = found.ways.find(({ way }) => way === 'admin' || way === 'reopen');
+  if (strangers) throw new Error(`The issuer alone cannot seal this: ${inWords(strangers)}`);
+  const sign = found.ways.find((way) => way.way === 'sign');
+  if (!sign) throw new Error('This issuer is locked already');
+
+  // After an interrupted run the new key is already in place.
+  if (!sign.signers.every(({ key }) => key === fresh.publicKey())) {
+    const offers = found.ways.filter((way) => way.way === 'offer');
+    while (offers.length > OFFERS_AT_ONCE) {
+      const batch = offers.splice(0, OFFERS_AT_ONCE);
+      mustWork('cancel offers', await net.send(before, batch.map(cancel(token))));
+    }
+    const answer = await net.send(before, [
+      ...offers.map(cancel(token)),
+      Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } }),
+      ...sign.signers.filter(({ key }) => key !== issuer).map(({ key }) => remove(key)),
+      Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }),
+    ]);
+    yield { step: 'swap', closed: offers, answer: mustWork('swap', answer) };
+  }
+
+  // From here on nobody else can sign. What is found now is all there is.
+  const { ways } = await find(net, token, spenders);
+  const allowances = ways.filter((way) => way.way === 'allowance');
+  const answers: Answer[] = [];
+  for (const { spender } of allowances) {
+    const nothing = approve(net, token, issuer, spender, 0n, 0);
+    answers.push(mustWork('clean', await net.call(after, nothing)));
+  }
+  const offers = ways.filter((way) => way.way === 'offer');
+  if (offers.length > 0) {
+    answers.push(mustWork('clean', await net.send(after, offers.map(cancel(token)))));
+  }
+  yield { step: 'clean', closed: [...allowances, ...offers], answers };
+
+  if (pot) {
+    // The last thing this key signs is a reward for anyone who can use it again.
+    const terms = { ...pot, funder: issuer, refundTo };
+    yield { step: 'pot', answer: mustWork('pot', await net.call(after, openPot(net, token, terms))) };
+  }
+
+  // Signatures are checked before anything happens, so the key can turn itself
+  // off and still send the spare XLM home in the same transaction.
+  const { balance } = await readAccount(net, issuer);
+  const spare = BigInt(balance) - RESERVE - LAST_FEE;
+  const lock = [remove(fresh.publicKey())];
+  if (spare > 0n) {
+    const amount = fromUnits(spare);
+    lock.push(Operation.payment({ destination: refundTo, asset: Asset.native(), amount }));
+  }
+  const answer = mustWork('lock', await net.send(after, lock));
+  yield { step: 'lock', returned: spare > 0n ? spare : 0n, answer };
+
+  const left = await find(net, token, spenders);
+  yield { step: 'check', ways: left.ways };
+  if (left.ways.length > 0) throw new Error(`Still open: ${left.ways.map(inWords).join(', ')}`);
+}
+
+function cancel(token: Asset) {
+  return ({ id, wants, price }: Way & { way: 'offer' }): xdr.Operation =>
+    Operation.manageSellOffer({
+      selling: token,
+      buying: wants === 'XLM' ? Asset.native() : parseToken(wants),
+      amount: '0',
+      price,
+      offerId: id,
+    });
+}
+
+/** Takes a signer away, whatever kind it is. */
+function remove(key: string): xdr.Operation {
+  const weight = 0;
+  switch (key[0]) {
+    case 'T':
+      return Operation.setOptions({ signer: { preAuthTx: StrKey.decodePreAuthTx(key), weight } });
+    case 'X':
+      return Operation.setOptions({ signer: { sha256Hash: StrKey.decodeSha256Hash(key), weight } });
+    case 'P':
+      return Operation.setOptions({ signer: { ed25519SignedPayload: key, weight } });
+    default:
+      return Operation.setOptions({ signer: { ed25519PublicKey: key, weight } });
+  }
+}
+
+function mustWork(what: string, answer: Answer): Answer {
+  if (!answer.ok) throw new Error(`${what}: ${answer.said}`);
+  return answer;
+}
