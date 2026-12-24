@@ -8,7 +8,10 @@ use core::cell::Cell;
 use ed25519_dalek::{Signer as _, SigningKey};
 use sha2::{Digest, Sha256};
 use soroban_sdk::{
-    testutils::{Address as _, EnvTestConfig, Events as _, Ledger as _},
+    testutils::{
+        storage::{Instance as _, Persistent as _},
+        Address as _, EnvTestConfig, Events as _, Ledger as _,
+    },
     vec,
     xdr::{self, Limits, WriteXdr},
     IntoVal, InvokeError, TryFromVal, Val,
@@ -192,11 +195,7 @@ impl Net {
     }
 
     fn claim(&self, token: &Address, finder: &Address, proof: &Proof) -> Result<i128, No> {
-        answer(
-            self.pot
-                .set_auths(&[])
-                .try_claim(token, &0, finder, proof),
-        )
+        answer(self.pot.set_auths(&[]).try_claim(token, &0, finder, proof))
     }
 
     /// A claim for the issuer, signed by `keys`.
@@ -275,7 +274,7 @@ impl Net {
             function: xdr::SorobanAuthorizedFunction::ContractFn(xdr::InvokeContractArgs {
                 contract_address: contract.into(),
                 function_name: function.try_into().unwrap(),
-                args: args.try_into().unwrap(),
+                args: args.into(),
             }),
             sub_invocations: inside.to_vec().try_into().unwrap(),
         }
@@ -569,8 +568,7 @@ fn a_finder_who_may_not_hold_the_token_sends_the_unit_to_a_holder() {
     let needs_approval = xdr::AccountFlags::RequiredFlag as u32;
     net.write_account(&issuer, needs_approval, LOCKED, &[]);
 
-    let stranger =
-        net.claim_as_spender(&token, &issuer, &partner, &net.someone(), &net.someone());
+    let stranger = net.claim_as_spender(&token, &issuer, &partner, &net.someone(), &net.someone());
     let known = net.claim_as_spender(&token, &issuer, &partner, &holder.address, &net.someone());
 
     assert_eq!(stranger, Err(FROZEN));
@@ -807,7 +805,10 @@ fn open_refuses_terms_that_make_no_sense() {
     let token = net.token(&issuer);
     net.env.mock_all_auths();
     let open = |token: &Address, refund_to: &Address, most: i128, xlm: i128, ends: u64| {
-        answer(net.pot.try_open(&team, refund_to, token, &most, &xlm, &ends))
+        answer(
+            net.pot
+                .try_open(&team, refund_to, token, &most, &xlm, &ends),
+        )
     };
     let soon = NOW + 1;
 
@@ -823,10 +824,7 @@ fn open_refuses_terms_that_make_no_sense() {
             Err(No::Pot(Error::BadAmount))
         );
     }
-    assert_eq!(
-        open(&token, &team, 1, 1, NOW),
-        Err(No::Pot(Error::BadEnd))
-    );
+    assert_eq!(open(&token, &team, 1, 1, NOW), Err(No::Pot(Error::BadEnd)));
     assert_eq!(
         open(&token, &issuer.address, 1, 1, soon),
         Err(No::Pot(Error::IssuerCannotBeRefunded))
@@ -842,6 +840,36 @@ fn open_refuses_terms_that_make_no_sense() {
         open(&token, &team, 1, 1, soon),
         Err(No::Pot(Error::AdminIsNotIssuer))
     );
+}
+
+#[test]
+fn a_code_can_have_twelve_letters() {
+    let net = Net::new();
+    let issuer = net.account();
+    let asset = xdr::Asset::CreditAlphanum12(xdr::AlphaNum12 {
+        asset_code: xdr::AssetCode12(*b"TWELVELETTER"),
+        issuer: issuer.id.clone(),
+    });
+    let token = classic(&net.env, asset);
+
+    net.open(&token, 1_000);
+
+    assert_eq!(net.pot.pot(&token, &0).unwrap().issuer, issuer.address);
+}
+
+#[test]
+fn a_pot_stays_on_the_ledger_as_long_as_the_network_allows() {
+    let net = Net::new();
+    let token = net.token(&net.account());
+    net.open(&token, 1_000);
+
+    net.env.as_contract(&net.pot.address, || {
+        let longest = net.env.storage().max_ttl();
+        let entries = net.env.storage().persistent();
+        assert_eq!(entries.get_ttl(&Key::Pot(token.clone(), 0)), longest);
+        assert_eq!(entries.get_ttl(&Key::Count(token.clone())), longest);
+        assert_eq!(net.env.storage().instance().get_ttl(), longest);
+    });
 }
 
 #[test]
