@@ -1,0 +1,840 @@
+/* Paint of the motel. Nothing here is a card: words stand on the road, letters hang in the sky. */
+
+@font-face {
+  font-family: 'League Gothic';
+  src: url('./fonts/league-gothic.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Dudkey Engraved';
+  src: url('./fonts/dudkey-engraved.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Dudkey Engraved Wide';
+  src: url('./fonts/dudkey-engraved-wide.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --ink: #1b2426;
+  --cream: #f6ead2;
+  --butter: #ffd98a;
+  --coral: #c24a30;
+  --mint: #a9dcc9;
+  --neon: #ff5a3a;
+  /* The stage tells how high the car park is, and where the billboard stands. */
+  --lot: 30vh;
+  --text: clamp(16px, 0.55vw + 0.75vh + 4px, 23px);
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ink);
+  color: var(--cream);
+  font:
+    400 var(--text) / 1.36 'Dudkey Engraved',
+    'Trebuchet MS',
+    sans-serif;
+  letter-spacing: 0.015em;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  margin: 0;
+}
+p,
+h1,
+h2,
+h3,
+ol,
+ul,
+dl,
+dd,
+pre {
+  margin: 0;
+  padding: 0;
+}
+ol,
+ul {
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: 3px;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* One screen of scrolling for each stop. */
+.road i {
+  display: block;
+  height: 100vh;
+  height: 100svh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+main {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.stop {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.stop[inert] {
+  visibility: hidden;
+}
+.stop.near[inert] {
+  visibility: visible;
+}
+
+/* The real headline. The scene shows it as letters on a wire. */
+.hung {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- The car park: words on the left, things to touch on the right ---- */
+
+.lot {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: var(--lot);
+  display: grid;
+  grid-template-columns: minmax(22em, 0.44fr) 1fr;
+  gap: 2.4em;
+  padding: 1.35em clamp(18px, 3.4vw, 64px) clamp(12px, 2vh, 26px);
+}
+.words {
+  max-width: 33em;
+  pointer-events: auto;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--coral) transparent;
+  padding: 3px;
+  margin: -3px;
+}
+.words.wide {
+  max-width: none;
+  grid-column: 1 / -1;
+}
+.words > * + *,
+.before > * + *,
+.after > * + * {
+  margin-top: 0.55em;
+}
+.small {
+  font-size: 0.8em;
+  color: #d9d0bb;
+}
+.ask {
+  font-size: 1.15em;
+  color: var(--butter);
+}
+
+/* An arrow like the one on the road sign. */
+.arrow {
+  --tip: 0.95em;
+  display: inline-block;
+  padding: 0.5em calc(var(--tip) + 0.75em) 0.42em 1.05em;
+  border: 0;
+  border-radius: 0;
+  background: var(--coral);
+  color: #fff6e4;
+  font-family: 'Dudkey Engraved Wide', 'Dudkey Engraved', sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--tip)) 0,
+    100% 50%,
+    calc(100% - var(--tip)) 100%,
+    0 100%
+  );
+  transition:
+    padding 0.18s,
+    background 0.18s;
+}
+.arrow:hover {
+  padding-right: calc(var(--tip) + 1.35em);
+  background: #d65a3c;
+}
+.arrow:active {
+  background: #a93d26;
+}
+.arrow:focus-visible {
+  outline: none;
+  background: var(--butter);
+  color: var(--ink);
+}
+.arrow[disabled] {
+  background: #5d4a41;
+  color: #cbbfa9;
+  cursor: default;
+  padding-right: calc(var(--tip) + 0.75em);
+}
+.arrow.quiet {
+  background: #2b5c5e;
+}
+.arrow.quiet:hover {
+  background: #35706f;
+}
+.arrow.quiet:focus-visible {
+  background: var(--butter);
+}
+[hidden],
+.closed .if-open,
+:not(.closed) > * .if-closed:not(.closed *) {
+  display: none !important;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1em;
+}
+.row .arrow {
+  flex: none;
+}
+
+/* ---- Things that hang from the rail. The scene draws them, these are the buttons. ---- */
+
+.rail {
+  display: flex;
+  justify-content: center;
+  gap: 0.4em;
+  pointer-events: auto;
+  min-width: 0;
+}
+.thing {
+  flex: 1 1 0;
+  max-width: 11.5em;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  touch-action: manipulation;
+}
+.thing .name {
+  font-size: 0.82em;
+  line-height: 1.2;
+  text-align: center;
+  padding: 0.2em 0 0;
+  text-shadow:
+    0 1px 3px #0b1112,
+    0 0 8px #0b1112;
+  min-height: 2.6em;
+}
+.thing .fate {
+  display: block;
+  color: var(--butter);
+}
+.thing.dud .fate {
+  color: var(--neon);
+}
+.thing.works .fate {
+  color: var(--mint);
+}
+.thing:hover .name,
+.thing:focus-visible .name {
+  color: var(--butter);
+}
+.thing[aria-disabled='true'],
+.bell[aria-disabled='true'] {
+  cursor: default;
+}
+
+.desk {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  pointer-events: auto;
+}
+.bell {
+  position: relative;
+  width: min(24em, 60%);
+  height: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+.bell .name {
+  font-size: 0.95em;
+  padding: 0 0 0.1em;
+  text-shadow: 0 1px 3px #0b1112;
+}
+.bell:hover .name {
+  color: var(--butter);
+}
+
+/* ---- What the network says ---- */
+
+.answer {
+  min-height: 1.3em;
+}
+.answer b,
+.log b {
+  font-weight: 400;
+  color: var(--butter);
+}
+.answer .duds {
+  color: var(--neon);
+}
+.log {
+  font-size: 0.86em;
+  line-height: 1.5;
+  columns: 2 16em;
+  column-gap: 1.6em;
+}
+.log li {
+  break-inside: avoid;
+  display: flex;
+  gap: 0.6em;
+  justify-content: space-between;
+}
+.log li::before {
+  content: '';
+  order: 2;
+  flex: 1;
+  border-bottom: 1px dotted rgb(246 234 210 / 0.35);
+  transform: translateY(-0.38em);
+  min-width: 1em;
+}
+.log li > :last-child {
+  order: 3;
+}
+.log .none::before {
+  display: none;
+}
+.waits > :last-child::after {
+  content: '...';
+  animation: wait 1.2s steps(4, jump-none) infinite;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  width: 0;
+}
+@keyframes wait {
+  to {
+    width: 1.1em;
+  }
+}
+.log a {
+  color: var(--butter);
+  white-space: nowrap;
+}
+.log .no {
+  color: var(--neon);
+}
+#register {
+  columns: 4 13em;
+  font-size: 0.76em;
+}
+
+.tally {
+  position: absolute;
+  right: clamp(18px, 3.4vw, 64px);
+  bottom: calc(100% - var(--roof, 60%) + 0.6em);
+  display: flex;
+  gap: 2.2em;
+  text-align: right;
+  color: var(--ink);
+}
+.tally dt {
+  font-size: 0.74em;
+}
+.tally dd {
+  font:
+    400 1.75em / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.changed {
+  animation: change 2.2s;
+}
+@keyframes change {
+  0%,
+  45% {
+    color: var(--coral);
+    transform: scale(1.12);
+  }
+}
+
+/* ---- Room 103 ---- */
+
+form label {
+  display: block;
+  font-size: 0.8em;
+  color: #d9d0bb;
+}
+.line {
+  display: flex;
+  gap: 0.6em;
+  align-items: stretch;
+  margin-top: 0.2em;
+}
+.line input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45em 0.2em 0.35em;
+  border: 0;
+  border-bottom: 2px solid var(--cream);
+  border-radius: 0;
+  background: rgb(14 20 22 / 0.4);
+  text-overflow: ellipsis;
+}
+.line input::placeholder {
+  color: #b9b09c;
+  opacity: 1;
+}
+.line input:focus-visible {
+  outline: none;
+  border-color: var(--butter);
+}
+.examples button {
+  padding: 0.1em 0.2em;
+  border: 0;
+  background: none;
+  color: var(--butter);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+.found {
+  pointer-events: auto;
+  overflow: auto;
+  min-height: 0;
+  max-width: 50em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+.found .rail {
+  flex: 1;
+  min-height: 0;
+  justify-content: flex-start;
+}
+.found .thing {
+  cursor: default;
+}
+.found h3 {
+  font:
+    400 1.7em / 1.05 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+
+/* ---- The billboard at the end ---- */
+
+.billboard {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--board-w);
+  height: var(--board-h);
+  padding: 1.5em 2em 1em;
+  display: grid;
+  grid-template-columns: 1.45fr 1fr 1fr;
+  gap: 2em;
+  color: #2a2320;
+  pointer-events: auto;
+  overflow: auto;
+  font-size: calc(var(--board-w) / 62);
+  line-height: 1.34;
+}
+.billboard .own {
+  order: -1;
+}
+.sheet h3 {
+  font:
+    400 2.9em / 0.95 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.28em;
+}
+.sheet > * + * {
+  margin-top: 0.6em;
+}
+.sheet pre {
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-left: 0.28em solid #2b7d74;
+  padding: 0.1em 0 0.1em 0.8em;
+}
+.sheet code {
+  font: inherit;
+}
+.sheet .count {
+  font:
+    400 2.5em / 1 'League Gothic',
+    sans-serif;
+  display: block;
+}
+.sheet li {
+  padding-left: 1.1em;
+  text-indent: -1.1em;
+}
+.sheet li::before {
+  content: '';
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  margin-right: 0.55em;
+  background: #d9a13b;
+  transform: rotate(45deg);
+}
+.sheet li + li {
+  margin-top: 0.55em;
+}
+.sheet a + a {
+  margin-left: 1em;
+}
+.billboard h3 {
+  color: #a53a22;
+}
+.billboard .count {
+  color: #1f5d5b;
+}
+.billboard .small {
+  font-size: 0.84em;
+  color: #5c4d42;
+}
+
+/* ---- Floor plan on an enamel plate: where you are ---- */
+
+.plate {
+  position: fixed;
+  z-index: 3;
+  top: 0;
+  left: clamp(14px, 3.4vw, 64px);
+  padding: 0.75em 1em 1.15em;
+  background: linear-gradient(#f3e9d3, #e6d9bd);
+  color: var(--ink);
+  font-size: 0.7em;
+  box-shadow:
+    inset 0 0 0 2px #f3e9d3,
+    inset 0 0 0 3px rgb(27 36 38 / 0.55),
+    0 3px 10px rgb(0 0 0 / 0.25);
+}
+.plan {
+  position: relative;
+  display: flex;
+}
+.plan a {
+  position: relative;
+  min-width: 4em;
+  height: 2.2em;
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+  border: solid var(--ink);
+  border-width: 1.5px 0 1.5px 1.5px;
+}
+.plan a:nth-child(1) {
+  border: 0;
+  min-width: 3.4em;
+}
+.plan a:nth-child(5) {
+  border-right-width: 1.5px;
+}
+.plan a:nth-child(6) {
+  border: 0;
+  min-width: 3.4em;
+}
+/* The gap in each wall is its door. */
+.plan a:nth-child(n + 2):nth-child(-n + 5)::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0.6em;
+  width: 0.9em;
+  height: 3px;
+  background: #e9ddc3;
+}
+.plan a:hover,
+.sound:hover {
+  color: #a53a22;
+}
+.plan a[aria-current] {
+  color: #a53a22;
+}
+.plan .you {
+  position: absolute;
+  bottom: -0.85em;
+  left: 0;
+  width: 0.55em;
+  height: 0.55em;
+  margin-left: -0.275em;
+  background: var(--coral);
+  transform: translateX(var(--you, 0)) rotate(45deg);
+}
+.sound {
+  left: auto;
+  right: clamp(14px, 3.4vw, 64px);
+  padding: 0.75em 1em 0.65em;
+  border: 0;
+  cursor: pointer;
+  min-width: 7em;
+}
+.plate :focus-visible,
+.plate:focus-visible {
+  outline-color: #1f5d5b;
+}
+
+/* ---- Before the lights go on ---- */
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1em;
+  background: var(--ink);
+  transition:
+    opacity 0.9s,
+    visibility 0.9s;
+}
+.curtain p {
+  font:
+    400 3em / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.04em;
+}
+.curtain progress {
+  appearance: none;
+  width: 12em;
+  height: 3px;
+  border: 0;
+  background: #3a4547;
+}
+.curtain progress::-webkit-progress-bar {
+  background: #3a4547;
+}
+.curtain progress::-webkit-progress-value {
+  background: var(--neon);
+  transition: width 0.3s;
+}
+.curtain progress::-moz-progress-bar {
+  background: var(--neon);
+}
+.curtain.up {
+  opacity: 0;
+  visibility: hidden;
+}
+.noscript {
+  position: fixed;
+  inset: auto 1em 1em;
+  z-index: 6;
+}
+
+/* ---- Narrow pages: words above, things below ---- */
+
+@media (max-aspect-ratio: 1/1) {
+  :root {
+    --text: clamp(15px, 2.1vw + 0.55vh + 3px, 24px);
+  }
+  .lot {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.5em;
+    padding: 1em 16px 14px;
+  }
+  .words {
+    max-width: none;
+  }
+  .rail {
+    gap: 0;
+  }
+  .thing .name {
+    font-size: 0.7em;
+  }
+  .plate {
+    font-size: 0.6em;
+  }
+  .plan a {
+    min-width: 3.5em;
+  }
+  .log {
+    columns: 1;
+  }
+  .tally {
+    left: 16px;
+    right: 16px;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .bell {
+    width: 60%;
+  }
+  .billboard {
+    display: block;
+    padding: 0.7em 1em;
+    font-size: calc(var(--board-w) / 27);
+    overflow: hidden;
+  }
+  .billboard h3 {
+    font-size: 1.9em;
+  }
+  .billboard p + p {
+    margin-top: 0.3em;
+  }
+  .billboard .small {
+    display: none;
+  }
+  .billboard .count {
+    display: inline;
+    font-size: 1.5em;
+  }
+  .words .sheet {
+    font-size: 0.86em;
+  }
+  .words .sheet h3 {
+    font-size: 2em;
+    color: var(--butter);
+  }
+  .words .sheet + * {
+    margin-top: 1.4em;
+  }
+  .words.wide {
+    grid-row: 1 / -1;
+  }
+  .looked .intro,
+  .words:has(#ask-102:not([hidden])) #seal-log {
+    display: none;
+  }
+  .found h3 {
+    font-size: 1.4em;
+  }
+  .found .thing .name {
+    min-height: 0;
+  }
+  #register {
+    columns: 1;
+  }
+}
+
+/* ---- Without the scene ---- */
+
+.flat {
+  scroll-snap-type: none;
+}
+.flat body {
+  background: linear-gradient(#a9c4b4, #edcfa0 40%, #e58f5f);
+  color: var(--ink);
+}
+.flat #scene,
+.flat .road,
+.flat .plate .you,
+.flat .curtain,
+.flat .sound {
+  display: none;
+}
+.flat main,
+.flat .stop,
+.flat .lot,
+.flat .billboard,
+.flat .tally {
+  position: static;
+  height: auto;
+  overflow: visible;
+  width: auto;
+}
+.flat main {
+  pointer-events: auto;
+  max-width: 62em;
+  margin: auto;
+  padding: 5em 1em 2em;
+}
+.flat .stop {
+  margin-bottom: 3em;
+}
+.flat .hung {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  font:
+    400 clamp(2.4em, 7vw, 5em) / 0.95 'League Gothic',
+    sans-serif;
+  text-transform: uppercase;
+  margin-bottom: 0.3em;
+}
+.flat .lot {
+  background: var(--ink);
+  color: var(--cream);
+  padding: 1.4em;
+  display: block;
+}
+.flat .rail {
+  margin-top: 1em;
+}
+.flat .thing {
+  height: auto;
+  background: var(--coral);
+  padding: 0.6em 0.4em;
+}
+.flat .billboard {
+  background: #efe0c0;
+  padding: 1.4em;
+  font-size: 1em;
+  display: block;
+}
+.flat .sheet + .sheet {
+  margin-top: 2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .arrow,
+  .curtain {
+    transition: none;
+  }
+}

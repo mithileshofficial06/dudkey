@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Dudkey: lock a token for good, and leave money behind</title>
+    <meta
+      name="description"
+      content="Dudkey locks a Stellar token for good. Then it leaves money in the room for anyone who can still open the door. Try it on testnet, no wallet needed."
+    />
+    <meta name="theme-color" content="#1b2426" />
+    <meta property="og:title" content="You threw away the master key. Who else has one?" />
+    <meta
+      property="og:description"
+      content="Dudkey locks a Stellar token for good. Then it leaves money in the room for anyone who can still open the door."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://mithileshofficial06.github.io/dudkey/" />
+    <meta property="og:image" content="https://mithileshofficial06.github.io/dudkey/card.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="./src/fonts/dudkey-engraved.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <header class="plate">
+      <nav class="plan" aria-label="Floor plan">
+        <a href="#sign" data-go="sign"><span>Sign</span></a>
+        <a href="#office" data-go="office"><span>Office</span></a>
+        <a href="#101" data-go="101"><span>101</span></a>
+        <a href="#102" data-go="102"><span>102</span></a>
+        <a href="#103" data-go="103"><span>103</span></a>
+        <a href="#road" data-go="road"><span>Road</span></a>
+        <i class="you" aria-hidden="true"></i>
+      </nav>
+    </header>
+    <button class="sound plate" type="button" aria-pressed="true">Sound on</button>
+
+    <main>
+      <section class="stop" id="stop-sign" data-stop="sign" aria-labelledby="h-sign">
+        <h1 class="hung" id="h-sign">You threw away the master key. Who else has one?</h1>
+        <div class="lot">
+          <div class="words">
+            <p>
+              Dudkey locks a Stellar token for good. Then it leaves money in the room for anyone who
+              can still open the door.
+            </p>
+            <p class="small">
+              Live on Stellar testnet. Every door, key and coin on this page is a real transaction.
+              You need no wallet.
+            </p>
+            <a class="arrow" href="#office" data-go="office">Check in</a>
+          </div>
+        </div>
+      </section>
+
+      <section class="stop" id="stop-office" data-stop="office" aria-labelledby="h-office">
+        <h2 class="hung" id="h-office">Check in. Get two tokens.</h2>
+        <div class="lot">
+          <div class="words">
+            <div class="before">
+              <p>
+                Ring the bell and we make two tokens for you. Both come with what real tokens
+                collect over the years: a second signer, a partner who may still mint, an offer that
+                still sells.
+              </p>
+              <p class="small">
+                It takes about half a minute. The keys are made in this page and never leave it.
+              </p>
+            </div>
+            <ol class="log" id="checkin-log" aria-live="polite"></ol>
+            <div class="after" id="checked-in" hidden>
+              <p>
+                Two tokens are yours: BYBOOK in room 101, SEALED next door. A million of each exist,
+                and somebody else holds a key to both.
+              </p>
+              <p class="small">
+                Every step is on the ledger. The list hangs at
+                <a href="#road" data-go="road">the road</a>.
+              </p>
+              <a class="arrow" id="to-101" href="#101" data-go="101">Your room is 101</a>
+            </div>
+          </div>
+          <div class="desk">
+            <button class="bell" id="bell" type="button">
+              <span class="name">Ring the bell</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="stop closed" id="stop-101" data-stop="101" aria-labelledby="h-101">
+        <h2 class="hung" id="h-101">Locked by the book.</h2>
+        <div class="lot">
+          <div class="words">
+            <p class="intro">
+              The guides say: remove the other signers, then turn the master key off. That is how
+              BYBOOK was locked. No key can sign for it any more, so no more of it can be made.
+            </p>
+            <a class="arrow if-closed" href="#office" data-go="office">Check in to try it</a>
+            <div class="if-open row">
+              <p class="ask">Is that so? Try the keys.</p>
+              <button class="arrow quiet" id="all-101" type="button">Try all</button>
+            </div>
+            <p class="answer" id="answer-101" aria-live="polite"></p>
+            <a class="arrow" id="to-102" href="#102" data-go="102" hidden>Next door, 102</a>
+          </div>
+          <div class="rail if-open" id="rail-101"></div>
+        </div>
+        <dl class="tally if-open" id="tally-101">
+          <div>
+            <dt>BYBOOK in the world</dt>
+            <dd class="supply">1,000,000</dd>
+          </div>
+          <div>
+            <dt>In the pot</dt>
+            <dd class="pot">100 XLM</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="stop closed" id="stop-102" data-stop="102" aria-labelledby="h-102">
+        <h2 class="hung" id="h-102">Change the lock. Melt the key.</h2>
+        <div class="lot">
+          <div class="words">
+            <div class="before">
+              <p>
+                SEALED has the same past. But keys may have been copied, so the locksmith changes
+                the lock first. Then everything left over is cleared out, 100 XLM go into the
+                window, and the last key turns itself off.
+              </p>
+              <a class="arrow if-closed" href="#office" data-go="office">Check in to try it</a>
+              <button class="arrow if-open" id="locksmith" type="button">Call the locksmith</button>
+            </div>
+            <ol class="log" id="seal-log" aria-live="polite"></ol>
+            <div class="row" id="ask-102" hidden>
+              <p class="ask">Same keys, same tricks.</p>
+              <button class="arrow quiet" id="all-102" type="button">Try all</button>
+            </div>
+            <p class="answer" id="answer-102" aria-live="polite"></p>
+            <a class="arrow" id="to-103" href="#103" data-go="103" hidden
+              >Look at a real token, 103</a
+            >
+          </div>
+          <div class="rail" id="rail-102"></div>
+        </div>
+        <dl class="tally if-open" id="tally-102">
+          <div>
+            <dt>SEALED in the world</dt>
+            <dd class="supply">1,000,000</dd>
+          </div>
+          <div>
+            <dt>In the pot</dt>
+            <dd class="pot">nothing yet</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="stop" id="stop-103" data-stop="103" aria-labelledby="h-103">
+        <h2 class="hung" id="h-103">Who has a key to your token?</h2>
+        <div class="lot">
+          <div class="words">
+            <p class="intro">
+              This room is for any token on the real network. We only look, nothing is sent.
+            </p>
+            <form id="look">
+              <label for="token">Code and issuer</label>
+              <div class="line">
+                <input
+                  id="token"
+                  name="token"
+                  placeholder="CODE:ISSUER"
+                  autocomplete="off"
+                  autocapitalize="off"
+                  spellcheck="false"
+                />
+                <button class="arrow" type="submit">Look</button>
+              </div>
+            </form>
+            <p class="small examples">
+              Or try
+              <button
+                type="button"
+                data-token="USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN"
+              >
+                USDC
+              </button>
+              <button
+                type="button"
+                data-token="AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA"
+              >
+                AQUA
+              </button>
+              <button
+                type="button"
+                data-token="NLT:GAX25ZVO4JVPEDK3R7EUFCGVI5XCOQGMVGQNZVFLGY2RWTBIQBW2ZNLT"
+              >
+                NLT
+              </button>
+              <button
+                type="button"
+                data-token="BLND:GDJEHTBE6ZHUXSWFI642DCGLUOECLHPF3KSXHPXTSTJ7E3JF6MQ5EZYY"
+              >
+                BLND
+              </button>
+            </p>
+          </div>
+          <div class="found" id="found" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="stop" id="stop-road" data-stop="road" aria-labelledby="h-road">
+        <h2 class="hung" id="h-road">Leave the key in the door.</h2>
+        <div class="billboard" id="billboard">
+          <div class="sheet census">
+            <h3>We read the whole ledger</h3>
+            <p><b class="count">120,040</b> tokens on the real network have a locked issuer.</p>
+            <p>
+              <b class="count">32</b> of them still make new units, through an offer that was open
+              when the lock closed. One of the 32 has 2,499 holders.
+            </p>
+            <p class="small">All 132 million entries of the ledger, 24 December 2026.</p>
+          </div>
+          <div class="sheet own">
+            <h3>Seal your own</h3>
+            <pre><code>git clone https://github.com/<wbr />mithileshofficial06/dudkey
+cd dudkey &amp;&amp; npm install
+npm run dudkey find CODE:ISSUER
+npm run dudkey seal CODE:ISSUER</code></pre>
+            <p>
+              <code>find</code> reads any token of the real network. <code>seal</code> works on
+              testnet for now. The contract has not been audited.
+            </p>
+            <p>
+              <a href="https://github.com/mithileshofficial06/dudkey">Code and proof</a>
+              <a
+                href="https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA"
+                >The pot contract</a
+              >
+            </p>
+          </div>
+          <div class="sheet limits">
+            <h3>What a pot cannot do</h3>
+            <ul>
+              <li>It does not stop a thief. It pays whoever shows that the lock is false.</li>
+              <li>A full pot proves nothing. It says what a lie would cost.</li>
+              <li>Anybody can open a pot. Trust one only if the issuer paid it.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="lot">
+          <div class="words wide">
+            <h3 class="small">Your stay, as the ledger has it</h3>
+            <ol class="log" id="register">
+              <li class="none">You have not checked in yet.</li>
+            </ol>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <div class="road" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+
+    <div class="curtain" id="curtain">
+      <p>Dudkey Motel</p>
+      <progress id="progress" max="1" value="0">Loading</progress>
+    </div>
+    <noscript>
+      <p class="noscript">
+        This page makes real transactions, and that needs JavaScript. The code and a run with all
+        its transactions are at
+        <a href="https://github.com/mithileshofficial06/dudkey"
+          >github.com/mithileshofficial06/dudkey</a
+        >.
+      </p>
+    </noscript>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>
