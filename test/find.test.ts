@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { suite, test } from 'node:test';
+import {
+  type AccountEntry,
+  type Findings,
+  find,
+  fullWeight,
+  inWords,
+  tiedUp,
+  workingSigners,
+} from '../src/find.ts';
+import { MAINNET, Net, TESTNET } from '../src/network.ts';
+import { parseToken } from '../src/token.ts';
+import { recorded } from './recorded.ts';
+
+suite('tokens as they were on the real networks', () => {
+  const look = (name: string, network: typeof MAINNET, token: string): Promise<Findings> =>
+    recorded(name, () => find(new Net(network), parseToken(token)));
+
+  test('USDC: its owners can make more in three ways', async () => {
+    const token = 'USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
+    const { ways } = await look('usdc', MAINNET, token);
+    assert.deepEqual(
+      ways.map(({ way }) => way),
+      ['sign', 'admin', 'offer'],
+    );
+    assert.equal(ways[0]!.way === 'sign' && ways[0]!.signers.length, 4);
+  });
+
+  test('AQUA: nobody can make more', async () => {
+    const token = 'AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA';
+    const found = await look('aqua', MAINNET, token);
+    assert.deepEqual(found.ways, []);
+    assert.equal(found.complete, true);
+  });
+
+  test('NLT: the issuer is locked, but its old offer still sells', async () => {
+    const token = 'NLT:GAX25ZVO4JVPEDK3R7EUFCGVI5XCOQGMVGQNZVFLGY2RWTBIQBW2ZNLT';
+    const { ways } = await look('nlt', MAINNET, token);
+    assert.deepEqual(ways.map(inWords), [
+      'an open offer makes 8,430,418,794.4736658 more for 1 SDEXEX each',
+    ]);
+  });
+
+  test('BLND: the issuer is locked, but the contract obeys another one', async () => {
+    const token = 'BLND:GDJEHTBE6ZHUXSWFI642DCGLUOECLHPF3KSXHPXTSTJ7E3JF6MQ5EZYY';
+    const { ways } = await look('blnd', MAINNET, token);
+    assert.deepEqual(ways, [
+      { way: 'admin', who: 'CCOQM6S7ICIUWA225O5PSJWUBEMXGFSSW2PQFO6FP4DQEKMS5DASRGRR' },
+    ]);
+  });
+
+  test('CENTUS: the issuer was deleted, so its old key can open it again', async () => {
+    const token = 'CENTUS:GAKMVPHBET4T7DPN32ODVSI4AA3YEZX2GHGNNSBGFNRQ6QEVKFO4MNDZ';
+    const { ways } = await look('centus', MAINNET, token);
+    assert.deepEqual(ways, [{ way: 'reopen' }]);
+  });
+
+  test('locked by the book on testnet: an allowance and an offer are left', async () => {
+    const token = 'OLDKEY:GDZS7U5N4URKDLW2Z3X6KG5STWBSWIXFNHP7PQIILHVCFL77AONWPWNB';
+    const { ways, complete } = await look('by-the-book', TESTNET, token);
+    assert.deepEqual(ways.map(inWords), [
+      'an open offer makes 5,000 more for 0.01 XLM each',
+      'GDIDXPOCLXZTF6KMND6L6U64DKM24IWMTYI7MQUGUIRH64SUC2EKMISR may make 999,999.9999999 more, until ledger 6443314',
+    ]);
+    // The network still remembers the day this issuer was made, so nothing is hidden.
+    assert.equal(complete, true);
+  });
+});
+
+suite('who can sign', () => {
+  const [ME, YOU, ALL] = ['GME', 'GYOU', 'GALL'];
+  const account = (thresholds: string, signers: [string, number][] = []): AccountEntry => ({
+    account_id: ME,
+    balance: '0',
+    thresholds,
+    signers: signers.map(([key, weight]) => ({ key, weight })),
+    num_sub_entries: signers.length,
+    ext: 'v0',
+  });
+  const keys = (entry: AccountEntry) => workingSigners(entry).map(({ key }) => key);
+
+  test('a new account has its own key', () => {
+    assert.deepEqual(keys(account('01000000')), [ME]);
+  });
+
+  test('without weight nobody can', () => {
+    assert.deepEqual(keys(account('00000000')), []);
+  });
+
+  test('a second signer still counts after the first was turned off', () => {
+    assert.deepEqual(keys(account('00000000', [[YOU, 1]])), [YOU]);
+  });
+
+  test('together they must weigh enough for a payment or for new rules', () => {
+    const two: [string, number][] = [[YOU, 1]];
+    assert.deepEqual(keys(account('01030303', two)), []);
+    assert.deepEqual(keys(account('01030203', two)), [ME, YOU]);
+    assert.deepEqual(keys(account('01030302', two)), [ME, YOU]);
+  });
+
+  test('a signed transaction and a secret word are signers too', () => {
+    const entry = account('00000000', [
+      ['TALL', 1],
+      ['XALL', 1],
+      [ALL, 0],
+    ]);
+    assert.deepEqual(
+      workingSigners(entry).map(({ kind }) => kind),
+      ['transaction signed in advance', 'secret word'],
+    );
+  });
+
+  test('changing everything takes the highest weight, and never nothing', () => {
+    assert.equal(fullWeight(account('01000000')), 1);
+    assert.equal(fullWeight(account('01010203')), 3);
+    assert.equal(fullWeight(account('01010502')), 5);
+  });
+
+  test('reserves, sponsors and offers tie up XLM', () => {
+    const plain = account('01000000', [[YOU, 1]]);
+    assert.equal(tiedUp(plain), 15_000_000n);
+    const sponsored = { v2: { num_sponsored: 1, num_sponsoring: 3 } };
+    const ext = { v1: { liabilities: { selling: '7' }, ext: sponsored } };
+    assert.equal(tiedUp({ ...plain, ext }), 25_000_007n);
+  });
+});

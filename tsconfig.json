@@ -12,6 +12,7 @@
     "noImplicitOverride": true,
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": false,
     "skipLibCheck": true,

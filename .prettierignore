@@ -7,3 +7,4 @@ dist/
 target/
 web/public/
 web/src/scene/*.json
+test/recorded/

@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { fromUnits, pretty, toUnits } from '../src/amount.ts';
+
+test('an amount becomes units and comes back the same', () => {
+  for (const [text, units] of [
+    ['0', 0n],
+    ['0.0000001', 1n],
+    ['12.5', 125_000_000n],
+    ['1000000', 10_000_000_000_000n],
+    ['922337203685.4775807', 2n ** 63n - 1n],
+  ] as const) {
+    assert.equal(toUnits(text), units);
+    assert.equal(fromUnits(units), text);
+  }
+});
+
+test('what is not an amount is refused', () => {
+  for (const text of ['', '-1', '1,5', '.5', '1.', '1e3', '0.00000001', 'XLM']) {
+    assert.throws(() => toUnits(text), /Not an amount/, text);
+  }
+});
+
+test('people get commas', () => {
+  assert.equal(pretty(84_304_187_944_736_658n), '8,430,418,794.4736658');
+  assert.equal(pretty(10_000_000_000_001n), '1,000,000.0000001');
+  assert.equal(pretty(1n), '0.0000001');
+});

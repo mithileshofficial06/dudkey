@@ -130,7 +130,7 @@ async function sealToken(token: Asset): Promise<void> {
     flags.pot,
     'How much XLM goes behind the promise?',
     async (text) => {
-      if (!resumed) await canPay(testnet, issuer, toUnits(text));
+      if (!resumed) await canPay(testnet, issuer, found.ways, toUnits(text));
       return toUnits(text);
     },
     '100',

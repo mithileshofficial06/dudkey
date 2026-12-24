@@ -66,7 +66,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
   let { pot } = options;
   if (pot && resumed && (await isOpen(net, token, { ...pot, refundTo }))) pot = undefined;
-  if (pot) await canPay(net, issuer, pot.xlm);
+  if (pot) await canPay(net, issuer, found.ways, pot.xlm);
 
   if (!resumed) {
     const offers = found.ways.filter((way) => way.way === 'offer');
@@ -125,9 +125,16 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
 }
 
 /** Stops before anything has changed, if there is not enough XLM to finish. */
-export async function canPay(net: Net, issuer: string, xlm: bigint): Promise<void> {
+export async function canPay(net: Net, issuer: string, ways: Way[], xlm: bigint): Promise<void> {
   const account = await read(net, issuer);
-  const missing = xlm + FEES + HALF_XLM + tiedUp(account) - BigInt(account.balance);
+  // Each offer and each signer that goes sets half an XLM free. The new key needs one half.
+  const going = ways.reduce((count, way) => {
+    if (way.way === 'offer') return count + 1;
+    if (way.way !== 'sign') return count;
+    return count + way.signers.filter(({ key }) => key !== issuer).length;
+  }, 0);
+  const reserve = tiedUp(account) + BigInt(1 - going) * HALF_XLM;
+  const missing = xlm + FEES + reserve - BigInt(account.balance);
   if (missing <= 0n) return;
   throw new Error(`The issuer needs ${fromUnits(missing)} more XLM for the pot and the fees`);
 }
