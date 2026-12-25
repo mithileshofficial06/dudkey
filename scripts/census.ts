@@ -8,8 +8,9 @@
  * This script collects candidates from all of them, and then asks the network
  * which ones are true today.
  *
- * Contracts that nobody used for months are in other files, the hot archive.
- * Those are not read.
+ * Contracts that nobody used for months are in files of their own, the hot archive.
+ * Whoever pays for it can use them again, so they count. The entries that matter here
+ * look the same in both kinds of files.
  *
  *   node scripts/census.ts [number of buckets, for a quick try]
  *
@@ -213,7 +214,7 @@ async function inParallel<T>(
 }
 
 const state = await (await fetch(`${ARCHIVE}/.well-known/stellar-history.json`)).json();
-const buckets: string[] = state.currentBuckets
+const buckets: string[] = [...state.currentBuckets, ...state.hotArchiveBuckets]
   .flatMap((level: { curr: string; snap: string }) => [level.curr, level.snap])
   .filter((hash: string) => !/^0+$/.test(hash));
 const chosen = [...new Set(buckets)].slice(0, Number(process.argv[2] ?? Infinity));
@@ -248,7 +249,7 @@ const batches = Array.from({ length: Math.ceil(issuers.length / 200) }, (_, n) =
 );
 await inParallel(batches, AT_ONCE, async (batch) => {
   const { entries } = await again('issuers', () =>
-    net.server.getLedgerEntries(...batch.map(accountKey)),
+    net.ask((server) => server.getLedgerEntries(...batch.map(accountKey))),
   );
   for (const { val } of entries) {
     if (val.type !== 'account') continue;
