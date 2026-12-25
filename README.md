@@ -1,6 +1,6 @@
 # Dudkey
 
-**You threw away the master key of your token. Who else has one?**
+**"No more of this token will ever be made." Says who?**
 
 Dudkey puts money on the promise that no more of a token will ever be made. The first who makes
 one more unit, 0.0000001 of a token, takes it all. Nobody has to judge the claim: a contract
@@ -24,7 +24,11 @@ watches it happen and pays.
 [![Demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
 [![Security](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml)
 
-[![The Dudkey motel at dusk. Letters on the wires say: You threw away the master key. Who else has one?](docs/motel.jpg)](https://mithileshofficial06.github.io/dudkey/)
+[![The Dudkey motel after the rain. Letters on the wires say: No more will ever be made. Says who?](docs/motel.jpg)](https://mithileshofficial06.github.io/dudkey/)
+
+The page is a motel, and each room is a token. In seven steps you buy a token
+that was locked the usual way, break into it, get your money back, seal a better one, and fail to
+break into that. All of it happens on testnet, and every step links to its transactions.
 
 ## The problem
 
@@ -85,7 +89,7 @@ neither. What it shows is whether anybody can still make more, and that is what 
 
 ## How it works
 
-![Find: next to a locked door hang the keys that the usual lock forgets, which are an old key, a co-signer, an allowance, an offer and an admin. Seal: one new key turns them all off. Pot: the new key puts 100 XLM behind the promise and breaks. Whoever makes one more unit takes it all. Warranty: a buyer pays 50 XLM, and 40 of them wait. If somebody takes the pot in time, the buyer gets them back. If not, the seller does.](docs/how-it-works.svg)
+![Find: next to a locked door hang the keys that the usual lock forgets, which are an old key, a co-signer, an allowance, an offer and an admin. Seal: one new key turns them all off. Pot: the new key puts 100 XLM behind the promise and breaks. Whoever makes one more unit takes the money. Warranty: a buyer pays 50 XLM, and 40 of them wait. If somebody takes the pot in time, the buyer gets them back. If not, the seller does.](docs/how-it-works.svg)
 
 **Find** reads any token on mainnet or testnet, and says so when it cannot be sure.
 
@@ -206,7 +210,10 @@ This is [the last run we kept](evidence/testnet-run.md). GitHub
 on a clean computer.
 
 The page is there to do it with your own hands: `npm run web`, or
-[live](https://mithileshofficial06.github.io/dudkey/).
+[live](https://mithileshofficial06.github.io/dudkey/). If testnet does not answer, it offers the last run
+we kept instead, and says so.
+
+[![Room 101 after a break-in. The door is open and the pot in the window is empty. A slip of paper says what happened, what it means, and where the proof is. Below hang five keys: two of them worked.](docs/break-in.jpg)](https://mithileshofficial06.github.io/dudkey/)
 
 |                                                  | On the page | `npm run demo` | From the command line |
 | ------------------------------------------------ | ----------- | -------------- | --------------------- |
@@ -216,7 +223,8 @@ The page is there to do it with your own hands: `npm run web`, or
 | Put your own money on a token that is locked     | yes         | yes            | yes                   |
 | Take a pot                                       | yes         | yes            | yes                   |
 | Every attack we know                             |             | yes            |                       |
-| Sell and buy with a warranty                     | not yet     | yes            | yes                   |
+| Buy with a warranty, and get the money back      | yes         | yes            | yes                   |
+| Sell with a warranty                             |             | yes            | yes                   |
 
 ### Your own token
 
@@ -332,7 +340,7 @@ The last one it leaves to the buyer.
 | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Seal, pot, claims, refund, warranty | Work on testnet, contracts `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` and `CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW` |
 | Scanner, pages, badges              | Work for mainnet and testnet                                                                                                                         |
-| Warranty on the page                | Not there yet. From the command line it works                                                                                                        |
+| Warranty on the page                | In the motel, from the purchase to the money back. To sell your own token with one, use the command line                                             |
 | Signing with a wallet               | Tested with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself                                        |
 | Signing elsewhere                   | The page takes a transaction that one or several people have signed in other places                                                                  |
 | Count of mainnet                    | Every Sunday, on GitHub. The page shows the latest one                                                                                               |
@@ -424,12 +432,16 @@ of it can be made.
 
 ```sh
 npm test                  # scanner, seal, signatures and our own claims, without a network
+npm run test:page         # a browser goes through the page, needs Chrome and `npm run build:web`
 npm run check             # types and formatting
 cargo test                # both contracts, needs Rust
 npm run build:contract    # needs the Stellar CLI
 ```
 
-CI builds both contracts on every push and stops if the code on testnet is not exactly that.
+CI builds both contracts on every push and stops if the code on testnet is not exactly that. It also
+sends three visitors through the page: one with a mouse, one with a finger on a phone, and one with a
+keyboard and without 3D. Every day another one goes through the published page on testnet, and then
+asks the ledger whether it says the same.
 Every week, machines play random histories against the contracts, plant mistakes in them to see
 whether a test notices, and look for known bugs. Here is
 [what was tried, and what came of it](SECURITY.md#what-was-tried).
@@ -449,6 +461,7 @@ whether a test notices, and look for known bugs. Here is
 | [web/scene](web/scene)                                         | The motel, modelled and lit in Blender by script                   |
 | [scripts/census.ts](scripts/census.ts)                         | The count of the whole ledger                                      |
 | [test](test)                                                   | Tests that need no network                                         |
+| [test/page](test/page/visit.test.ts)                           | The visitors that go through the page in a real browser            |
 
 MIT licence. The typefaces are League Gothic and Routed Gothic, both under the SIL Open Font
 License.
