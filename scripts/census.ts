@@ -31,6 +31,8 @@ const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
 const AT_ONCE = 4;
 /** With so many holders a token counts as one that people have to trust. */
 const MANY = 100;
+/** The network has no room for more of any token. Whoever promises that promises nothing. */
+const MOST_OF_ALL = 922_337_203_685;
 /** Websites are asked once each, and many of them are gone. */
 const SITES_AT_ONCE = 100;
 
@@ -321,8 +323,8 @@ await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
   answered++;
   for (const { code, issuer, fixed_number, max_number } of [file.CURRENCIES ?? []].flat()) {
     const name = `${code}:${issuer}`;
-    const most = fixed_number ?? max_number;
-    if (names.includes(name) && most !== undefined) promised.set(name, String(most));
+    const most = Number(fixed_number ?? max_number);
+    if (names.includes(name) && most > 0 && most < MOST_OF_ALL) promised.set(name, String(most));
   }
 });
 console.log(`${answered} of ${bySite.size} websites answered, ${promised.size} promises`);
