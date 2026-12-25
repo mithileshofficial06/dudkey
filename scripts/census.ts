@@ -20,6 +20,7 @@
  * Nothing is stored on disk except the result, data/mainnet-census.json.
  */
 
+import { Resolver } from 'node:dns/promises';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
@@ -34,8 +35,10 @@ const AT_ONCE = 4;
 const MANY = 100;
 /** The network has no room for more of any token. Whoever promises that promises nothing. */
 const MOST_OF_ALL = 922_337_203_685;
-/** Websites are asked once each, and many of them are gone. */
+/** Websites are asked side by side, because thousands of them are gone. */
 const SITES_AT_ONCE = 100;
+/** No such name, no such file, or a file that nobody can read. Asking again does not help. */
+const FINAL = /ENOTFOUND|ENODATA|status code 4[01]\d|invalid/i;
 
 /** Remembers a great many keys by their 64-bit hashes. */
 class Seen {
@@ -207,6 +210,23 @@ async function again<T>(what: string, task: () => Promise<T>): Promise<T> {
   }
 }
 
+const dns = new Resolver({ timeout: 3000, tries: 3 });
+
+/** What a team says about its tokens in the stellar.toml of its website. */
+async function tomlOf(site: string) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      // Without this, the names that are gone hold up the others. Node looks up four at a time.
+      await dns.resolve4(new URL(`https://${site}`).hostname);
+      const options = { timeout: 15_000, allowedRedirects: 3 };
+      return await StellarToml.Resolver.resolve(site, options);
+    } catch (error) {
+      if (attempt === 3 || FINAL.test((error as Error).message)) return undefined;
+      await sleep(4000 * attempt);
+    }
+  }
+}
+
 async function inParallel<T>(
   items: T[],
   workers: number,
@@ -318,8 +338,7 @@ const bySite = Map.groupBy(withSite, (name) => sites.get(issuerIn(name))!);
 const promises = new Map<string, { site: string; most: string }>();
 let answered = 0;
 await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
-  const options = { timeout: 10_000, allowedRedirects: 3 };
-  const file = await StellarToml.Resolver.resolve(site, options).catch(() => undefined);
+  const file = await tomlOf(site);
   if (!file) return;
   answered++;
   for (const { code, issuer, fixed_number, max_number } of [file.CURRENCIES ?? []].flat()) {
