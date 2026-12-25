@@ -1,162 +1,39 @@
-# What machines find in the contracts without being told where to look. SECURITY.md says
-# what came out of it, and what no machine can tell.
-name: Security
-
+name: Try the scanner
 on:
   push:
-    branches: [main]
-    paths:
-      - contracts/**
-      - fuzz/**
-      - .cargo/**
-      - Cargo.lock
-      - package-lock.json
-      - .github/tool.sh
-      - .github/workflows/security.yml
-  schedule:
-    - cron: '41 2 * * 3'
-  workflow_dispatch:
-    inputs:
-      seconds:
-        description: How long each fuzzer plays
-        default: '1200'
-
+    branches: [try-scanner]
 permissions:
   contents: read
-
-concurrency:
-  group: security-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  scanner:
-    name: A scanner looks for known mistakes
+  image:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Scout, made by CoinFabrik for Stellar contracts
-        run: |
-          docker run --rm --volume "$PWD:/work" \
-            --env INPUT_TARGET=/work --env SCOUT_OFFLINE=1 \
-            --env INPUT_SCOUT_ARGS='--output-format md-gh,json' \
-            coinfabrik/scout:0.3.19
-      - run: cat report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - run: |
+          docker pull -q coinfabrik/scout:0.3.19
+          docker run --rm --entrypoint bash coinfabrik/scout:0.3.19 -c '
+            id; echo "HOME=$HOME CARGO_HOME=$CARGO_HOME RUSTUP_HOME=$RUSTUP_HOME"; which cargo rustup stellar; stellar --version
+            rustup toolchain list; ls -la /scout-audit /scout-audit/apps/cargo-scout-audit/crates/scout-driver
+            cd /scout-audit/apps/cargo-scout-audit/crates/scout-driver && rustup run nightly-2025-09-18 cargo build --release 2>&1 | tail -60'
+  installed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: stellar/stellar-cli@v30.1.0
+      - run: cargo install cargo-scout-audit@0.3.19 --locked 2>&1 | tail -5
+      - run: |
+          rustup target add wasm32v1-none
+          cargo scout-audit --output-format md-gh,json 2>&1 | tail -150
+        env:
+          SCOUT_OFFLINE: '1'
+      - if: always()
+        run: ls -la; cat report.md; cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
           name: scanner
           path: |
             report.md
             report.json
-
-  known-bugs:
-    name: Known bugs in the code of others
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - run: >
-          .github/tool.sh
-          https://github.com/rustsec/rustsec/releases/download/cargo-audit%2Fv0.23.0/cargo-audit-x86_64-unknown-linux-musl-v0.23.0.tgz
-          4f01c74ed84b2dffd0b1d37012a62cdf2a92c96e25bdf8eec7fcc0d4d3eb7811
-      - run: cargo audit --file Cargo.lock
-      - run: cargo audit --file fuzz/Cargo.lock
-      - name: The ones that .cargo/audit.toml ignores are not in the contracts
-        run: |
-          inside=$(cargo tree --locked --target wasm32v1-none --edges normal --prefix none)
-          ignored=$(sed -n 's/.*", # //p' .cargo/audit.toml)
-          test -n "$ignored"
-          for crate in $ignored; do
-            echo "$crate"
-            if grep -q "^$crate " <<< "$inside"; then exit 1; fi
-          done
-      - run: npm audit --package-lock-only --omit=dev
-
-  fuzzer:
-    name: A fuzzer plays against the ${{ matrix.contract }}
-    strategy:
-      fail-fast: false
-      matrix:
-        contract: [pot, desk]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    defaults:
-      run:
-        working-directory: fuzz
-    steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install 1.100.1 --profile minimal
-      - run: rustup default 1.100.1
-      - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: fuzz
-          shared-key: fuzz
-      - run: >
-          ../.github/tool.sh
-          https://github.com/rust-fuzz/cargo-fuzz/releases/download/0.13.2/cargo-fuzz-0.13.2-x86_64-unknown-linux-musl.tar.gz
-          b5b704018b63e0f151c17a057ac53b5111e1db545d1b9f72fee79f08a545931c
-      - name: It goes on with the histories that it found the last time
-        uses: actions/cache@v6
-        with:
-          path: fuzz/corpus
-          key: corpus-${{ matrix.contract }}-${{ github.run_id }}
-          restore-keys: corpus-${{ matrix.contract }}-
-      - name: Some random ones on top
-        run: |
-          mkdir -p "corpus/$CONTRACT"
-          for n in $(seq 40); do head -c 900 /dev/urandom > "corpus/$CONTRACT/random-$n"; done
-        env:
-          CONTRACT: ${{ matrix.contract }}
-      - name: Play
-        run: |
-          cargo fuzz run --fuzz-dir . --target x86_64-unknown-linux-gnu --sanitizer none --jobs 4 \
-            "$CONTRACT" -- -max_len=1500 -timeout=60 -max_total_time="$SECONDS_TO_PLAY" 2>&1 | tee play.log
-          {
-            echo "### ${CONTRACT}"
-            grep -E '^#[0-9]+: cov' play.log | tail -1
-          } >> "$GITHUB_STEP_SUMMARY"
-        shell: bash
-        env:
-          CONTRACT: ${{ matrix.contract }}
-          SECONDS_TO_PLAY: ${{ inputs.seconds || (github.event_name == 'push' && '300') || '1200' }}
-      - name: Keep a history that broke a rule
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: broken-${{ matrix.contract }}
-          path: fuzz/artifacts
-
-  mutants:
-    name: Whatever is changed in the ${{ matrix.contract }}, a test notices
-    strategy:
-      fail-fast: false
-      matrix:
-        contract: [pot, desk]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v7
-      - run: rustup toolchain install 1.100.1 --profile minimal
-      - run: rustup default 1.100.1
-      - uses: Swatinem/rust-cache@v2
-      - run: >
-          .github/tool.sh
-          https://github.com/sourcefrog/cargo-mutants/releases/download/v27.1.0/cargo-mutants-x86_64-unknown-linux-gnu.tar.gz
-          dfe6dc37d0342c891d2829b5a695aa57c2d0edecef7e7d0399a30cc6e206411e
-      - name: Change one thing at a time
-        run: >
-          cargo mutants --in-place --package "dudkey-$CONTRACT" --timeout 120
-          -- --locked -- --skip random
-        env:
-          CONTRACT: ${{ matrix.contract }}
-      - if: always()
-        run: |
-          {
-            echo "### ${CONTRACT}"
-            for kind in caught missed timeout unviable; do
-              echo "- $(wc -l < "mutants.out/$kind.txt") $kind"
-            done
-            cat mutants.out/missed.txt mutants.out/timeout.txt
-          } >> "$GITHUB_STEP_SUMMARY"
-        env:
-          CONTRACT: ${{ matrix.contract }}
