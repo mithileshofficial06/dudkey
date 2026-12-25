@@ -25,7 +25,8 @@
   --neon: #ff5a3a;
   /* The stage tells how high the car park is, and where the billboard stands. */
   --lot: 30vh;
-  --text: clamp(16px, 0.55vw + 0.75vh + 4px, 23px);
+  /* The car park takes a fixed part of the height, and the words have to fit on it. */
+  --text: clamp(13px, min(0.55vw + 0.75vh + 4px, 2.15vh), 28px);
   color-scheme: dark;
 }
 
@@ -59,6 +60,9 @@ dd,
 pre {
   margin: 0;
   padding: 0;
+}
+h3 {
+  text-wrap: balance;
 }
 ol,
 ul {
@@ -132,7 +136,7 @@ main {
   inset: auto 0 0 0;
   height: var(--lot);
   display: grid;
-  grid-template-columns: minmax(22em, 0.44fr) 1fr;
+  grid-template-columns: minmax(22em, 0.55fr) 1fr;
   gap: 2.4em;
   padding: 1.35em clamp(18px, 3.4vw, 64px) clamp(12px, 2vh, 26px);
 }
@@ -148,6 +152,13 @@ main {
 .words.wide {
   max-width: none;
   grid-column: 1 / -1;
+}
+/* The list of the check-in needs two columns. */
+#stop-office .lot {
+  grid-template-columns: 1fr 1fr;
+}
+#stop-office .words {
+  max-width: 38em;
 }
 .words > * + *,
 .before > * + *,
@@ -310,8 +321,8 @@ main {
 
 /* ---- What the network says ---- */
 
-.answer {
-  min-height: 1.3em;
+.words > .answer:empty {
+  margin: 0;
 }
 .answer b,
 .log b {
@@ -324,8 +335,6 @@ main {
 .log {
   font-size: 0.86em;
   line-height: 1.5;
-  columns: 2 16em;
-  column-gap: 1.6em;
 }
 .log li {
   break-inside: avoid;
@@ -367,8 +376,13 @@ main {
 .log .no {
   color: var(--neon);
 }
+#checkin-log {
+  columns: 2 16em;
+  column-gap: 1.6em;
+}
 #register {
   columns: 4 13em;
+  column-gap: 1.6em;
   font-size: 0.76em;
 }
 
@@ -474,14 +488,14 @@ form label {
   top: 0;
   width: var(--board-w);
   height: var(--board-h);
-  padding: 1.5em 2em 1em;
+  padding: 1.4em 1.8em 0.6em;
   display: grid;
-  grid-template-columns: 1.45fr 1fr 1fr;
-  gap: 2em;
+  grid-template-columns: 1.5fr 1.25fr 1.05fr;
+  gap: 1.7em;
   color: #2a2320;
   pointer-events: auto;
   overflow: auto;
-  font-size: calc(var(--board-w) / 62);
+  font-size: calc(var(--board-w) / 57);
   line-height: 1.34;
 }
 .billboard .own {
@@ -489,7 +503,7 @@ form label {
 }
 .sheet h3 {
   font:
-    400 2.9em / 0.95 'League Gothic',
+    400 2.5em / 0.95 'League Gothic',
     sans-serif;
   letter-spacing: 0.01em;
   margin-bottom: 0.28em;
@@ -509,7 +523,7 @@ form label {
 }
 .sheet .count {
   font:
-    400 2.5em / 1 'League Gothic',
+    400 2.2em / 1 'League Gothic',
     sans-serif;
   display: block;
 }
@@ -673,13 +687,29 @@ form label {
   z-index: 6;
 }
 
+/* ---- A phone on its side: only what is needed ---- */
+
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .lot {
+    grid-template-columns: 1fr 1fr;
+    padding-top: 0.7em;
+    padding-bottom: 6px;
+    gap: 1em;
+  }
+  .words .small,
+  .words:has(.arrow:not([hidden], .quiet, .if-closed)) .row {
+    display: none;
+  }
+}
+
 /* ---- Narrow pages: words above, things below ---- */
 
 @media (max-aspect-ratio: 1/1) {
   :root {
     --text: clamp(15px, 2.1vw + 0.55vh + 3px, 24px);
   }
-  .lot {
+  .lot,
+  #stop-office .lot {
     grid-template-columns: 1fr;
     grid-template-rows: auto minmax(0, 1fr);
     gap: 0.5em;
@@ -700,7 +730,8 @@ form label {
   .plan a {
     min-width: 3.5em;
   }
-  .log {
+  #checkin-log,
+  #register {
     columns: 1;
   }
   .tally {
@@ -753,9 +784,6 @@ form label {
   }
   .found .thing .name {
     min-height: 0;
-  }
-  #register {
-    columns: 1;
   }
 }
 
