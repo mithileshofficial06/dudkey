@@ -21,8 +21,16 @@ recount().catch(() => {}); // The numbers on the page are a little older then.
 $('#curtain').classList.add('up');
 Object.assign(window, { ready: true });
 
+/** Asked first, so that nobody loads a motel that their computer cannot draw. */
+function canDraw(): boolean {
+  const context = document.createElement('canvas').getContext('webgl2');
+  context?.getExtension('WEBGL_lose_context')?.loseContext(); // A page may have only a few.
+  return context !== null;
+}
+
 /** Without WebGL there is no motel. The page and everything it does still work. */
 async function build(): Promise<Scenery | undefined> {
+  if (!canDraw()) return undefined;
   const progress = $<HTMLProgressElement>('#progress');
   try {
     const { Scenery } = await import('./scenery.ts');

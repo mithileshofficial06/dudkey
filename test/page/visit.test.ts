@@ -144,7 +144,9 @@ async function walk(page: Page, guest: Guest): Promise<string[]> {
     }
     assert.match(await says(), SAYS[id]);
     if (!LIVE) assert.match(await says(), new RegExp(`Recorded on ${day(run.ranAt)}`, 'i'));
-    proofs.push(...(await linksIn(page, `#slip-${stop}`)));
+    const links = await linksIn(page, `#slip-${stop}`);
+    assert.notEqual(links.length, 0, `"${title}" has no proof`);
+    proofs.push(...links);
     await press(page, guest, `#slip-${stop}`, next);
   }
   return proofs;
@@ -193,7 +195,6 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
     test(name, () =>
       visit(name, guest, async (page) => {
         const proofs = await walk(page, guest);
-        assert.ok(proofs.length >= 9, `${proofs.length} proofs`);
         for (const link of [...proofs, ...(await linksIn(page, '#register'))]) {
           assert.ok(known.has(link.split('/').at(-1)!), `${link} is not in evidence/`);
         }

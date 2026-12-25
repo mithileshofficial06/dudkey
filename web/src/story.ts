@@ -490,6 +490,11 @@ export class Story {
       happened: 'Six tries, no way in. The 100 XLM are still there.',
       means:
         'The promise of SEALED holds. When the minute of the [warranty] is over, the seller gets the last 40 XLM.',
+      // These two worked in 101. Most of the others are refused before they reach the ledger.
+      proofs: [
+        ['The partner is refused', outcomes.get('partner')?.link],
+        ['The offer is gone', outcomes.get('coin')?.link],
+      ],
       stamp: 'No way in',
     };
     this.#summary.set('102', [
@@ -506,7 +511,7 @@ export class Story {
       this.#scenery?.tag('102 meter', undefined);
       told.means =
         'The promise of SEALED holds. The minute of the [warranty] is over, so the seller got the last 40 XLM.';
-      told.proofs = [['The end of the warranty', settled.link]];
+      told.proofs?.push(['The end of the warranty', settled.link]);
       guide.done(step, told);
     } catch {
       // The lock held, and that is what this step is about. The rest can wait for another day.
