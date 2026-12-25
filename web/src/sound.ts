@@ -88,9 +88,14 @@ export class Sound {
     band?: number,
   ): void {
     if (!this.on) return;
-    const context = (this.#context ??= new AudioContext());
+    try {
+      this.#context ??= new AudioContext();
+    } catch {
+      return; // This browser makes no sound. The visit goes on without.
+    }
+    const context = this.#context;
     // Browsers keep it quiet until the first click.
-    if (context.state === 'suspended') void context.resume();
+    if (context.state !== 'running') context.resume().catch(() => {});
     const start = context.currentTime + after;
     const source = make(context);
     const volume = context.createGain();
