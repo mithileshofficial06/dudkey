@@ -43,6 +43,8 @@ main {
   position: fixed;
   inset: 0;
   overflow: hidden;
+  /* Not even a script or the focus may scroll here. It would push all rooms aside. */
+  overflow: clip;
   pointer-events: none;
 }
 .stop {
