@@ -28,14 +28,14 @@ was handed out before goes on working:
 - **another admin** of the token's contract: that one can mint,
 - a **deleted issuer**: its old key can open the account again.
 
-We read the whole mainnet ledger to see how common this is, all 132 million entries, on
-24 December 2026 ([result](data/mainnet-census.json), [script](scripts/census.ts),
-[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51668082154)):
+We read the whole mainnet ledger to see how common this is, all 135 million entries, on
+25 December 2026 ([result](data/mainnet-census.json), [script](scripts/census.ts),
+[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51749276188)):
 
 | Tokens that somebody holds     |                                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Their issuer is locked         | 120,040                                                                                          |
-| **and more can still be made** | **47**: 32 through an offer, 15 because their contract obeys another one, 0 through an allowance |
+| Their issuer is locked         | 120,041                                                                                          |
+| **and more can still be made** | **48**: 32 through an offer, 16 because their contract obeys another one, 0 through an allowance |
 | Their issuer was deleted       | 15,001                                                                                           |
 
 So leftovers are rare, and some are there on purpose: an offer can be the original sale, and
@@ -77,7 +77,7 @@ One call reads a pot: who promised what, how much is behind it, and whether it w
 wallet or an exchange can show that next to the token.
 
 **Who it is for:** teams that issue a token with a fixed supply and have to be believed, and
-the exchanges and holders who have to believe them. 120,040 tokens that somebody holds have a
+the exchanges and holders who have to believe them. 120,041 tokens that somebody holds have a
 locked issuer, 2,953 of them with a hundred holders or more. So far that lock is all their
 teams can show.
 
@@ -140,7 +140,7 @@ CI builds the contract on every push and stops if the code on testnet is not exa
 | ---------------------------------- | ------------------------------------------------------------------------------------ |
 | Pot contract, seal, claims, refund | Work on testnet, contract `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` |
 | Scanner                            | Works on mainnet and testnet                                                         |
-| Census of mainnet                  | Done once, on 24 December 2026                                                       |
+| Census of mainnet                  | Every Sunday, on GitHub. The page shows the latest one                               |
 | Audit                              | None. `seal` refuses mainnet until there is one                                      |
 | Users                              | None yet                                                                             |
 
@@ -164,7 +164,6 @@ CI builds the contract on every push and stops if the code on testnet is not exa
 - The network keeps no list of allowances. `find` sees those of the last week. Older ones are
   ruled out for issuers on mainnet that were locked before the census, and for issuers
   younger than a week. Otherwise it says that one could be missing.
-- The census did not read token contracts that the network has archived. `find` does.
 
 ## What was there before
 
