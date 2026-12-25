@@ -226,9 +226,12 @@ export class Net {
   /** Sends classic operations in one transaction, paid by `from`. */
   send(from: Party, operations: xdr.Operation[], others: Keypair[] = []): Promise<Answer> {
     return this.#queue(from, async () => {
-      const builder = this.#from(await this.#payer(from.address), from.ask && SECONDS_TO_SIGN);
-      for (const operation of operations) builder.addOperation(operation);
-      return this.#submit(builder.build(), from, others);
+      const build = async () => {
+        const builder = this.#from(await this.#payer(from.address), from.ask && SECONDS_TO_SIGN);
+        for (const operation of operations) builder.addOperation(operation);
+        return builder.build();
+      };
+      return this.#inTime(build, from, others);
     });
   }
 
@@ -345,11 +348,29 @@ export class Net {
 
   async #land(from: Party, { operation, trial }: Prepared): Promise<Answer> {
     return this.#queue(from, async () => {
-      const account = await this.#payer(from.address);
-      const time = from.ask && SECONDS_TO_SIGN;
-      const draft = this.#from(account, time).addOperation(operation).build();
-      return this.#submit(rpc.assembleTransaction(draft, trial).build(), from);
+      const build = async () => {
+        const account = await this.#payer(from.address);
+        const time = from.ask && SECONDS_TO_SIGN;
+        const draft = this.#from(account, time).addOperation(operation).build();
+        return rpc.assembleTransaction(draft, trial).build();
+      };
+      return this.#inTime(build, from);
     });
+  }
+
+  /**
+   * Sends a transaction. If it comes too late, because the connection was gone for a minute, it
+   * can never land any more. Then another one takes its place, unless people would have to sign
+   * it a second time.
+   */
+  async #inTime(
+    build: () => Promise<Transaction>,
+    from: Party,
+    others?: Keypair[],
+  ): Promise<Answer> {
+    const answer = await this.#submit(await build(), from, others);
+    const again = answer.said === 'tx_too_late' && !from.ask;
+    return again ? this.#submit(await build(), from, others) : answer;
   }
 
   async #submit(

@@ -284,6 +284,26 @@ suite('when the answer to a transaction gets lost', () => {
     const answer = await send(t, [refused], SUCCESS);
     assert.deepEqual(answer, { ok: false, said: 'tx_bad_seq' });
   });
+
+  test('one that came too late is made again, once', async (t) => {
+    const late = { status: 'ERROR', errorResult: { result: 'tx_too_late' } };
+    const taken = { status: 'PENDING' };
+    assert.ok((await send(t, [late, taken], SUCCESS)).ok);
+    t.mock.reset();
+    assert.deepEqual(await send(t, [late, late, taken], SUCCESS), {
+      ok: false,
+      said: 'tx_too_late',
+    });
+  });
+
+  test('but nobody has to sign twice', async (t) => {
+    const late = { status: 'ERROR', errorResult: { result: 'tx_too_late' } };
+    const ask = t.mock.fn(async () => {});
+    const wallet = { address: Keypair.random().publicKey(), keys: [], ask };
+    const answer = await send(t, [late], NOT_FOUND, wallet);
+    assert.deepEqual(answer, { ok: false, said: 'tx_too_late' });
+    assert.equal(ask.mock.callCount(), 1);
+  });
 });
 
 suite('when others change the ledger first', () => {
