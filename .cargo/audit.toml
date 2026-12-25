@@ -1,0 +1,8 @@
+# Known bugs that do not reach the contracts. Both are in the simulator of the network that
+# comes with the Stellar SDK. Only the tests use it. The workflow "Security" checks that
+# neither of them is in the contracts.
+[advisories]
+ignore = [
+    "RUSTSEC-2026-0387", # crypto-bigint
+    "RUSTSEC-2026-0620", # curve25519-dalek
+]

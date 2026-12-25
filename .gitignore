@@ -26,3 +26,8 @@ test_snapshots/
 
 # Python
 __pycache__/
+
+# Fuzzing and changes to the contracts, tried by machines
+fuzz/artifacts/
+fuzz/corpus/
+mutants.out*/
