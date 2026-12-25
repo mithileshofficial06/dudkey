@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 import { type TestContext, suite, test } from 'node:test';
-import { Asset, Keypair, Operation, SorobanDataBuilder, rpc } from '@stellar/stellar-sdk';
+import {
+  Asset,
+  Keypair,
+  Operation,
+  SorobanDataBuilder,
+  buildAuthorizationEntryPreimage,
+  hash,
+  rpc,
+  scValToNative,
+  xdr,
+} from '@stellar/stellar-sdk';
 import { sameFor } from '../src/attacks.ts';
 import { Net, type Party, TESTNET, invoke, own, val } from '../src/network.ts';
 
@@ -130,6 +140,55 @@ suite('when others change the ledger first', () => {
     const { ok, tries } = await call(t, Infinity);
     assert.ok(!ok);
     assert.equal(tries, 10);
+  });
+});
+
+suite('inside a contract call', () => {
+  const [account, delegate] = [Keypair.random(), Keypair.random()] as [Keypair, Keypair];
+  const address = account.publicKey();
+  const call = {
+    contract_address: Asset.native().contractId(TESTNET.passphrase),
+    function_name: 'transfer',
+    args: [],
+  };
+  /** The entry that `address` has to sign, after `by` has signed it. */
+  const signed = async (t: TestContext, by: Party) => {
+    const net = new Net(TESTNET);
+    t.mock.method(net, 'ledger', async () => 1000);
+    const entry = xdr.SorobanAuthorizationEntry.fromJson({
+      credentials: {
+        address: { address, nonce: '7', signature_expiration_ledger: 0, signature: 'void' },
+      },
+      root_invocation: { function: { contract_fn: call }, sub_invocations: [] },
+    });
+    const trial = { result: { auth: [entry] } } as rpc.Api.SimulateTransactionSuccessResponse;
+    const operation = invoke(call.contract_address, 'transfer');
+    return (await net.sign({ operation, trial }, [by])).trial.result!.auth[0]!;
+  };
+  /** Whether this is the one signature of `key` for all that the entry says. */
+  const counts = (entry: xdr.SorobanAuthorizationEntry, signature: xdr.ScVal, key: Keypair) => {
+    const [one, ...more] = scValToNative(signature) as { signature: Uint8Array }[];
+    const until = 1000 + 100;
+    const preimage = buildAuthorizationEntryPreimage(entry, until, TESTNET.passphrase);
+    return more.length === 0 && key.verify(hash(preimage.toXdr()), one!.signature);
+  };
+
+  test('an account signs for itself', async (t) => {
+    const entry = await signed(t, own(account));
+    assert.ok(entry.credentials.type === 'sorobanCredentialsAddress');
+    assert.ok(counts(entry, entry.credentials.address.signature, account));
+  });
+
+  test('or somebody else signs in its place', async (t) => {
+    const entry = await signed(t, { address, keys: [], delegate: own(delegate) });
+    assert.ok(entry.credentials.type === 'sorobanCredentialsAddressWithDelegates');
+    const { addressCredentials, delegates } = entry.credentials.addressWithDelegates;
+    assert.deepEqual(scValToNative(addressCredentials.signature), []);
+    assert.ok(counts(entry, delegates[0]!.signature, delegate));
+  });
+
+  test('or nobody does', async (t) => {
+    await assert.rejects(signed(t, own(delegate)), new RegExp(`nobody signed for ${address}`));
   });
 });
 

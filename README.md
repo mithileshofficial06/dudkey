@@ -92,15 +92,15 @@ npm install
 npm run demo
 ```
 
-In two to three minutes this makes three tokens on testnet, all with the same leftovers. Then
+In three to four minutes this makes three tokens on testnet, all with the same leftovers. Then
 it tries everything we know on each of them, with real transactions, and keeps all the links:
 
 |                   | OPENED, not locked | BYBOOK, locked the usual way | SEALED      |
 | ----------------- | ------------------ | ---------------------------- | ----------- |
-| Attacks that work | 30 of 32           | **4 of 32**                  | **0 of 35** |
+| Attacks that work | 30 of 33           | **4 of 33**                  | **0 of 36** |
 | The 100 XLM       |                    | taken with an old allowance  | still there |
 
-The two that fail on OPENED fail for everybody. The three more on SEALED use a copy of the
+Three fail even on OPENED. The three more on SEALED use a copy of the
 last key. The run stops with an error if any answer is not the expected one. This is
 [the last run we kept](evidence/testnet-run.md). GitHub
 [repeats it every day](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)

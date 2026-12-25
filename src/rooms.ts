@@ -37,6 +37,8 @@ export interface Room {
   partner: Keypair;
   /** Owns the whole supply. */
   holder: Keypair;
+  /** Somebody else who may have units. */
+  other?: string;
   /** A payment of new units that the master key signed long before the lock. */
   signedBefore: Prepared;
 }

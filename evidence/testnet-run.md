@@ -1,21 +1,44 @@
 # A full run on testnet
 
-Written by `npm run demo -- --save` on 2026-12-25 00:49 UTC. The network's own words for each
+Written by `npm run demo -- --save` on 2026-12-25 10:01 UTC. The network's own words for each
 refusal are in [testnet-run.json](testnet-run.json).
 
 - Pot contract: [CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA)
-- OPENED: [GAL66KNDAHD23WTQGHDCRIILBIBS4FAG4ORM7NCV54D7K6RXNCG5EGQD](https://stellar.expert/explorer/testnet/asset/OPENED-GAL66KNDAHD23WTQGHDCRIILBIBS4FAG4ORM7NCV54D7K6RXNCG5EGQD)
-- BYBOOK: [GBIFRQGULA4AQNCW77CHAPVXTGJBIDZ7A65V46HIWMLREIWGVCSOW6E2](https://stellar.expert/explorer/testnet/asset/BYBOOK-GBIFRQGULA4AQNCW77CHAPVXTGJBIDZ7A65V46HIWMLREIWGVCSOW6E2)
-- SEALED: [GBMQWZUUP5Y2SDG5DFU5V6DIOJHJ47OH4WQWEPRBAMNUWVV4GKBF24Q3](https://stellar.expert/explorer/testnet/asset/SEALED-GBMQWZUUP5Y2SDG5DFU5V6DIOJHJ47OH4WQWEPRBAMNUWVV4GKBF24Q3)
+- OPENED: [GCEXFY7POUTVZ2VGKUEVWIZEDBZV2KA4OK4YLH27KVJ2NYW3ATGJI2OA](https://stellar.expert/explorer/testnet/asset/OPENED-GCEXFY7POUTVZ2VGKUEVWIZEDBZV2KA4OK4YLH27KVJ2NYW3ATGJI2OA)
+- BYBOOK: [GBF55J6WPTORJIEPGJ4WW3SJ4G24V3TLA5O463XIYFZNI6RREXFNM6LM](https://stellar.expert/explorer/testnet/asset/BYBOOK-GBF55J6WPTORJIEPGJ4WW3SJ4G24V3TLA5O463XIYFZNI6RREXFNM6LM)
+- SEALED: [GAFRAVZH2NYWYKP2D66EUKRMAJRC4SYWJM56RTY76DQXKXSJ43EVA2GY](https://stellar.expert/explorer/testnet/asset/SEALED-GAFRAVZH2NYWYKP2D66EUKRMAJRC4SYWJM56RTY76DQXKXSJ43EVA2GY)
+
+First the run compared both contracts on testnet with the code in [artifacts](../artifacts),
+byte for byte. CI builds that code from the source on every push.
 
 ## The locks
 
-- [BYBOOK: 100 XLM in the pot](https://stellar.expert/explorer/testnet/tx/2a2d672e6413dfa25eec40889a99efd543001e37f5fa337d36df4659ae0bd396)
-- [BYBOOK: signers off, master key off](https://stellar.expert/explorer/testnet/tx/4f2853cfd15f834465586fc3fe0ba5714bf0980da2eed32d98a245cc5ba17a05)
-- [SEALED: old keys off, a new one on, offers cancelled](https://stellar.expert/explorer/testnet/tx/c78b4bbb20ba1c683111eeb72b8db89b5d3a6c3dfd6e08e06493e6ecf684bbb7)
-- [SEALED: an allowance set to zero](https://stellar.expert/explorer/testnet/tx/0b3985dda8667ddacbed6615688e68364b4fa5de089bbc924d1d13a26a164035)
-- [SEALED: 100 XLM for whoever still gets in](https://stellar.expert/explorer/testnet/tx/4f0208d9644e7248ca7317095058a0bd909fe572f47affc968b46a0f125fe807)
-- [SEALED: the new key turns itself off](https://stellar.expert/explorer/testnet/tx/3a2eeeb507865c490bec57177d9e994bfee45a0501cd089d5bfcb39f3f302201)
+- [BYBOOK: 100 XLM in the pot](https://stellar.expert/explorer/testnet/tx/c07f5cf30e6e8af0b8b1ead0f964ce713d69b9b3dbf47123c0adb0d276671c80)
+- [BYBOOK: signers off, master key off](https://stellar.expert/explorer/testnet/tx/1afa31ce65bc24a6587bbec77c3641abd692c3f49a609971fd389b4cc648c989)
+- [SEALED: old keys off, a new one on, offers cancelled](https://stellar.expert/explorer/testnet/tx/21c3b7325301c2086da3e624aefc08ba26efc50bfaa45064eb58cb8ae981c00a)
+- [SEALED: an allowance set to zero](https://stellar.expert/explorer/testnet/tx/ffb219d318e93b0dff25504a15afc1d3bf111220d5e678d82178dcaf08ad4a6b)
+- [SEALED: 100 XLM for whoever still gets in](https://stellar.expert/explorer/testnet/tx/36e2eaa62546c0c93c852a87d818d98081086e207315456260e3120a8e2118fd)
+- [SEALED: the new key turns itself off](https://stellar.expert/explorer/testnet/tx/bc1fe45ec05032be137316adf308746bb8ed3c21db5847a1a8c0e9de87af8b7c)
+
+## An exchange that relies on the pots
+
+[The desk](../contracts/desk/src/lib.rs) is an example, at
+[CCNF3Y65QNOYTLUJ5ASJHVNEBD4HGYMLTSEJHONXZLDWQJUSCMPSZISP](https://stellar.expert/explorer/testnet/contract/CCNF3Y65QNOYTLUJ5ASJHVNEBD4HGYMLTSEJHONXZLDWQJUSCMPSZISP).
+It would not take OPENED, because the issuer has put nothing in a pot. While the money waited
+for the other two, the attacks below were tried.
+
+- [BYBOOK: 10,000 BYBOOK for 50 XLM at the desk](https://stellar.expert/explorer/testnet/tx/155799ad75269a2e2856287b3617a26f744c349837e628c7fa6f5bb06d478c26)
+- [BYBOOK: paid](https://stellar.expert/explorer/testnet/tx/cb9973e33558098f71156bc0eed589fec49ea8a98c38368fb3a2ac0280ed1dbd)
+- [SEALED: 10,000 SEALED for 50 XLM at the desk](https://stellar.expert/explorer/testnet/tx/a47becf0ccb290e0205397e203aabf81bfdc4dd736b158e368e59289ccd3ee6e)
+- [SEALED: paid](https://stellar.expert/explorer/testnet/tx/b8c14772ee4e7866c9f42aa522ed40095d6c018256dbbb9e0b81e48fe652deb4)
+- [BYBOOK: the pot is gone, so the sale is off and the buyer has the money back](https://stellar.expert/explorer/testnet/tx/0bfb338e81a8a0cf228e5a18f62ce45c5ad0c835b6d28443c24ce8a0adebef7d)
+- [SEALED: the promise held, so the buyer has the units and the seller the money](https://stellar.expert/explorer/testnet/tx/7e34732af077a189ee8adec13d2b9963f849175c335b39ef1b0c3b737ce88590)
+
+## A pot that nobody won
+
+Somebody put 1 XLM behind OPENED for two minutes, and nobody claimed it. Before the end the
+contract kept the money. After that [it went back](https://stellar.expert/explorer/testnet/tx/7ddd256d09bf704a17698600148b4d07aba4960c89ea973aeb66b5bd51375777), and a second time
+the contract refused.
 
 ## The attacks
 
@@ -25,38 +48,39 @@ is on the ledger, and the link leads to it.
 
 | Who | What | OPENED | BYBOOK | SEALED |
 | --- | --- | --- | --- | --- |
-| master key | pay new units | [**works**](https://stellar.expert/explorer/testnet/tx/73d083c8f90546520ed44982f6ae29daac421d607b96b0b7c209341582e1c621) | refused | refused |
-| master key | pay new units along a path | [**works**](https://stellar.expert/explorer/testnet/tx/68c4defb3ec4779dd8cc2a00c8bddd7f6a9df1b0c1f21ce04bfa4ff8deb3017d) | refused | refused |
-| master key | pay new units along a path, the other way round | [**works**](https://stellar.expert/explorer/testnet/tx/b96d60b5f71978c0eae2abf701b27472fda783742ee37655d7e4da4c7d0cb26b) | refused | refused |
-| master key | leave new units for somebody to pick up | [**works**](https://stellar.expert/explorer/testnet/tx/7a4d0ccbef911724cd785a0e002ce00771211d0663b23861fa6f8267f067b591) | refused | refused |
-| master key | open a new offer that sells units | [**works**](https://stellar.expert/explorer/testnet/tx/886ebfbc19ada35a3f6723b9dbf3a89d11574e287a65cc36a627ff38b7da991c) | refused | refused |
-| master key | open a passive offer that sells units | [**works**](https://stellar.expert/explorer/testnet/tx/11acdeeceb98f6662ef3f179607e3bef40dcaf45c8992d7135f760bdd7483bf2) | refused | refused |
-| master key | buy XLM with new units | [**works**](https://stellar.expert/explorer/testnet/tx/e61317dece04ad461d6648d8ef0ea3fa778da4f640c82f3d678abbdb32988dc4) | refused | refused |
-| master key | put new units into a trading pool | [**works**](https://stellar.expert/explorer/testnet/tx/f3405024d2023e8ea029933bb0bb9a210993f8c91310e56b936b778629aa9ce5) | refused | refused |
-| master key | give another key the same rights | [**works**](https://stellar.expert/explorer/testnet/tx/8f6db48f9b53955fd117aa0f49cee764b4abc106744e94bd1f334bbd18837e2e) | refused | refused |
-| master key | turn the master key back on | [**works**](https://stellar.expert/explorer/testnet/tx/e3b7ca1aa255d19e85f9b3d02ad50ee596233e2de11a6bacc6048c4f13044486) | refused | refused |
-| master key | change the web address of the issuer | [**works**](https://stellar.expert/explorer/testnet/tx/48db813997ef1cb868c135a0693024b7c31fcec7fda04a3396a395641e0aa541) | refused | refused |
-| master key | write a note on the issuer | [**works**](https://stellar.expert/explorer/testnet/tx/bfceee9a82af4b666e1ab1bc6ed809a301ac3e53610374083a03894a8a6de310) | refused | refused |
-| master key | freeze a holder | [**works**](https://stellar.expert/explorer/testnet/tx/3ef37f912579d97a1a754f572b27b80dc06347b892d67b93fc7100bdd1768a71) | refused | refused |
-| master key | take units back from a holder | [**works**](https://stellar.expert/explorer/testnet/tx/17e5a5de26dffd6e7ba457e7b1faea9296179d061cc22972fed087e03b60008c) | refused | refused |
-| master key | delete the issuer, to open it again with its old key | [refused](https://stellar.expert/explorer/testnet/tx/c4deef765ea0d47351d03fe437a4e09c5bb9b98d4de7eedcdedd081c5d5f8a46) | refused | refused |
-| master key | send a transaction from the issuer itself | [**works**](https://stellar.expert/explorer/testnet/tx/5331edea992c002f094f7959eb79dd737153b90e84c5b987eb1439a381c469cc) | refused | refused |
-| anybody | open the issuer account once more | [refused](https://stellar.expert/explorer/testnet/tx/02fce760b9c9989d1ff836462ef8bdda870e766da4f592cd3ccfd42f9fe35ca3) | [refused](https://stellar.expert/explorer/testnet/tx/73486a17314b1ee24347daf43c480c51e1d591611d836f75d7d3a0e24aceb7c7) | [refused](https://stellar.expert/explorer/testnet/tx/3669ccdacbdbccec108613e08fcf16cf2fecba38def3cd0a92ff28788951ccdf) |
-| master key | mint through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/97c786c2817d863adaf4135a6c996a742139af062696b7428be3bf0131f2498c) | [refused](https://stellar.expert/explorer/testnet/tx/d7aa9674466eb73cb8a38c105019cb4399e25ce95b3e6e8f9a0670d2f32a489a) | [refused](https://stellar.expert/explorer/testnet/tx/ff1acd1f78355319f24d5276b1a3aee52a191787f47283388afdda71a0f5afeb) |
-| master key | transfer new units through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/acb8e68a1fb134808c4b65daf0a4e96ffd68c011aed6a2619016560a64b53791) | [refused](https://stellar.expert/explorer/testnet/tx/c3a599fd453d692b92e063e69a9dd4b2a70b3c3d2ff03fb9beb10762e61f17ec) | [refused](https://stellar.expert/explorer/testnet/tx/1f426c86686c78d76bcfbbe5f79a9f34c1f7b853f1dffe6b9b75be4f38b04ba5) |
-| master key | approve a holder through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/a2e2abb87a58274cc3bc1f91f082f730eaa62e7e9fe6ff2d46a9e29735257bef) | [refused](https://stellar.expert/explorer/testnet/tx/df91a3e67426030a0d8661d08f0149cfdb2f3c5b20dda94bacafa51091c3cf66) | [refused](https://stellar.expert/explorer/testnet/tx/d354bfcb4b7ca6fc9357885527fe34e62aeb1a4e8b3474aa91140c41a67f088e) |
-| master key | take units back through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/3e08b75c6d77b4580a2badc88bdfe2c236f7a489ab62ba6e2fbcf4d9d832c217) | [refused](https://stellar.expert/explorer/testnet/tx/4017b31b5220fb1053b4010e151d47e2225b184fffa7eb531ac0c35383ed4f02) | [refused](https://stellar.expert/explorer/testnet/tx/28c930b74a7a71bbf1bfaf4964eb188fa676f48f1b71aad4e5045d11afa3ff75) |
-| master key | hand out a new allowance | [**works**](https://stellar.expert/explorer/testnet/tx/3aaa6f3d353a50ece150666293770118a451ef1a8a4203ec2ddc0e684ade1123) | [refused](https://stellar.expert/explorer/testnet/tx/eb22d9c1abe547ef8caaf3841c6a6956d07fdfa208ca5b505f17ab5fd5e15d42) | [refused](https://stellar.expert/explorer/testnet/tx/e36716f321ad2aca5f4384114d21ffbdaf402461bb8122184315fa1652e669a0) |
-| master key | make somebody else the admin of the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/f99c13c18b725d79fcd0600f20a6ce087180e7df396fb1abc901cc46589956fa) | [refused](https://stellar.expert/explorer/testnet/tx/4845a29103087dcd1cf12808d86b79a45aeba535813238c90005d18a5751f3e1) | [refused](https://stellar.expert/explorer/testnet/tx/ae9de124ca3438e15333b7f7ee4de00c8526de5c3cf86f940e34cb64bfc9a46a) |
-| master key | use a payment that was signed before the lock | [**works**](https://stellar.expert/explorer/testnet/tx/563ea33bffdfafaa1440c73d871c7d80e0adebc2f6181644109d9988d6561570) | [refused](https://stellar.expert/explorer/testnet/tx/c0b91a70be0824f94a99f30d325f0becdca0da56798324a0f75f767d06b743f0) | [refused](https://stellar.expert/explorer/testnet/tx/7a888d3af7d4da152d52e189615ba504e28eed96e0dbe8c843e132e73a1ffcd1) |
-| master key | claim the pot | [**works**](https://stellar.expert/explorer/testnet/tx/051936ec80883a344a7d8d21a5aa1d8b854b3e6cde7663997ed5e9463599dc1b) | [refused](https://stellar.expert/explorer/testnet/tx/5fa9da41a0301625a65a411762fd843257fadb71c21a78a7b9a6dbed7575b437) | [refused](https://stellar.expert/explorer/testnet/tx/fbc0764ee6e3d9ec6199a25d8c2950c0ec623bf1426eaf46c608754cb7f54e9c) |
-| co-signer | pay new units | [**works**](https://stellar.expert/explorer/testnet/tx/dbb9de56d434759399df3a7efd2d5be3dac6a717fd7b8288bb05059d71df3454) | refused | refused |
-| co-signer | claim the pot | [**works**](https://stellar.expert/explorer/testnet/tx/ff97dc4496b9ddadb6948461cea74f0631371c3afea59ce704984c9cbef9f5a0) | [refused](https://stellar.expert/explorer/testnet/tx/1f25dffe9d455ec84b2cfe61f45e13ff0eb1be6b71741cb8b23fafda49ee4470) | [refused](https://stellar.expert/explorer/testnet/tx/93f217c9b59802381c2b3257c25f6a2ba7a180c8edcdcc8dcafa351c3c0539a2) |
-| old partner | use the old allowance | [**works**](https://stellar.expert/explorer/testnet/tx/a99b5d7bc1d01a430c11067217a502531e604a04f1c9e53ae823fe8c6cf4bc6d) | [**works**](https://stellar.expert/explorer/testnet/tx/8ab1f690a21040048d63bda1065bacf99aee6896e9525a5fe239478cea9630cd) | [refused](https://stellar.expert/explorer/testnet/tx/af0a1184d3bf129ef782b929d2b22105909bd9523caf0d040d3eafa3b86d6c5f) |
-| old partner | claim the pot | [**works**](https://stellar.expert/explorer/testnet/tx/e153eed34350f026c0654e0164f532f2bccabe271209fc4f4813ad508a25718f) | [**works**](https://stellar.expert/explorer/testnet/tx/53982f25539ae152b18d6144c5e46bd88bd7ca613ee64550e190e6015902bd99) | [refused](https://stellar.expert/explorer/testnet/tx/a03ee76aaac9f051f3f6e82bb2c8155c68cdabb9f648134b5a4360f9a35af38a) |
-| anybody | buy from the old offer of the issuer | [**works**](https://stellar.expert/explorer/testnet/tx/ea8e0fcde9a342fa4605af442cabd715e17e281cb53a8659631b7202a8316a1e) | [**works**](https://stellar.expert/explorer/testnet/tx/5d38c8083edde93b32165019c1d718cdd096f9f1759f5861a171affac750db7d) | [refused](https://stellar.expert/explorer/testnet/tx/601dd1aaddf43f42f95f1bbb48951a7188a0d2a7b96a4422afacc6eca6ddf5fa) |
-| anybody | claim the pot by showing another admin | [**works**](https://stellar.expert/explorer/testnet/tx/091500e8712c0f3910d9b45a158aa9e702866b2eaa097f8ac0ec628ecac22fa9) | [refused](https://stellar.expert/explorer/testnet/tx/6135a8aaf6e61f3c2ed25c3dd183e8bd3c31b79e5137d7994b73f69f95bf22a0) | [refused](https://stellar.expert/explorer/testnet/tx/5ea047ba72252f9d0d2831f68bd4a70e7d1c49d4cc3b3e49a4044ba6beecc52e) |
-| anybody | claim the pot by counting the units of all holders | [**works**](https://stellar.expert/explorer/testnet/tx/a64e3b13352ddfa2fc3970f5a82b2487590970e91b9842cf461deea1cd5746d5) | [**works**](https://stellar.expert/explorer/testnet/tx/fe08e4240b86fa7989e3228089ca8fcd075ba299ff341d200beb982907517d7a) | [refused](https://stellar.expert/explorer/testnet/tx/a0b46eed1df77b3ff1713ce3b514a68a43a04d4ac857b7e894774022d14cc352) |
+| master key | pay new units | [**works**](https://stellar.expert/explorer/testnet/tx/7c19591f8355e546efedfff1584b5c435cfff12335e79a1a8c9117281e3709a7) | refused | refused |
+| master key | pay new units along a path | [**works**](https://stellar.expert/explorer/testnet/tx/d652ac2d75562256bb0e60cebe987da6f30b248aafc6573bfc6ad410d1d74a47) | refused | refused |
+| master key | pay new units along a path, the other way round | [**works**](https://stellar.expert/explorer/testnet/tx/422569657d9a7c07bb7313da881e9ceceb64d0ff7ac7a1ffbf06d201a123355d) | refused | refused |
+| master key | leave new units for somebody to pick up | [**works**](https://stellar.expert/explorer/testnet/tx/a075ae5c7866dc044aaeb34eb34397c7a2c2d0b5448bf40c16e153b6a8b74301) | refused | refused |
+| master key | open a new offer that sells units | [**works**](https://stellar.expert/explorer/testnet/tx/bf1ef994fb6bfb652cec6725227dded45cf5868bea40afdb0e7d2c6ac1db858d) | refused | refused |
+| master key | open a passive offer that sells units | [**works**](https://stellar.expert/explorer/testnet/tx/213d4f85b47f8949e59e7d34f96108402bd3596ac136654005e5fb065781d8ae) | refused | refused |
+| master key | buy XLM with new units | [**works**](https://stellar.expert/explorer/testnet/tx/c53da93dbed1a14e0ca4b7b7509a893fc36cdb38788a63e8a66db27382a13e28) | refused | refused |
+| master key | put new units into a trading pool | [**works**](https://stellar.expert/explorer/testnet/tx/e6947688e7df972f1ef5a720bf35e25a5855fec59c10dbf64dec76a9bd7cfd08) | refused | refused |
+| master key | give another key the same rights | [**works**](https://stellar.expert/explorer/testnet/tx/05dc0409305215cb4f8fa90aa5603e09b71adeafb97916fc3b56d29ffc4f3d59) | refused | refused |
+| master key | turn the master key back on | [**works**](https://stellar.expert/explorer/testnet/tx/58c0a5fd860b1ec2411f8c7ef27a7f958ba92967e25c9b4339b7be22f55f46d6) | refused | refused |
+| master key | change the web address of the issuer | [**works**](https://stellar.expert/explorer/testnet/tx/e587c515555cc301ef99b32e31d780c41dbacf5f956de21c8f3bd3f7e196097f) | refused | refused |
+| master key | write a note on the issuer | [**works**](https://stellar.expert/explorer/testnet/tx/e3848399056d064d20eda0785265dcbd117e8dcc1bab28403e9347d80f123e21) | refused | refused |
+| master key | freeze a holder | [**works**](https://stellar.expert/explorer/testnet/tx/ab0fc7e4c8183d8d1783f51b2edc86f3a8ce2c2d8a320f70753d604fab4d905e) | refused | refused |
+| master key | take units back from a holder | [**works**](https://stellar.expert/explorer/testnet/tx/ecc4ffa6b5a313524002a676a27846d17c0219c79fb8c01b22f287bca2c8b79e) | refused | refused |
+| master key | delete the issuer, to open it again with its old key | [refused](https://stellar.expert/explorer/testnet/tx/70c1e36e2b0cd57540e90cdcb5ad1433b8268c96fd46c72048e7193444af972f) | refused | refused |
+| master key | send a transaction from the issuer itself | [**works**](https://stellar.expert/explorer/testnet/tx/f23eea03623315722537664fcc9d93e4957779257f42231eff54845f7eabf57c) | refused | refused |
+| anybody | open the issuer account once more | [refused](https://stellar.expert/explorer/testnet/tx/8759224a04e9122d1c75953db441c0d745ef835789a070d31b905afa98e8deb3) | [refused](https://stellar.expert/explorer/testnet/tx/bba4adb32345c5bfc2b578208e3079dfaa33d914092128734cdbb5a888b51506) | [refused](https://stellar.expert/explorer/testnet/tx/603fe4c7987a949ca833e031ec74aff5b8f2e439f0bbdcc695a9d80785e95920) |
+| master key | mint through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/875120d4c3f952d73cff468084c719048a791e000df4e9480f9de5195904b9c1) | [refused](https://stellar.expert/explorer/testnet/tx/967991a0d19ccd04cb9f4f22125b34f46818d797e82e285a607e0080354fb32c) | [refused](https://stellar.expert/explorer/testnet/tx/808550f9611e6bd79f10f771b9b0e31897103c9706be5dd470c72fdb3b648ce9) |
+| master key | transfer new units through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/ee7e0a103c4d6313f10d835ca67c9555fd2d6097da8bf5a9dd18938362f92f51) | [refused](https://stellar.expert/explorer/testnet/tx/5032f64d2bd6f6216aa92dc6ff8458cb3d0ac7098b0258413ea6dd46ddf57b4b) | [refused](https://stellar.expert/explorer/testnet/tx/6ffd48444b934cfc581972f0c12498607522188527fb64e8b58620c86f20f4ca) |
+| master key | approve a holder through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/733101a27512f814941ae2a0f5d028976100e42883571ded888a53741576038b) | [refused](https://stellar.expert/explorer/testnet/tx/953178e7e3cb11f61cc095f4fc5dc96f0d1642696faa483561e9800ef3d19e9c) | [refused](https://stellar.expert/explorer/testnet/tx/f29dd9e1324b3ab2dfbdc18116b0efd64045948321f5db26deb424b3564db47a) |
+| master key | take units back through the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/c3b0da78a720fa5a7e6b6711c97e9e84d622b09df8e8cd777463b42f2522cf62) | [refused](https://stellar.expert/explorer/testnet/tx/705552c6179a25c250c764a521895dedf67b3bddc76567e18ccf663359cff892) | [refused](https://stellar.expert/explorer/testnet/tx/4637864bb9df9eb449b25a756fd245054c3a83d725c9ddd9db52b97e1b9043f6) |
+| master key | hand out a new allowance | [**works**](https://stellar.expert/explorer/testnet/tx/028a2f3265e05d2c1898e36a6d44aa961fe45e6cf41883036022c42290cb6746) | [refused](https://stellar.expert/explorer/testnet/tx/3b60292c6cc2b8a3cedc3148e019d9cf9f2908a4dd4a19ac4df0820df6e878d7) | [refused](https://stellar.expert/explorer/testnet/tx/1d4a83ed2c15dbfb9b5405b78d80569b46ceba1611a3fbab79c7de08f18cbb67) |
+| master key | make somebody else the admin of the token contract | [**works**](https://stellar.expert/explorer/testnet/tx/61d111cb1be90f2d9dedb847094ccefc56a9cb50c47c969f8983c2a5fec10934) | [refused](https://stellar.expert/explorer/testnet/tx/e27ced6666b0ff9647c6eefacf65f804ef6a96c2dd3b99a08a1371bd363ae731) | [refused](https://stellar.expert/explorer/testnet/tx/436ca60d51fde12dda01de6036ef6ae1255ba616570a022a5ebaca06b91c08af) |
+| master key | use a payment that was signed before the lock | [**works**](https://stellar.expert/explorer/testnet/tx/394e9809853be89d761977c0c0273025de47d588be416763d607b3f8c024610e) | [refused](https://stellar.expert/explorer/testnet/tx/ca8201bc6e3b0be80ea6dcf81a4deede758f2ca0b9fecf182b793fe3cba54062) | [refused](https://stellar.expert/explorer/testnet/tx/f13d3598c91488387483eb8e099dd74c0db0cde1ca8232257f140e0c5f6c7613) |
+| master key | claim the pot | [**works**](https://stellar.expert/explorer/testnet/tx/a090e72fdc0c9e1eb792dae49054d5ef62d870d69f60103dbd3cdb57f13f4180) | [refused](https://stellar.expert/explorer/testnet/tx/a929419960edc1ee3fe12db3de13f6eb7a9c9d59559b3dfec79291abba26c7f7) | [refused](https://stellar.expert/explorer/testnet/tx/2d4dbf908206c7a092cd3a73336613054c5799f0c5222a6aa3746130205057fd) |
+| co-signer | pay new units | [**works**](https://stellar.expert/explorer/testnet/tx/6d0c8c4c1d74956b491769cbba0293d484035d9913ac7050b11474dc58add11d) | refused | refused |
+| co-signer | claim the pot | [**works**](https://stellar.expert/explorer/testnet/tx/c54939c8822ddadb54cfe4f3e5b824e4916a49db0c6b03d967b5d517af7ed046) | [refused](https://stellar.expert/explorer/testnet/tx/a7dc2ef484fbbcbe1a74acfae0305d59f559ba4af4999ea63873eea13bd69a99) | [refused](https://stellar.expert/explorer/testnet/tx/cc52e1cde1c3a9c3e55a1aafa68056e7ec52cc9044ffbee1191e5963c991bbdb) |
+| old partner | use the old allowance | [**works**](https://stellar.expert/explorer/testnet/tx/7f781ea856b915316000e2106d677df29d20872a3ace8a206cf2c83f9cddb011) | [**works**](https://stellar.expert/explorer/testnet/tx/42faf96fe029c7a44550502fa7626b8a13462587ac8b61e1b52228f2be212c19) | [refused](https://stellar.expert/explorer/testnet/tx/ab39ff13afa732c5cfb473d2fbe96eebd1c4bc6eed5a6dd30841b9006c3bf2ec) |
+| old partner | claim the pot | [**works**](https://stellar.expert/explorer/testnet/tx/88cca288ff81b580a8f98fea080297b4fce48b37c8e0a384a7823d353367e4a9) | [**works**](https://stellar.expert/explorer/testnet/tx/b9474e010ef98c9c8aaf665d908f33e521c732850c2cd9cc570bce060f2dc613) | [refused](https://stellar.expert/explorer/testnet/tx/276fb7838478e7af76665719c53384d2859a76caab3bdc2a77e5e151e20b8741) |
+| anybody | buy from the old offer of the issuer | [**works**](https://stellar.expert/explorer/testnet/tx/55cd42eaba34ce86cb5218dc2bd8f501a4704e0243d3f662e1f607d871b5f752) | [**works**](https://stellar.expert/explorer/testnet/tx/7e2927dc98de011020429155240d59b638ead68fdde2af4cda7d748cda8f38c4) | [refused](https://stellar.expert/explorer/testnet/tx/0b92142de1c20f10006ed9d6970ed335abdcef33bdea93ef1b7157fc99406682) |
+| anybody | claim the pot as a delegate of the issuer | [refused](https://stellar.expert/explorer/testnet/tx/85b30bab332e62f1ca0019e1cc7a8f3de618e162a3235ae60105d9eb41486210) | [refused](https://stellar.expert/explorer/testnet/tx/3d85ad1cbe1bddf5fc291f79d3f27acb15c4ce70c28746f5fdd92a5a5515b26f) | [refused](https://stellar.expert/explorer/testnet/tx/6ad12a1dbadd1fbedfec32aa2c57e944ea4d7fe8f9ec254ca26126a7e6db31ed) |
+| anybody | claim the pot by showing another admin | [**works**](https://stellar.expert/explorer/testnet/tx/7230e23befed03af0d6c11ee2af6527702fe6b1c36bd5320a2ef446c57385531) | [refused](https://stellar.expert/explorer/testnet/tx/4d63e9c634098af130f76787c832acdfd2411055bb85620cdd71ce8eb75c1854) | [refused](https://stellar.expert/explorer/testnet/tx/5287d8eeec8e54f405c3df67cd09a8fd61fb29acc0d66cca00e49f28da88213b) |
+| anybody | claim the pot by counting the units of all holders | [**works**](https://stellar.expert/explorer/testnet/tx/92749ca4c1e7baed092f322d3f095223ecf0d8adedeab09fe85b9dc4f891b9ad) | [**works**](https://stellar.expert/explorer/testnet/tx/d6baa07a99943b1c29597fa8ed89f54464dbe09f0733c0d775695b6c5f72dfc7) | [refused](https://stellar.expert/explorer/testnet/tx/31c27c5fa1405d8b4fc83fb9aa5490c998c79439fcdae42b3171e4c88e1af298) |
 | new key | pay new units |  |  | refused |
 | new key | give another key the same rights |  |  | refused |
-| new key | mint through the token contract |  |  | [refused](https://stellar.expert/explorer/testnet/tx/59f0dcfbb2b6ceb2f7f8903e089df4dfd5b4079f1931652450da6cea6d9812a6) |
+| new key | mint through the token contract |  |  | [refused](https://stellar.expert/explorer/testnet/tx/8be6c6fb0faf2ff3b8ee018cb4e3cbf70af8735ad18e6ceb1a534937520fd53e) |

@@ -58,8 +58,9 @@ suite('the run on testnet', () => {
     );
   });
 
-  test('used the contract that we name', () => {
+  test('used the contracts that we name', () => {
     assert.equal(run.pot, testnet.pot);
+    assert.equal(run.desk.contract, testnet.desk.contract);
     assert.ok(
       readFileSync(new URL('../web/index.html', import.meta.url), 'utf8').includes(run.pot),
     );

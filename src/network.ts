@@ -12,6 +12,7 @@ import {
   type Transaction,
   TransactionBuilder,
   authorizeEntry,
+  buildWithDelegatesEntry,
   hash,
   inspectAuthEntry,
   nativeToScVal,
@@ -87,6 +88,8 @@ export interface Party {
   keys: Keypair[];
   /** Has somebody else sign too, such as a wallet. Adds the signatures to the transaction. */
   ask?: ((transaction: Transaction) => Promise<void>) | undefined;
+  /** Signs contract calls in its place. Since Protocol 27 accounts that are contracts allow it. */
+  delegate?: Party;
 }
 
 /** An account as the network stores it, in its standard JSON form. */
@@ -275,11 +278,13 @@ export class Net {
       if (!address) return entry; // The signature under the transaction covers it.
       const signer = others.find((party) => party.address === address);
       if (!signer) throw new Refused(`nobody signed for ${address}`);
+      const { delegate = signer } = signer;
       return authorizeEntry(
-        entry,
-        async (_, payload) => ({ signatureScVal: signatures(signer.keys, payload) }),
+        delegate === signer ? entry : signedByDelegate(entry, until, delegate),
+        async (_, payload) => ({ signatureScVal: signatures(delegate.keys, payload) }),
         until,
         this.network.passphrase,
+        delegate.address,
       );
     });
     const auth = await Promise.all(signed);
@@ -435,6 +440,17 @@ function signatures(keys: Keypair[], payload: Uint8Array): xdr.ScVal {
       }),
     );
   return xdr.ScVal.scvVec(signed);
+}
+
+/** Has a place for the signature of a delegate, and none of the account itself. */
+function signedByDelegate(
+  entry: xdr.SorobanAuthorizationEntry,
+  until: number,
+  { address }: Party,
+): xdr.SorobanAuthorizationEntry {
+  const signature = xdr.ScVal.scvVec([]);
+  const delegates = [{ address }];
+  return buildWithDelegatesEntry({ entry, validUntilLedgerSeq: until, signature, delegates });
 }
 
 /** Leaves room for whatever a failing call does differently from the trial run. */

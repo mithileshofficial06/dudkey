@@ -47,6 +47,8 @@ export type Action =
   | { signed: Prepared };
 
 const NO_KEY = /bad_auth|signer does not belong/;
+/** Nobody but the signers of a classic account can sign for it. */
+const NO_SIGNATURE = /no account signatures found/;
 const NO_ALLOWANCE = /not enough allowance/;
 const NOTHING_PROVED = /contract 110/;
 const issuer = (room: Room) => issuerOf(room.token);
@@ -85,11 +87,11 @@ function callByMaster(
 function claim(
   number: number,
   proof: (room: Room) => Proof,
-  signer: (room: Room) => Party | undefined,
+  signer: (room: Room, me: Party) => Party | undefined,
 ): Attack['act'] {
   return (net, room, me, pots) => {
     const pot = Math.min(number, pots - 1);
-    const party = signer(room);
+    const party = signer(room, me);
     return {
       call: claimPot(net, room.token, pot, me.address, proof(room)),
       signers: party ? [party] : [],
@@ -376,6 +378,18 @@ export const ATTACKS: Attack[] = [
     }),
   },
   {
+    id: 'claim-delegate',
+    by: 'anybody',
+    what: 'claim the pot as a delegate of the issuer',
+    refusal: NO_SIGNATURE,
+    openSays: NO_SIGNATURE,
+    act: claim(
+      4,
+      (room) => ({ by: 'issuer', to: holder(room) }),
+      (room, me) => ({ address: issuer(room), keys: [], delegate: me }),
+    ),
+  },
+  {
     id: 'claim-admin',
     by: 'anybody',
     what: 'claim the pot by showing another admin',
@@ -396,7 +410,7 @@ export const ATTACKS: Attack[] = [
     refusal: NOTHING_PROVED,
     act: claim(
       1,
-      (room) => ({ by: 'holders', holders: [holder(room)] }),
+      (room) => ({ by: 'holders', holders: [holder(room), ...(room.other ? [room.other] : [])] }),
       () => undefined,
     ),
   },
