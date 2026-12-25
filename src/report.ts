@@ -72,10 +72,11 @@ export function judge(ways: Way[], pots: Pot[], issuer: string, supply = 0n): Ve
 
 /** Tokens do not say where they live. Mainnet comes first if both know the issuer. */
 export async function homeOf(token: Asset, mainnet: Net, testnet: Net): Promise<Net> {
-  const [main, test] = await Promise.all(
-    [mainnet, testnet].map((net) => net.account(issuerOf(token))),
-  );
-  return test && !main ? testnet : mainnet;
+  const issuer = issuerOf(token);
+  const onTestnet = testnet.account(issuer);
+  onTestnet.catch(() => {}); // A token of mainnet does not care whether testnet is there.
+  if (await mainnet.account(issuer)) return mainnet;
+  return (await onTestnet) ? testnet : mainnet;
 }
 
 /** The report as plain JSON. Amounts are strings, because they can be larger than a number. */

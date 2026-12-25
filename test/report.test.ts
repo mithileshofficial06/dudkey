@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
 import type { Way } from '../src/find.ts';
+import type { Net } from '../src/network.ts';
 import type { Pot } from '../src/pot.ts';
 import { investigate } from '../src/proof.ts';
-import { inspect, judge, toJson } from '../src/report.ts';
+import { homeOf, inspect, judge, toJson } from '../src/report.ts';
 import { COUNT, Pretend } from './pretend.ts';
 
 const ISSUER = 'GISSUER';
@@ -23,6 +24,32 @@ const pot = (change: Partial<Pot> = {}): Pot => ({
 const SIGN: Way = { way: 'sign', signers: [{ key: ISSUER, kind: 'key', weight: 1 }], need: 1 };
 const REOPEN: Way = { way: 'reopen' };
 const BROKEN = pot({ state: 'broken', broken: { finder: 'GFINDER', how: 'allowance', at: 1 } });
+
+suite('the home of a token', () => {
+  const { token } = new Pretend();
+  const net = (account: () => Promise<unknown>) => ({ account }) as unknown as Net;
+  const knows = () => net(async () => ({}));
+  const knowsNothing = () => net(async () => undefined);
+  const isDown = () => net(() => Promise.reject(new Error('Nobody answers')));
+
+  test('is mainnet if that knows the issuer, whatever testnet says', async () => {
+    const mainnet = knows();
+    for (const testnet of [knows(), knowsNothing(), isDown()]) {
+      assert.equal(await homeOf(token, mainnet, testnet), mainnet);
+    }
+  });
+
+  test('is testnet if only testnet knows the issuer', async () => {
+    const [mainnet, testnet] = [knowsNothing(), knows()];
+    assert.equal(await homeOf(token, mainnet, testnet), testnet);
+    assert.equal(await homeOf(token, mainnet, knowsNothing()), mainnet);
+  });
+
+  test('is not guessed', async () => {
+    await assert.rejects(homeOf(token, knowsNothing(), isDown()), /Nobody answers/);
+    await assert.rejects(homeOf(token, isDown(), knows()), /Nobody answers/);
+  });
+});
 
 suite('the verdict', () => {
   const says = (verdict: string, what: string, ways: Way[], pots: Pot[] = []) =>
