@@ -18,6 +18,10 @@ import { contractOf, issuerOf } from './token.ts';
 const LONGEST_ALLOWANCE = 3_110_400;
 /** One request for events looks at this many ledgers at most. */
 const LEDGERS_PER_REQUEST = 10_000;
+/** What Horizon puts on one page. */
+const RECORDS_PER_PAGE = 200;
+/** A transaction can read 200 accounts and balances. One of them is the token itself. */
+export const HOLDERS_AT_ONCE = 199;
 
 export type Way =
   /** Enough keys still count to make units, or to give that right to others. */
@@ -83,12 +87,14 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
   const { census } = net.network;
   const known = census ? spendersAt(census, `${token.getCode()}:${issuer}`) : [];
   const { account, contract, ledger } = await readIssuer(net, token);
+  // All that follows has to be at least as new as this. If the issuer was locked by then,
+  // it could not allow or offer anything since, and nothing can hide between two servers.
   const [offers, recent] = await Promise.all([
     readOffers(net, token, ledger),
-    recentSpenders(net, token),
+    recentSpenders(net, token, ledger),
   ]);
   const [allowances, young] = await Promise.all([
-    readAllowances(net, token, [...recent.spenders, ...known, ...spenders]),
+    readAllowances(net, token, [...recent.spenders, ...known, ...spenders], ledger),
     isYounger(net, issuer, recent.since),
   ]);
 
@@ -124,6 +130,12 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
 function leastWeight(account: AccountEntry): number {
   const [, , medium, high] = weights(account);
   return Math.max(1, Math.min(medium, high));
+}
+
+/** How much weight a contract wants to see behind the word of an account. */
+export function wordWeight(account: AccountEntry): number {
+  const [, , medium] = weights(account);
+  return Math.max(1, medium);
 }
 
 /** How much weight it takes to change everything about an account. */
@@ -198,7 +210,7 @@ async function readIssuer(net: Net, token: Asset) {
 async function readOffers(net: Net, token: Asset, since: number): Promise<Way[]> {
   const ways: Way[] = [];
   let url: string | undefined =
-    `${net.network.horizon}/accounts/${token.getIssuer()}/offers?limit=200`;
+    `${net.network.horizon}/accounts/${token.getIssuer()}/offers?limit=${RECORDS_PER_PAGE}`;
   while (url) {
     const page: OfferPage = await getJson(url, since);
     const records = page._embedded.records;
@@ -209,23 +221,28 @@ async function readOffers(net: Net, token: Asset, since: number): Promise<Way[]>
       const wants = buying.asset_code ? `${buying.asset_code}:${buying.asset_issuer}` : 'XLM';
       ways.push({ way: 'offer', id: String(id), amount: toUnits(amount), wants, price });
     }
-    url = records.length === 200 ? page._links.next.href : undefined;
+    url = nextOf(page);
   }
   return ways;
 }
 
-/** Everybody whom the issuer gave an allowance in the days that the network remembers. */
-function recentSpenders(net: Net, token: Asset) {
+/** Everybody whom the issuer gave an allowance, from the oldest day on record to `until`. */
+function recentSpenders(net: Net, token: Asset, until: number) {
   // Each server remembers other days, so one of them has to answer all of it.
-  return net.ask((server) => spendersOn(server, contractOf(net, token), issuerOf(token)));
+  const contract = contractOf(net, token);
+  return net.ask((server) => spendersOn(server, contract, issuerOf(token), until), until);
 }
 
-async function spendersOn(server: rpc.Server, contract: string, issuer: string) {
-  const { oldestLedger, latestLedger } = await server.getHealth();
+async function spendersOn(server: rpc.Server, contract: string, issuer: string, until: number) {
+  const { oldestLedger, latestLedger: newest } = await server.getHealth();
   // The oldest ledger may be gone by the time the first request arrives.
   const since = oldestLedger + 50;
+  // A server that lags behind does not need to look for all of them first.
+  if (newest < until) return { spenders: [], since, latestLedger: newest };
   const starts: number[] = [];
-  for (let start = since; start <= latestLedger; start += LEDGERS_PER_REQUEST) starts.push(start);
+  for (let start = since; start <= newest; start += LEDGERS_PER_REQUEST) starts.push(start);
+  // Several machines can share one address. All of this is only as new as the slowest one.
+  let latestLedger = newest;
 
   const topics = [
     [
@@ -239,9 +256,10 @@ async function spendersOn(server: rpc.Server, contract: string, issuer: string) 
   const found = await Promise.all(
     starts.map(async (start) => {
       const spenders: string[] = [];
-      const endLedger = Math.min(start + LEDGERS_PER_REQUEST, latestLedger + 1);
+      const endLedger = Math.min(start + LEDGERS_PER_REQUEST, newest + 1);
       let page = await server.getEvents({ startLedger: start, endLedger, filters, limit: 1000 });
       for (;;) {
+        latestLedger = Math.min(latestLedger, page.latestLedger);
         for (const event of page.events) spenders.push(scValToNative(event.topic[2]!));
         if (page.events.length < 1000) return spenders;
         page = await server.getEvents({ cursor: page.cursor, filters, limit: 1000 });
@@ -263,7 +281,12 @@ async function isYounger(net: Net, issuer: string, since: number): Promise<boole
   return born && Number(BigInt(first.id) >> 32n) >= since;
 }
 
-async function readAllowances(net: Net, token: Asset, spenders: string[]): Promise<Way[]> {
+async function readAllowances(
+  net: Net,
+  token: Asset,
+  spenders: string[],
+  since: number,
+): Promise<Way[]> {
   const contract = new Address(contractOf(net, token)).toScAddress();
   const from = new Address(issuerOf(token)).toScVal();
   const keys = [...new Set(spenders)].map((spender) =>
@@ -286,8 +309,10 @@ async function readAllowances(net: Net, token: Asset, spenders: string[]): Promi
   );
   const ways: Way[] = [];
   for (let first = 0; first < keys.length; first += 200) {
-    const { entries, latestLedger } = await net.ask((server) =>
-      server.getLedgerEntries(...keys.slice(first, first + 200)),
+    const some = keys.slice(first, first + 200);
+    const { entries, latestLedger } = await net.ask(
+      (server) => server.getLedgerEntries(...some),
+      since,
     );
     for (const { val } of entries) {
       if (val.type !== 'contractData') continue;
@@ -346,11 +371,16 @@ export async function supplyOf(net: Net, token: Asset, since = 0): Promise<bigin
   return (await statsOf(net, token, since))?.supply ?? 0n;
 }
 
-/** The other tokens of the same issuer. Whoever locks one of them locks them all. */
+/** The other tokens of the same issuer, all of them. Whoever locks one locks them all. */
 export async function siblings(net: Net, token: Asset): Promise<string[]> {
-  const query = `asset_issuer=${token.getIssuer()}&limit=200`;
-  const page: AssetPage = await getJson(`${net.network.horizon}/assets?${query}`);
-  const codes = page._embedded.records.map(({ asset_code }) => asset_code);
+  const codes: string[] = [];
+  const query = `asset_issuer=${token.getIssuer()}&limit=${RECORDS_PER_PAGE}`;
+  let url: string | undefined = `${net.network.horizon}/assets?${query}`;
+  while (url) {
+    const page: AssetPage = await getJson(url);
+    codes.push(...page._embedded.records.map(({ asset_code }) => asset_code));
+    url = nextOf(page);
+  }
   return codes.filter((code) => code !== token.getCode());
 }
 
@@ -366,25 +396,56 @@ export async function belongings(net: Net, address: string): Promise<string[]> {
 }
 
 /**
- * The accounts that hold most of a token, largest first, with their units. A
- * transaction can read 200 accounts and balances, so a claim has room for 199.
+ * The accounts that own most of a token, the largest first, and what they own together. Stops
+ * as soon as that is more than `most`. A claim has no room for more accounts than these.
  */
-export async function topHolders(net: Net, token: Asset, most = 190) {
-  const holders: { holder: string; units: bigint }[] = [];
-  let url: string | undefined =
-    `${net.network.horizon}/accounts?asset=${token.getCode()}:${token.getIssuer()}&limit=200`;
-  while (url) {
+export async function largestHolders(net: Net, token: Asset, most: bigint) {
+  let best: Line[] = [];
+  let held = 0n;
+  let url: string | undefined = holdersOf(net, token);
+  while (url && held <= most) {
     const page: AccountPage = await getJson(url);
-    for (const { account_id, balances } of page._embedded.records) {
-      const own = balances.find(
-        ({ asset_code, asset_issuer }) =>
-          asset_code === token.getCode() && asset_issuer === token.getIssuer(),
-      );
-      if (own) holders.push({ holder: account_id, units: toUnits(own.balance) });
-    }
-    url = page._embedded.records.length === 200 ? page._links.next.href : undefined;
+    best = [...best, ...linesOn(page, token)]
+      .sort((a, b) => Number(b.units - a.units))
+      .slice(0, HOLDERS_AT_ONCE);
+    held = best.reduce((sum, { units }) => sum + units, 0n);
+    url = nextOf(page);
   }
-  return holders.sort((a, b) => (a.units < b.units ? 1 : -1)).slice(0, most);
+  return { holders: best.map(({ holder }) => holder), held };
+}
+
+/** Somebody with room for one more unit. That is where the contract has it made. */
+export async function someHolder(net: Net, token: Asset): Promise<string | undefined> {
+  const page: AccountPage = await getJson(holdersOf(net, token));
+  return linesOn(page, token).find(({ hasRoom }) => hasRoom)?.holder;
+}
+
+const holdersOf = ({ network }: Net, token: Asset) =>
+  `${network.horizon}/accounts?asset=${token.getCode()}:${token.getIssuer()}&limit=${RECORDS_PER_PAGE}`;
+
+interface Line {
+  holder: string;
+  units: bigint;
+  hasRoom: boolean;
+}
+
+function linesOn(page: AccountPage, token: Asset): Line[] {
+  return page._embedded.records.flatMap(({ account_id, balances }) => {
+    const own = balances.find(
+      ({ asset_code, asset_issuer }) =>
+        asset_code === token.getCode() && asset_issuer === token.getIssuer(),
+    );
+    if (!own) return [];
+    const { balance, limit, buying_liabilities, is_authorized } = own;
+    const units = toUnits(balance);
+    const free = toUnits(limit ?? '0') - units - toUnits(buying_liabilities ?? '0');
+    return [{ holder: account_id, units, hasRoom: free > 0n && is_authorized === true }];
+  });
+}
+
+/** Horizon links to a next page even after the last one, so a page that is not full is the end. */
+function nextOf<T>({ _embedded, _links }: Page<T>): string | undefined {
+  return _embedded.records.length === RECORDS_PER_PAGE ? _links.next.href : undefined;
 }
 
 async function getJson<T>(url: string, since = 0): Promise<T> {
@@ -427,7 +488,12 @@ type OfferPage = Page<{
 }>;
 interface AccountRecord {
   account_id: string;
-  balances: (NamedAsset & { balance: string })[];
+  balances: (NamedAsset & {
+    balance: string;
+    limit?: string;
+    buying_liabilities?: string;
+    is_authorized?: boolean;
+  })[];
 }
 type AccountPage = Page<AccountRecord>;
 type AssetPage = Page<{

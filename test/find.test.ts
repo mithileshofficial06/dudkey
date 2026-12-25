@@ -2,7 +2,16 @@ import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
 import census from '../data/mainnet-census.json' with { type: 'json' };
-import { type Findings, find, fullWeight, inWords, tiedUp, workingSigners } from '../src/find.ts';
+import {
+  type Findings,
+  find,
+  fullWeight,
+  inWords,
+  siblings,
+  tiedUp,
+  wordWeight,
+  workingSigners,
+} from '../src/find.ts';
 import { type AccountEntry, MAINNET, Net, TESTNET } from '../src/network.ts';
 import { parseToken } from '../src/token.ts';
 import { COUNT, Pretend } from './pretend.ts';
@@ -136,6 +145,69 @@ suite('what the scanner cannot know', () => {
   });
 });
 
+suite('the other tokens of an issuer', () => {
+  const look = (room: Pretend) => room.run(() => siblings(room.net, room.token));
+
+  for (const count of [0, 1, 199, 200, 201, 450]) {
+    test(`all ${count} of them`, async () => {
+      const room = new Pretend();
+      room.siblings = Array.from({ length: count }, (_, i) => `S${i}`);
+      assert.deepEqual(await look(room), room.siblings);
+    });
+  }
+
+  test('are not known if a page is missing', async () => {
+    const room = new Pretend();
+    room.siblings = Array.from({ length: 300 }, (_, i) => `S${i}`);
+    room.silent = /cursor=200/;
+    await assert.rejects(look(room), /Horizon said 400/);
+  });
+});
+
+suite('several servers behind one address', () => {
+  test('nothing in a report is older than the lock that it saw', async () => {
+    const room = new Pretend();
+    const asked: number[] = [];
+    const ask = room.ask.bind(room);
+    room.ask = (question, since = 0) => {
+      asked.push(since);
+      return ask(question);
+    };
+    room.allowances.set(Keypair.random().publicKey(), 1n);
+    await room.run(() => find(room.net, room.token));
+    // The issuer first. The events and the allowances have to be as new as that.
+    assert.deepEqual(asked, [0, 5_000_000, 5_000_000]);
+  });
+
+  test('one that lags behind is passed over before it lists all events', async () => {
+    const room = new Pretend();
+    let lists = 0;
+    room.getHealth = async () => ({ oldestLedger: 4_995_000, latestLedger: 4_999_999 });
+    room.getEvents = async () => {
+      lists++;
+      return { events: [], cursor: '', latestLedger: 4_999_999 };
+    };
+    await room.run(() => find(room.net, room.token));
+    assert.equal(lists, 0);
+  });
+
+  test('a list of events is as old as the slowest of them', async () => {
+    const room = new Pretend();
+    const answers: unknown[] = [];
+    const ask = room.ask.bind(room);
+    room.ask = async (question) => {
+      const answer = await ask(question);
+      answers.push(answer);
+      return answer;
+    };
+    const { getEvents } = room;
+    room.getEvents = async () => ({ ...(await getEvents.call(room)), latestLedger: 4_999_990 });
+    await room.run(() => find(room.net, room.token));
+    const events = answers.find((one) => Object(one).spenders);
+    assert.equal(Object(events).latestLedger, 4_999_990);
+  });
+});
+
 suite('who can sign', () => {
   const [ME, YOU, ALL] = ['GME', 'GYOU', 'GALL'];
   const account = (thresholds: string, signers: [string, number][] = []): AccountEntry => ({
@@ -185,6 +257,12 @@ suite('who can sign', () => {
     assert.equal(fullWeight(account('01000000')), 1);
     assert.equal(fullWeight(account('01010203')), 3);
     assert.equal(fullWeight(account('01010502')), 5);
+  });
+
+  test('the word of an account takes the weight of a payment', () => {
+    assert.equal(wordWeight(account('01000000')), 1);
+    assert.equal(wordWeight(account('01010203')), 2);
+    assert.equal(wordWeight(account('01010502')), 5);
   });
 
   test('reserves, sponsors and offers tie up XLM', () => {
