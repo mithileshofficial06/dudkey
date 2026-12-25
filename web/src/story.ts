@@ -2,11 +2,11 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from '../../src/amount.ts';
-import { promiseInWords } from '../../src/census.ts';
+import { promiseInWords, thousands } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
 import { shorten } from '../../src/token.ts';
-import { Guide, NEXT_PAGE, type Told, type Work } from './guide.ts';
+import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work } from './guide.ts';
 import { $, away, el, line, rounded } from './parts.ts';
 import type { Look } from './scene/props.ts';
 import type { Scenery } from './scenery.ts';
@@ -177,8 +177,13 @@ export class Story {
       // Keys belong to the thief. The others need the place in front of the door.
       const rail = document.getElementById(`rail-${stop}`);
       if (rail) rail.hidden = id !== 'break-in' && id !== 'try-again' && id !== 'look';
+      // From far there is the whole house to see, and what the roof says when a room is sealed.
       const first = id === 'buy' || id === 'seal' || id === 'look';
-      if (stop !== 'office') scenery?.aim(stop, first && phase === 'before' ? 'wide' : 'near');
+      const far =
+        stop === 'office'
+          ? phase !== 'working'
+          : (first && phase === 'before') || (id === 'seal' && phase === 'after');
+      scenery?.aim(stop, far ? 'wide' : 'near');
     };
     this.#guide.draw();
     this.#conclude();
@@ -244,6 +249,10 @@ export class Story {
         if (visit !== this.#visit) return;
         work.tick(CHECK_IN.indexOf(part), link);
         this.#scenery?.addKey();
+        if (part === 'tokens') {
+          this.#scenery?.tag('office left', `${pretty(MILLION)} ${TOKENS['101']}`);
+          this.#scenery?.tag('office right', `${pretty(MILLION)} ${TOKENS['102']}`);
+        }
         last = link;
       });
       if (visit !== this.#visit) return;
@@ -312,7 +321,7 @@ export class Story {
     try {
       const { link, left } = await this.#visit!.buy();
       this.#scenery?.pay('101');
-      this.#scenery?.meter('101', left);
+      void this.#scenery?.meter('101', left);
       this.#scenery?.tag('101 meter', '40 XLM wait');
       guide.done('buy', {
         happened:
@@ -518,28 +527,25 @@ export class Story {
       'Look again',
     ]);
     const links: Partial<Record<(typeof SEAL)[number], string>> = {};
+    // The network goes ahead. The list follows what there is to see, one thing after the other.
+    let scene = Promise.resolve();
     try {
       for await (const { step, count, link } of this.#visit!.seal()) {
         if (link) links[step] = link;
-        if (step === 'swap') this.#scenery?.work('102');
-        if (step === 'pot') {
-          this.#scenery?.fill('102');
-          this.#scenery?.tag('102 window', '100 XLM');
-        }
-        if (step === 'lock') {
-          const { look } = THINGS.find(({ item }) => item === 'locksmith')!;
-          await this.#scenery?.melt('102', look(this.#visit!.teeth('102', 'locksmith'), '102'));
-        }
         const words = step === 'find' && count ? `Found ${count} ways to make more` : undefined;
-        work.tick(SEAL.indexOf(step), link, words);
+        scene = scene
+          .then(() => this.#work(step))
+          .then(() => work.tick(SEAL.indexOf(step), link, words));
       }
+      await scene;
     } catch (error) {
+      await scene;
       const hint = 'The locksmith goes on where this stopped.';
       guide.fail('seal', error, hint, [['Call again', () => void this.#seal()]]);
       return;
     }
-    this.#scenery?.full('102', true);
-    this.#scenery?.meter('102', 60);
+    void this.#scenery?.full('102', true);
+    void this.#scenery?.meter('102', 60);
     this.#scenery?.tag('102 meter', '40 XLM wait');
     guide.done('seal', {
       happened:
@@ -555,6 +561,19 @@ export class Story {
     });
   }
 
+  /** What the locksmith does at the door of 102. */
+  async #work(step: (typeof SEAL)[number]): Promise<void> {
+    if (step === 'swap') await this.#scenery?.work('102');
+    if (step === 'pot') {
+      await this.#scenery?.fill('102');
+      this.#scenery?.tag('102 window', '100 XLM');
+    }
+    if (step === 'lock') {
+      const { look } = THINGS.find(({ item }) => item === 'locksmith')!;
+      await this.#scenery?.melt('102', look(this.#visit!.teeth('102', 'locksmith'), '102'));
+    }
+  }
+
   // ---- 7. Any token of the real network ----
 
   async #look(text: string): Promise<void> {
@@ -568,21 +587,33 @@ export class Story {
       12,
     );
     try {
-      const { look } = await network();
+      const { look, loot } = await network();
       const { token, report } = await look(text);
       if (turn !== this.#looked) return;
-      this.#found(token, report);
+      const told = this.#found(token, report);
+      // What the team wants to be open is no prize for a thief.
+      if (report.ways.some(isMeant)) return;
+      const xlm = await loot(token).catch(() => 0n);
+      if (turn !== this.#looked || xlm === 0n) return;
+      const most = `${thousands(Math.ceil(Number(xlm) / 1e7))} XLM`;
+      told.means +=
+        report.ways.length > 0
+          ? ` New units would sell for up to ${most} right now.`
+          : ` It should be more than ${most}, because new units would sell for that right now.`;
+      guide.done('look', told);
     } catch (error) {
       if (turn !== this.#looked) return;
-      const hint =
-        'The code and the issuer belong together, such as USDC:GA5Z... from any explorer.';
-      guide.fail('look', error, hint, [['Try another', () => guide.reset('look')]]);
+      const hint = /no answer/.test((error as Error).message)
+        ? 'It may be too busy, or this computer is not online. Nothing is wrong with the token.'
+        : 'The code and the issuer belong together, such as USDC:GA5Z... from any explorer.';
+      const again: Choice = ['Try again', () => void this.#look(text)];
+      guide.fail('look', error, hint, [again, ['Try another', () => guide.reset('look')]]);
     }
   }
 
-  #found(token: Asset, report: Report): void {
+  #found(token: Asset, report: Report): Told {
     const code = token.getCode();
-    const { ways, complete, supply, promised, ledger } = report;
+    const { ways, complete, supply, promised, namesake } = report;
     const shown = ways.slice(0, 4);
     const things = shown.map((way) => {
       const [name, about] = shortly(way);
@@ -595,30 +626,30 @@ export class Story {
       const button = things[i]!.firstElementChild as HTMLElement;
       this.#scenery?.hang(`103 ${i}`, lookOf(way), button, $('#rail-103'));
     });
-    this.#scenery?.full('103', ways.length === 0);
+    void this.#scenery?.full('103', ways.length === 0);
+    void this.#scenery?.ajar('103', ways.length > 0);
     this.#scenery?.tag('103 door', `${rounded(supply)} ${code}`);
 
+    // Anybody can use a name again, and most people only look at the name.
+    const careful = namesake
+      ? `Careful, this is not the ${code} with ${thousands(namesake.holders)} holders. `
+      : '';
     const says = promised ? ` ${promiseInWords(promised, supply)}` : '';
-    const signs = ways.some(({ way }) => way === 'sign');
     const how = ways.length === 1 ? 'one way' : `${ways.length} ways`;
     const told: Told =
       ways.length > 0
         ? {
-            happened: `There ${ways.length === 1 ? 'is' : 'are'} ${how} to make more ${code}. ${sentence(ways[0]!, code)}${says}`,
-            means: signs
-              ? 'Its [issuer] is open. For a token that is meant to grow, such as a stablecoin, that is normal. For one with a fixed supply it is not.'
-              : 'Its [issuer] is locked, and more can be made all the same. It is what you saw in 101.',
-            stamp: signs ? 'Open' : 'Left open',
+            happened: `${careful}There ${ways.length === 1 ? 'is' : 'are'} ${how} to make more ${code}. ${sentence(ways[0]!, code)}${says}`,
+            means: meaning(ways[0]!),
+            stamp: ways.some(isMeant) ? 'Open' : 'Left open',
             bad: true,
           }
         : {
-            happened: `We found no way to make more ${code}${complete ? '' : ' so far'}.${says}`,
-            means: `Its lock seems to hold${complete ? '' : ', but the network keeps no list of old allowances'}. Anybody can put money on a token like this, an exchange or its holders, as soon as the [contract] has been audited.`,
+            happened: `${careful}We found no way to make more ${code}${complete ? '' : ' so far'}.${says}`,
+            means: `Its lock seems to hold${complete ? '' : ', but the network keeps no list of old allowances'}. Anybody can put money on it, as soon as the [contract] has been audited.`,
             stamp: 'No key found',
           };
-    told.proofs = [
-      [`Everything about ${code}, as of ledger ${ledger.toLocaleString('en')}`, pageOf(token)],
-    ];
+    told.proofs = [[`Everything about ${code}`, pageOf(token)]];
     told.other = [
       'Look at another',
       () => {
@@ -633,12 +664,14 @@ export class Story {
       pageOf(token),
     ]);
     this.#conclude();
+    return told;
   }
 
   #clear(): void {
     for (let i = 0; i < 4; i++) this.#scenery?.take(`103 ${i}`);
     $('#rail-103').replaceChildren();
-    this.#scenery?.full('103', false);
+    void this.#scenery?.full('103', false);
+    void this.#scenery?.ajar('103', false);
     this.#scenery?.tag('103 door', undefined);
   }
 
@@ -748,6 +781,23 @@ function sentence(way: Way, code: string): string {
       return `An offer that was open when the lock closed still sells up to ${rounded(way.amount)} new ${code}.`;
     case 'allowance':
       return `Somebody may still make up to ${rounded(way.amount)}.`;
+  }
+}
+
+/** Whether a team may well want it this way. An old offer is something that it forgot. */
+const isMeant = ({ way }: Way) => way === 'sign' || way === 'admin';
+
+/** What it says about the lock that somebody can get in this way. */
+function meaning({ way }: Way): string {
+  switch (way) {
+    case 'sign':
+      return 'Its [issuer] is open. For a token that is meant to grow, such as a stablecoin, that is normal. For one with a fixed supply it is not.';
+    case 'admin':
+      return 'Its [issuer] is locked, but another contract has the right to make more. Its code decides how much. That can be the plan of the team, and it is no fixed supply.';
+    case 'reopen':
+      return 'Deleting the [issuer] looks like the best lock of all, and it is none.';
+    default:
+      return 'Its [issuer] is locked, and more can be made all the same. It is what you saw in 101.';
   }
 }
 

@@ -250,9 +250,11 @@ export class Guide {
   }
 
   #head({ id, role }: Step): HTMLElement {
-    const where = this.#day
-      ? el('span', { className: 'then' }, `Recorded on ${this.#day}`)
-      : el('span', {}, `Step ${numberOf(id)} of ${STEPS.length}`);
+    // Whoever looks at a token of the real network looks at it now.
+    const where =
+      this.#day && id !== 'look'
+        ? el('span', { className: 'then' }, `Recorded on ${this.#day}`)
+        : el('span', {}, `Step ${numberOf(id)} of ${STEPS.length}`);
     return el('p', { className: 'head' }, el('span', {}, role), where);
   }
 

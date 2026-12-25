@@ -33,7 +33,7 @@ export async function getJson<T>(url: string, since = 0): Promise<T> {
     const { status = 503 } = response ?? {};
     const [tries, pause] = status === 429 ? [6, 5000] : status >= 500 ? [4, 1000] : [0, 0];
     if (++refusals >= tries) {
-      throw new Error(response ? `Horizon said ${status}` : 'Horizon gave no answer');
+      throw new Error(response ? `Horizon said ${status}` : 'The network gave no answer');
     }
     await sleep(pause * refusals);
   }

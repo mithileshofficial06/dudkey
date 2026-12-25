@@ -2,8 +2,9 @@
 
 import * as THREE from 'three';
 import { Board } from './scene/board.ts';
-import { type Motel, NUMBERS, type Number, ROOM_X, loadMotel } from './scene/motel.ts';
-import { Player, clamp, easeOut, flicker, mix, smooth } from './scene/motion.ts';
+import { type Fall, Money } from './scene/money.ts';
+import { type Motel, NUMBERS, type Number, POT, ROOM_X, loadMotel } from './scene/motel.ts';
+import { Player, clamp, easeIn, easeOut, flicker, mix, pushed, smooth } from './scene/motion.ts';
 import { type Look, makeBell, makeThing } from './scene/props.ts';
 import { Rail } from './scene/rail.ts';
 import { Stage, type View } from './scene/stage.ts';
@@ -47,18 +48,31 @@ interface Shot {
   bottom: number;
   /** On a narrow page: how high the picture reaches above the ground. */
   top: number;
+  /** For a close look: where it ends below on a narrow page, instead of on the ground. */
+  low?: number;
 }
-type ShotName = 'wide' | 'near' | 'machine';
+type ShotName = 'wide' | 'near' | 'machine' | 'lock' | 'window';
 
 const room = (x: number): Record<ShotName, Shot> => ({
   wide: { from: x - 0.4, to: x + 4.9, high: 8.4, bottom: -2.6, top: 4.5 },
   near: { from: x - 0.35, to: x + 4.35, high: 5.4, bottom: -1.72, top: 2.95 },
   machine: { from: 4.3, to: 8.3, high: 5.4, bottom: -1.72, top: 2.95 },
+  lock: { from: x + 0.45, to: x + 1.95, high: 1.9, bottom: 0.06, top: 1.7, low: 0.15 },
+  window: { from: x + 2.2, to: x + 4.2, high: 2.5, bottom: 0.2, top: 2.35, low: 0.55 },
 });
-const only = (shot: Shot) => ({ wide: shot, near: shot, machine: shot });
+const only = (shot: Shot, near = shot) => ({
+  wide: shot,
+  near,
+  machine: near,
+  lock: near,
+  window: near,
+});
 const SHOTS: Record<Stop, Record<ShotName, Shot>> = {
-  sign: only({ from: -13.4, to: -6.4, high: 14, bottom: -3.6, top: 9 }),
-  office: only({ from: -5.2, to: 0.8, high: 8.4, bottom: -2.6, top: 4.5 }),
+  sign: only({ from: -13.4, to: -6.4, high: 14, bottom: -3.75, top: 9 }),
+  office: only(
+    { from: -5.2, to: 0.8, high: 8.4, bottom: -2.6, top: 4.5 },
+    { from: -4.8, to: -0.7, high: 5.4, bottom: -1.72, top: 3.35 },
+  ),
   '101': room(ROOM_X['101']),
   '102': room(ROOM_X['102']),
   '103': {
@@ -89,8 +103,30 @@ const ARROW = -6.1;
 const TAGS = {
   door: { x: 0.925, z: 2.5, y: -0.05, left: 9, right: 0.82 },
   window: { x: 3.2, z: 2.5, y: -0.05, left: 9, right: 9 },
-  meter: { x: 0.02, z: 1.92, y: -1.85, left: 0.2, right: 9 },
+  meter: { x: 0.02, z: 1.98, y: -1.85, left: 0.3, right: 9 },
 };
+/** The two tokens that a guest gets, on the counter of the office. */
+const COUNTER = {
+  left: { x: -4.02, z: 1.34, y: 1.2, left: 9, right: 9, only: 'office' },
+  right: { x: -2.48, z: 1.34, y: 1.2, left: 9, right: 9, only: 'office' },
+} as const;
+type TagId = `${Number} ${keyof typeof TAGS}` | `office ${keyof typeof COUNTER}`;
+
+function placeOf(id: TagId): Tag['place'] {
+  const [where, what] = id.split(' ') as [Number | 'office', string];
+  if (where === 'office') return COUNTER[what as keyof typeof COUNTER];
+  const { x, ...rest } = TAGS[what as keyof typeof TAGS];
+  return { x: ROOM_X[where] + x, ...rest };
+}
+
+/** Where a meter takes coins and gives them back, from the left side of a room. */
+const SLOT = { x: 0.02, z: 1.364, y: -1.98 };
+const CUP = { x: 0.02, z: 1.27, y: -2.02 };
+/** How far a door opens, as an angle. */
+const AJAR = 1.25;
+/** The needle of a meter goes from the left, where nothing is left, to the right. */
+const EMPTY = 1.2217;
+
 /** Pixels between a sign and the edge of the page. */
 const MARGIN = 6;
 
@@ -99,11 +135,23 @@ export interface Result {
   potTaken: boolean;
 }
 
+/** The time that a warranty still has. */
+interface Meter {
+  /** When it is over, by the clock of this page. */
+  until: number;
+  whole: number;
+  /** Where the needle is, and how fast it moves. */
+  at: number;
+  speed: number;
+}
+
 /** An enamel sign on the wall that says how things are. */
 interface Tag {
   sign: HTMLElement;
-  place: { x: number; z: number; y: number; left: number; right: number };
+  /** `only` is the one stop where it can be seen. */
+  place: { x: number; z: number; y: number; left: number; right: number; only?: Stop };
   wide: number;
+  up: boolean;
 }
 
 /** The part of the page where nothing covers the motel, in pixels. */
@@ -120,13 +168,13 @@ interface Page {
 }
 
 /** Where the camera has to stand so that a shot fits into the free part of the page. */
-function frame({ from, to, high, bottom, top }: Shot, page: Page, headline: number): View {
+function frame({ from, to, high, bottom, top, low }: Shot, page: Page, headline: number): View {
   const { width, height, left, right, floor, plate, narrow } = page;
   const middle = (from + to) / 2;
   if (narrow) {
-    const ground = 0.25;
-    const metre = Math.min(width / (to - from), (floor - plate - headline) / (top + ground));
-    return { x: middle, high: height / metre, bottom: -ground - (height - floor) / metre };
+    const ground = low ?? -0.25;
+    const metre = Math.min(width / (to - from), (floor - plate - headline) / (top - ground));
+    return { x: middle, high: height / metre, bottom: ground - (height - floor) / metre };
   }
   // The ground stays where it is on the page, however far away the camera is.
   const far = Math.max(1, (height * (to - from)) / (right - left) / high);
@@ -134,7 +182,8 @@ function frame({ from, to, high, bottom, top }: Shot, page: Page, headline: numb
   return {
     x: middle - ((left + right) / 2 - width / 2) / metre,
     high: high * far,
-    bottom: bottom * far,
+    // In a close look the middle stays where it is.
+    bottom: low === undefined ? bottom * far : bottom - (high * (far - 1)) / 2,
   };
 }
 
@@ -180,6 +229,12 @@ export class Scenery {
   readonly #hands: { hour: THREE.Object3D; minute: THREE.Object3D };
   #keys = 0;
   #hum = 0;
+  /** The plates of the page at the top: where the left one ends, and where the right one begins. */
+  #plates = { left: 0, right: 0, low: 0 };
+  readonly #meters: Record<Number, Meter>;
+  /** Coins that lie around, by what let them fall. */
+  readonly #lying = new Map<string, THREE.InstancedMesh>();
+  #money: Money | undefined;
 
   static async open(
     canvas: HTMLCanvasElement,
@@ -210,8 +265,10 @@ export class Scenery {
     this.#wires = each((stop) => new Wires(this.stage, HEADLINES[stop]));
     this.#cameras = each(() => new Camera());
     document.querySelector('main')!.before(this.#tagged);
-    for (const number of NUMBERS) this.#sign('no', number, 0);
-    motel.coins['102'].visible = false;
+    this.#meters = Object.fromEntries(
+      NUMBERS.map((number) => [number, { until: 0, whole: 1, at: 0, speed: 0 }]),
+    ) as Record<Number, Meter>;
+    this.tidy();
     this.#sign('name', undefined, 0);
     this.#board.say([], true);
     this.calm = calm;
@@ -235,8 +292,27 @@ export class Scenery {
     if (calm) this.#board.say(BOARD, true);
   }
 
+  /** All rooms are the way the first guest finds them: locked, and money only in 101. */
+  tidy(): void {
+    const { doors, coins, locks, switches } = this.#motel;
+    for (const number of NUMBERS) {
+      doors[number].rotation.y = 0;
+      coins[number].visible = number === '101';
+      coins[number].position.set(0, 0, 0);
+      locks[number].old.visible = true;
+      locks[number].fresh.visible = false;
+      Object.assign(this.#meters[number], { until: 0 });
+      this.#sign('no', number, 0);
+    }
+    switches.uOpen.value.setScalar(0);
+    switches.uRooms.value.setScalar(1);
+    for (const what of [...this.#lying.keys()]) this.#sweep(what);
+  }
+
   /** The curtain goes up. */
   async start(): Promise<void> {
+    // Nobody needs the falling coins for the first picture.
+    void this.#fetchMoney().catch(() => {});
     this.#board.say(BOARD);
     this.#board.move(1);
     await this.#player.play(1.5, (t) => this.#sign('name', undefined, flicker(t)));
@@ -255,18 +331,15 @@ export class Scenery {
   }
 
   /** Hangs a sign over a door, a window or a meter, or takes it away. */
-  tag(id: `${Number} ${keyof typeof TAGS}`, words: string | undefined, alarm = false): void {
+  tag(id: TagId, words: string | undefined, alarm = false): void {
     let tag = this.#tags.get(id);
     if (!tag) {
-      const [number, what] = id.split(' ') as [Number, keyof typeof TAGS];
-      const { x, ...rest } = TAGS[what];
-      const place = { x: ROOM_X[number] + x, ...rest };
-      tag = { sign: el('p', { className: 'tag' }), place, wide: 0 };
+      tag = { sign: el('p', { className: 'tag' }), place: placeOf(id), wide: 0, up: false };
       this.#tags.set(id, tag);
       this.#tagged.append(tag.sign);
     }
     const { sign } = tag;
-    sign.classList.toggle('up', words !== undefined);
+    tag.up = words !== undefined;
     sign.classList.toggle('alarm', alarm);
     if (words === undefined) return;
     change(sign, words);
@@ -305,6 +378,10 @@ export class Scenery {
   ): Promise<T> {
     // Nobody waits for it before the key has arrived.
     answer.catch(() => {});
+    const machine = id.endsWith('coin');
+    if (machine) this.aim(number, 'machine');
+    // Nobody tries a key at a door that stands open.
+    else await this.#turn(number, 0, 0.7);
     await this.#rail.reach(id, number);
     this.#sound.insert();
     this.#rail.rattle(id, number);
@@ -313,86 +390,233 @@ export class Scenery {
       result = await answer;
     } catch (error) {
       await this.#rail.back(id);
+      if (machine) this.aim(number, 'near');
       throw error;
     }
-    if (result.works) {
-      await this.#letIn(number, id, result.potTaken);
-    } else {
+    if (!result.works) {
       this.#sound.stuck();
       setTimeout(() => this.#sound.fall(), this.#calm ? 0 : 620);
       await this.#rail.drop(id, number, count);
+    } else if (machine) {
+      await this.#sellMints(id, result.potTaken ? number : undefined);
+    } else {
+      await this.#letIn(number, id, result.potTaken);
     }
+    if (machine) this.aim(number, 'near');
     return result;
   }
 
+  /** The door flies open, light falls out, and the money comes with it. */
   async #letIn(number: Number, id: string, potTaken: boolean): Promise<void> {
-    const { doors, switches, coins } = this.#motel;
-    const room = NUMBERS.indexOf(number);
-    const machine = id.endsWith('coin');
     this.#sound.turn();
     this.#shakeWires(0.5);
     await this.#rail.open(id, number);
-    const swing = (t: number) => {
-      if (!machine) doors[number].rotation.y = 1.25 * t;
-      switches.uRooms.value.setComponent(room, 1 + 1.3 * t);
-    };
-    await this.#player.play(0.9, (t) => swing(easeOut(t)));
+    void this.#rail.back(id);
+    this.#sound.creak();
+    const open = this.#player.play(1.25, (t) => this.#swing(number, pushed(t)));
     if (potTaken) {
-      this.#sound.coins(22);
-      void this.#player.play(1.1, (t) => coins[number].scale.setScalar(Math.max(0.001, 1 - t)));
-      await this.#rail.pay(number, id);
-      coins[number].visible = false;
+      await this.#player.wait(0.25);
+      void this.#drain(number);
+      // The last ones may still roll while the visitor goes on.
+      void this.#fall('spill', `${number} money`, { x: ROOM_X[number], z: 0, y: 0 });
+      this.#sound.coins(70);
+      await this.#player.wait(2.6);
     }
-    await this.#rail.back(id);
-    void this.#player.play(1.4, (t) => swing(1 - smooth(t)));
+    await open;
   }
 
-  /** The locksmith works on a door. */
-  work(number: Number): void {
+  /** The machine gives out whatever it has. */
+  async #sellMints(id: string, room: Number | undefined): Promise<void> {
     this.#sound.turn();
-    this.#shakeWires(0.4);
-    const door = this.#motel.doors[number];
-    void this.#player.play(0.7, (t) => {
-      door.rotation.y = 0.05 * Math.sin(t * 30) * (1 - t);
+    void this.#fall('mints', 'mints', { x: 6, z: 0, y: 0 });
+    this.#sound.coins(40);
+    if (room) void this.#drain(room);
+    await this.#player.wait(2.4);
+    void this.#rail.back(id);
+  }
+
+  /** How far a door stands open, from 0 to 1. The light of the room falls out. */
+  #swing(number: Number, open: number): void {
+    const { doors, switches } = this.#motel;
+    const room = NUMBERS.indexOf(number);
+    doors[number].rotation.y = AJAR * open;
+    switches.uOpen.value.setComponent(room, clamp(open));
+    switches.uRooms.value.setComponent(room, 1 + 0.25 * clamp(open));
+  }
+
+  /** A room that anybody can walk into, or one that is locked. */
+  async ajar(number: Number, open: boolean): Promise<void> {
+    if (open) this.#sound.creak();
+    await this.#turn(number, open ? 0.55 : 0, open ? 1.4 : 0.7);
+  }
+
+  async #turn(number: Number, open: number, seconds: number): Promise<void> {
+    const now = this.#motel.doors[number].rotation.y / AJAR;
+    if (Math.abs(now - open) < 0.01) return;
+    await this.#player.play(seconds, (t) => this.#swing(number, mix(now, open, smooth(t))));
+  }
+
+  /** The pot empties itself. Nobody sees where its bottom is. */
+  async #drain(number: Number): Promise<void> {
+    const heap = this.#motel.coins[number];
+    if (!heap.visible) return;
+    this.tag(`${number} window`, 'Taken', true);
+    await this.#player.play(0.9, (t) => {
+      heap.position.set(0.004 * Math.sin(t * 90) * (1 - t), -0.17 * easeIn(t), 0);
     });
+    heap.visible = false;
+  }
+
+  /** The locksmith takes the lock out of a door and puts a new one in. */
+  async work(number: Number): Promise<void> {
+    const { old, fresh } = this.#motel.locks[number];
+    if (fresh.visible) return;
+    const { x, y, z } = old.position;
+    await this.#closeUp(number, 'lock', async () => {
+      this.#sound.turn();
+      await this.#player.play(0.5, (t) => (old.rotation.z = -1.5 * smooth(t)));
+      await this.#player.play(0.45, (t) => (old.position.z = z + 0.14 * smooth(t)));
+      setTimeout(() => this.#sound.fall(), this.#calm ? 0 : 320);
+      await this.#player.play(0.62, (t) => {
+        const down =
+          t < 0.65 ? (t / 0.65) ** 2 : 1 - 0.07 * Math.sin((Math.PI * (t - 0.65)) / 0.35);
+        old.position.set(x - 0.12 * t, mix(y, 0.185, down), z + 0.14 + 0.2 * t);
+        old.rotation.x = -1.45 * easeOut(t);
+      });
+      fresh.visible = true;
+      await this.#player.play(0.8, (t) => {
+        fresh.position.z = z + 0.4 * (1 - easeOut(t));
+        fresh.rotation.z = 1.5 * (1 - smooth(clamp(t * 1.6 - 0.6)));
+      });
+      this.#sound.turn();
+      await this.#player.wait(0.5);
+    });
+    // Whoever comes later finds it where it was.
+    old.visible = false;
+    old.position.set(x, y, z);
+    old.rotation.set(0, 0, 0);
   }
 
   /** The last key turns itself off. */
   melt(number: Number, look: Look): Promise<void> {
-    return this.#rail.melt(number, look, () => this.#sound.turn());
+    return this.#closeUp(number, 'lock', () =>
+      this.#rail.melt(number, look, () => this.#sound.turn()),
+    );
   }
 
-  /** Money goes into the pot in the window. */
-  fill(number: Number): void {
+  /** Money goes into the pot in the window, a coin for each XLM. */
+  async fill(number: Number): Promise<void> {
     const heap = this.#motel.coins[number];
-    heap.visible = true;
-    this.#sound.coins(16);
-    void this.#player.play(1.2, (t) => {
-      // The heap grows from the bottom of the pot, which is not at the origin.
-      const s = Math.max(0.001, easeOut(t));
-      heap.scale.set(1, s, 1);
-      heap.position.y = (1 - s) * 1.0;
+    await this.#closeUp(number, 'window', async () => {
+      this.#sound.coins(75);
+      const turn = (2 * Math.PI * NUMBERS.indexOf(number)) / NUMBERS.length;
+      const place = { x: ROOM_X[number] + POT.x, z: POT.z, y: POT.y };
+      await this.#fall('pour', `${number} pot`, place, turn);
+      heap.position.set(0, 0, 0);
+      heap.visible = true;
+      this.#sweep(`${number} pot`);
+      await this.#player.wait(0.5);
     });
   }
+
+  /** Shows something from close by, and goes back to where the camera was. */
+  async #closeUp(number: Number, shot: ShotName, act: () => Promise<void>): Promise<void> {
+    const camera = this.#cameras[number];
+    const before = camera.wanted;
+    camera.wanted = shot;
+    try {
+      await this.#player.wait(0.7);
+      await act();
+    } finally {
+      // The story may have turned to something else by now.
+      if (camera.wanted === shot) camera.wanted = before === shot ? 'near' : before;
+    }
+  }
+
+  // ---- Coins ----
+
+  async #fetchMoney(): Promise<void> {
+    const url = `${import.meta.env.BASE_URL}scene/coins.gz`;
+    const money = await Money.load(url, this.#motel.switches);
+    // The graphics card learns them before anybody needs them.
+    const { coins } = money.make('mints');
+    await this.stage.learn(coins);
+    this.#money = money;
+  }
+
+  /** Lets coins fall, and leaves them where they come to rest. */
+  async #fall(
+    fall: Fall,
+    what: string,
+    { x, z, y }: { x: number; z: number; y: number },
+    turn = 0,
+  ): Promise<void> {
+    const money = this.#money;
+    if (!money) return;
+    const { coins, at } = money.make(fall);
+    coins.position.set(x, z, -y);
+    coins.rotation.y = turn;
+    this.#sweep(what);
+    this.#lying.set(what, coins);
+    this.#motel.scene.add(coins);
+    const long = money.seconds(fall);
+    await this.#player.play(long, (t) => at(t * long));
+  }
+
+  #sweep(what: string): void {
+    const coins = this.#lying.get(what);
+    if (!coins) return;
+    this.#lying.delete(what);
+    this.#motel.scene.remove(coins);
+    coins.geometry.dispose();
+    (coins.material as THREE.Material).dispose();
+    coins.dispose();
+  }
+
+  // ---- The meters ----
 
   /** The visitor puts money into the meter in front of a room. */
   pay(number: Number): void {
     this.#sound.coins(8);
-    void this.#rail.toss(this.#purse, this.#slot(number), 8);
+    void this.#rail.toss(this.#purse, this.#onMeter(number, SLOT), 8);
   }
 
   /** The meter gives it back to the visitor, or passes it on to the seller. */
   payBack(number: Number, back: boolean): void {
     this.#sound.coins(8);
+    this.#meters[number].until = 0;
     const seller = () => ({ x: this.stage.width + 60, y: this.stage.height * 0.4, size: 12 });
-    void this.#rail.toss(this.#slot(number), back ? this.#purse : seller, 8);
+    void this.#rail.toss(this.#onMeter(number, CUP), back ? this.#purse : seller, 8);
   }
 
-  /** For how many seconds the warranty runs. */
-  meter(number: Number, seconds: number): void {
-    void number;
-    void seconds;
+  /** The warranty still runs for so many seconds. The needle shows it. */
+  async meter(number: Number, left: number, whole = left): Promise<void> {
+    const until = performance.now() + left * 1000;
+    // The first coins have to get there.
+    await this.#player.wait(0.9);
+    Object.assign(this.#meters[number], { until, whole });
   }
+
+  #moveMeters(step: number): void {
+    for (const number of NUMBERS) {
+      const meter = this.#meters[number];
+      const left = clamp((meter.until - performance.now()) / 1000 / meter.whole);
+      if (this.#calm) {
+        meter.at = left;
+      } else {
+        meter.speed += ((left - meter.at) * 120 - meter.speed * 9) * step;
+        meter.at += meter.speed * step;
+      }
+      this.#motel.needles[number].rotation.z = mix(EMPTY, -EMPTY, meter.at);
+    }
+  }
+
+  readonly #onMeter =
+    (number: Number, { x, z, y }: typeof SLOT) =>
+    () => {
+      const at = this.stage.toPage(ROOM_X[number] + x, z, y);
+      return { x: at.x, y: at.y, size: 0.05 * at.scale };
+    };
 
   /** The lower left corner of the page is where the visitor stands. */
   readonly #purse = () => {
@@ -402,18 +626,12 @@ export class Scenery {
       : { x: width * 0.3, y: height * 0.96, size: 15 };
   };
 
-  #slot(number: Number) {
-    const { x, z, y } = TAGS.meter;
-    return () => {
-      const at = this.stage.toPage(ROOM_X[number] + x, z - 0.4, y);
-      return { x: at.x, y: at.y, size: 0.05 * at.scale };
-    };
-  }
-
   /** NO VACANCY, or room for one more. */
-  full(number: Number, full: boolean): void {
+  async full(number: Number, full: boolean): Promise<void> {
     const now = this.#motel.neon.no[number].uniforms.uOn!.value as number;
     if (now > 0.5 === full) return;
+    // The camera has to step back first, or nobody sees the roof.
+    if (full) await this.#player.wait(0.8);
     if (full) this.#sound.buzz();
     void this.#player.play(full ? 1.3 : 0.2, (t) =>
       this.#sign('no', number, full ? flicker(t) : 1 - t),
@@ -437,6 +655,11 @@ export class Scenery {
       HTMLElement,
     ];
     const plate = plan.offsetTop + plan.offsetHeight + 4;
+    this.#plates = {
+      left: plan.offsetLeft + plan.offsetWidth,
+      right: sound.offsetLeft,
+      low: plate,
+    };
     for (const stop of STOPS) {
       const slip = document.getElementById(`slip-${stop}`)!;
       const rail = document.getElementById(`rail-${stop}`);
@@ -453,8 +676,8 @@ export class Scenery {
       };
       const { views } = this.#cameras[stop];
       const headline = stop === 'sign' ? width * 0.33 : 0;
-      for (const name of ['wide', 'near', 'machine'] as const) {
-        views[name] = frame(SHOTS[stop][name], page, headline);
+      for (const [name, shot] of Object.entries(SHOTS[stop])) {
+        views[name as ShotName] = frame(shot, page, headline);
       }
       // The road sign is on the left of the first picture, whatever the shape of the page.
       if (stop === 'sign' && !narrow) {
@@ -524,21 +747,28 @@ export class Scenery {
     this.#rail.move(time, step);
     this.#moveBell(step);
     this.#moveClock();
+    this.#moveMeters(step);
     this.#moveSigns(time);
     this.#moveTags();
   }
 
   /** The enamel signs stay on the wall, also when the camera moves. */
   #moveTags(): void {
-    for (const { sign, place, wide } of this.#tags.values()) {
+    for (const { sign, place, wide, up } of this.#tags.values()) {
       const { x, y, scale } = this.stage.toPage(place.x, place.z, place.y);
-      const size = Math.max(0.8, scale / 118);
+      const size = clamp(scale / 118, 0.8, 1.35);
       const long = wide * size;
       let from = x - long / 2;
       from = Math.min(Math.max(from, x - place.left * scale), x + place.right * scale - long);
       // As long as its place is in the picture, all of it is.
       if (x > 0 && x < this.stage.width)
         from = Math.max(MARGIN, Math.min(from, this.stage.width - MARGIN - long));
+      // Half a sign says nothing.
+      const { left, right, low } = this.#plates;
+      const top = y - 17 * size;
+      const covered = top < low && (from < left || from + long > right);
+      const seen = top > 0 && !covered && (!place.only || place.only === this.#here);
+      sign.classList.toggle('up', up && seen);
       const where = `translate(${from.toFixed(1)}px, ${y.toFixed(1)}px) scale(${size.toFixed(3)}) translateY(-50%)`;
       if (sign.style.transform !== where) sign.style.transform = where;
     }
@@ -556,6 +786,7 @@ export class Scenery {
       scene.updateMatrixWorld();
       scene.traverseVisible((object) => {
         object.matrixWorld.elements.forEach(add);
+        if (object instanceof THREE.InstancedMesh) add(object.instanceMatrix.version);
         const { material } = object as THREE.Mesh;
         if (!(material instanceof THREE.ShaderMaterial)) return;
         for (const { value } of Object.values(material.uniforms)) {

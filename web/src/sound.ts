@@ -35,6 +35,14 @@ export class Sound {
     this.#hiss(1500, 0.12, 0.03, 0.09);
   }
 
+  /** An old hinge, and a door that hits its stop. */
+  creak(): void {
+    for (let i = 0; i < 6; i++) {
+      this.#tone(270 + i * 24 + Math.random() * 30, 0.012, 0.07, i * 0.09, 'sawtooth');
+    }
+    this.#hiss(170, 0.3, 0.09, 0.76);
+  }
+
   /** Brass falls on a mat. */
   fall(): void {
     for (const [i, after] of [0, 0.13, 0.2].entries()) {

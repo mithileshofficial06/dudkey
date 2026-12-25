@@ -9,6 +9,7 @@ import { type Asset, Keypair, Operation } from '@stellar/stellar-sdk';
 import { toUnits } from '../../src/amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from '../../src/attacks.ts';
 import { supplyOf } from '../../src/find.ts';
+import { lootOf } from '../../src/market.ts';
 import { type Answer, type Party, type Prepared, TESTNET, own, sleep } from '../../src/network.ts';
 import { type Pot, claimPot, openPot, readPots } from '../../src/pot.ts';
 import { type Report, inspect } from '../../src/report.ts';
@@ -63,6 +64,11 @@ const ITEMS = Object.keys(TRIES) as Item[];
 export async function look(text: string): Promise<{ token: Asset; report: Report }> {
   const token = parseToken(text);
   return { token, report: await inspect(await mainnet(), token) };
+}
+
+/** XLM for which new units of a token would sell right now, on the markets of the network. */
+export async function loot(token: Asset): Promise<bigint> {
+  return lootOf(await mainnet(), token);
 }
 
 interface Suite {
