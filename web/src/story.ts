@@ -598,7 +598,7 @@ export class Story {
     this.#scenery?.full('103', ways.length === 0);
     this.#scenery?.tag('103 door', `${rounded(supply)} ${code}`);
 
-    const says = promised ? ` ${promiseInWords(promised)}` : '';
+    const says = promised ? ` ${promiseInWords(promised, supply)}` : '';
     const signs = ways.some(({ way }) => way === 'sign');
     const how = ways.length === 1 ? 'one way' : `${ways.length} ways`;
     const told: Told =

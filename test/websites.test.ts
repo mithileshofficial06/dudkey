@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { ask } from '../scripts/websites.ts';
+import { toUnits } from '../src/amount.ts';
 import { type Said, type Told, isPassed, promiseInWords } from '../src/census.ts';
 
 const site = 'room.example';
@@ -101,18 +102,21 @@ suite('what a website promises', () => {
   });
 
   test('is passed when there is more, and not when it was rounded', () => {
-    const supply = '922337155628.2619332';
-    assert.equal(isPassed({ most: '922337000000', supply }), false);
-    assert.equal(isPassed({ most: '1000000', supply: '1010000' }), false);
-    assert.equal(isPassed({ most: '1000000', supply: '1010000.0000001' }), true);
+    const passed = (most: string, supply: string) =>
+      isPassed({ most: toUnits(most), supply: toUnits(supply) });
+    assert.equal(passed('922337000000', '922337155628.2619332'), false);
+    assert.equal(passed('1000000', '1010000'), false);
+    assert.equal(passed('1000000', '1010000.0000001'), true);
   });
 
   test('is told with its kind and its day', () => {
-    const promise = { site, kind: 'fixed' as const, most: 10_000_000n, readAt, confirmed: true };
-    assert.equal(promiseInWords(promise), 'Always 1, said room.example on 20 December 2026.');
+    const [one, two] = [10_000_000n, 20_000_000n];
+    const promise = { site, kind: 'fixed' as const, most: one, readAt, confirmed: true };
+    assert.equal(promiseInWords(promise, one), 'Always 1, said room.example on 20 December 2026.');
     assert.equal(
-      promiseInWords({ ...promise, kind: 'max', confirmed: false }),
-      'Never more than 1, said room.example on 20 December 2026. It has not answered since.',
+      promiseInWords({ ...promise, kind: 'max', confirmed: false }, two),
+      'Never more than 1, said room.example on 20 December 2026. It has not answered since. ' +
+        'There are more already.',
     );
   });
 });

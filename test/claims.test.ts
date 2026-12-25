@@ -7,6 +7,7 @@ import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import crowd from '../evidence/holders.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
+import { toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
 import { isPassed, summary, thousands as count } from '../src/census.ts';
 
@@ -85,8 +86,10 @@ suite('the census', () => {
 
   test('compares what teams promise with what there is', () => {
     const open = promised.filter((one) => !one.locked);
-    const [broken, kept] = [true, false].map((is) => open.filter((one) => isPassed(one) === is));
-    const passed = promised.filter(isPassed);
+    const passes = ({ most, supply }: { most: string; supply: string }) =>
+      isPassed({ most: toUnits(most), supply: toUnits(supply) });
+    const [broken, kept] = [true, false].map((is) => open.filter((one) => passes(one) === is));
+    const passed = promised.filter(passes);
     says(
       readme,
       `They name ${count(websites.websites)} websites, and ${websites.answered} of these answered`,

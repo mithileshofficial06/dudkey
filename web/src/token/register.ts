@@ -57,16 +57,7 @@ export function supplyRow(report: Report): HTMLElement {
         ? 'One account has a trustline for it.'
         : `${trustlines.toLocaleString('en')} accounts have a trustline for it.`,
     ),
-    ...(promised
-      ? [
-          el(
-            'p',
-            {},
-            promiseInWords(promised),
-            supply > promised.most ? ' There are more already.' : '',
-          ),
-        ]
-      : []),
+    ...(promised ? [el('p', {}, promiseInWords(promised, supply))] : []),
   );
 }
 

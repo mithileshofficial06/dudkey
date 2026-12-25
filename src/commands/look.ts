@@ -22,7 +22,7 @@ export async function showWays(token: Asset): Promise<void> {
   const code = token.getCode();
   introduce(net, token, report);
   say(`There are ${pretty(report.supply)} ${code}.`);
-  if (report.promised) say(promiseInWords(report.promised));
+  if (report.promised) say(promiseInWords(report.promised, report.supply));
   say();
   listWays(report);
   say();

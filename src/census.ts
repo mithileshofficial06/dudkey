@@ -49,8 +49,8 @@ export interface Told extends Said {
  * Whether there is more than a website promised. Websites round their numbers, so this lets
  * one percent pass. A pot does not.
  */
-export const isPassed = ({ most, supply }: { most: string; supply: string }) =>
-  toUnits(supply) * 100n > toUnits(most) * 101n;
+export const isPassed = ({ most, supply }: { most: bigint; supply: bigint }) =>
+  supply * 100n > most * 101n;
 
 /** Who may take units of a token from its locked issuer, as far as this count knows. */
 export const spendersAt = ({ leaking }: Census, token: string): string[] =>
@@ -80,11 +80,13 @@ export function promiseOf({ promised }: Census, token: string): Promised | undef
   return { site, kind, most: toUnits(most), readAt, confirmed };
 }
 
-/** The promise and who made it, in one sentence. */
-export function promiseInWords({ site, kind, most, readAt, confirmed }: Promised): string {
+/** The promise, who made it and whether it still holds if there are `supply` now. */
+export function promiseInWords(promised: Promised, supply: bigint): string {
+  const { site, kind, most, readAt, confirmed } = promised;
   const what = kind === 'fixed' ? `Always ${pretty(most)}` : `Never more than ${pretty(most)}`;
-  const since = confirmed ? '' : '. It has not answered since';
-  return `${what}, said ${site} on ${dayOf(readAt)}${since}.`;
+  const since = confirmed ? '' : ' It has not answered since.';
+  const more = isPassed({ most, supply }) ? ' There are more already.' : '';
+  return `${what}, said ${site} on ${dayOf(readAt)}.${since}${more}`;
 }
 
 /** The numbers that people care about, in words. */
