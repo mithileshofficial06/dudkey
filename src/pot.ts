@@ -45,6 +45,12 @@ export const stands = ({ state, ends }: Pot, now: number) => state === 'open' &&
 export const vouches = (pot: Pot, supply: bigint, now: number) =>
   stands(pot, now) && pot.most >= supply;
 
+/**
+ * How many units a promise may allow for if there are so many now. Anybody can send some to the
+ * issuer, which burns them, so it may be a little more than there are.
+ */
+export const mostFor = (supply: bigint) => supply + supply / 100n;
+
 export function potContract(net: Net): string {
   if (net.network.pot) return net.network.pot;
   throw new Error('The pot contract is only on testnet. It has not been audited.');

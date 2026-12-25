@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromUnits, pretty, toUnits } from '../src/amount.ts';
+import { fromUnits, pretty, toUnits, whole } from '../src/amount.ts';
 
 test('an amount becomes units and comes back the same', () => {
   for (const [text, units] of [
@@ -25,4 +25,6 @@ test('people get commas', () => {
   assert.equal(pretty(84_304_187_944_736_658n), '8,430,418,794.4736658');
   assert.equal(pretty(10_000_000_000_001n), '1,000,000.0000001');
   assert.equal(pretty(1n), '0.0000001');
+  assert.equal(whole(9_750_980_500_975n), '975,098');
+  assert.equal(whole(1n), '0');
 });

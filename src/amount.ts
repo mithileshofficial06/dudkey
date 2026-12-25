@@ -21,3 +21,6 @@ export function pretty(units: bigint): string {
   const [whole = '0', part] = fromUnits(units).split('.');
   return BigInt(whole).toLocaleString('en') + (part ? `.${part}` : '');
 }
+
+/** The same without the part behind the point, where only the size matters. */
+export const whole = (units: bigint): string => pretty(units - (units % UNITS));
