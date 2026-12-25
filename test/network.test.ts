@@ -35,9 +35,14 @@ suite('when a server refuses to answer', () => {
     assert.equal(await quick(new Net(TESTNET)).ask(later), 'here you are');
   });
 
-  test('the caller hears about it if nobody answers', async () => {
+  test('the caller hears about it if that goes on', async () => {
     const never = () => Promise.reject(FULL);
     await assert.rejects(twoServers().ask(never), new Error(FULL.message, { cause: FULL }));
+  });
+
+  test('a lost connection is called what it is', async () => {
+    const lost = () => Promise.reject(new TypeError('fetch failed'));
+    await assert.rejects(twoServers().ask(lost), /^Error: The network gave no answer$/);
   });
 });
 

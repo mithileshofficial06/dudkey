@@ -12,6 +12,7 @@ import {
   type Answer,
   MAINNET,
   Net,
+  type Network,
   type Party,
   type Prepared,
   TESTNET,
@@ -43,6 +44,10 @@ const TRIES: Record<Item, { name: string; open: string; empty: string }> = {
   },
 };
 
+/** A visitor should not have to wait as long as a script for a network that is gone. */
+const brisk = (network: Network) => Object.assign(new Net(network), { patience: 6 });
+const MAIN = brisk(MAINNET);
+
 /** Looks at any token of the real network. Only reads. */
 export async function look(
   text: string,
@@ -50,8 +55,6 @@ export async function look(
   const token = parseToken(text);
   return { code: token.getCode(), issuer: issuerOf(token), findings: await find(MAIN, token) };
 }
-
-const MAIN = new Net(MAINNET);
 
 export interface Entry {
   what: string;
@@ -81,8 +84,7 @@ export interface Outcome {
 }
 
 export class Stay {
-  readonly net = new Net(TESTNET);
-  readonly register: Entry[] = [];
+  readonly net = brisk(TESTNET);
   readonly suites: Partial<Record<RoomNumber, Suite>> = {};
   /** The key that the locksmith brought. */
   readonly fresh = Keypair.random();

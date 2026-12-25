@@ -458,15 +458,8 @@ const waiting = (what: string) =>
   el('li', { className: 'waits' }, el('span', {}, what), el('span', {}, ''));
 
 function sorry(error: unknown, hint: string): HTMLElement {
-  const { message } = error as Error;
-  // Each browser has its own words for this, and the Stellar SDK passes them on.
-  const unanswered = /failed to fetch|fetch failed|load failed|networkerror|network error/i;
-  const said = unanswered.test(message) ? 'The network gave no answer' : message;
-  return el(
-    'li',
-    { className: 'none' },
-    el('span', {}, el('span', { className: 'duds' }, `${said}. `), hint),
-  );
+  const said = el('span', { className: 'duds' }, `${(error as Error).message}. `);
+  return el('li', { className: 'none' }, el('span', {}, said, hint));
 }
 
 /** A large amount without its small change. */

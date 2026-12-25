@@ -100,10 +100,10 @@ export const own = (key: Keypair): Party => ({ address: key.publicKey(), keys: [
 /** Highest fee offered per operation, in units of 0.0000001 XLM. */
 const FEE = '100000';
 const SECONDS_TO_LAND = 60;
-/** How often a question is asked before we believe that nobody answers. */
-const PATIENCE = 6;
 /** How long a signature inside a contract call stays valid. */
 const LEDGERS_TO_SIGN = 100;
+/** What fetch says when nobody answers. Each browser has its own words for it. */
+const UNANSWERED = /failed to fetch|fetch failed|load failed|network ?error/i;
 /** Trial runs that only read need a source account, but not a real one. */
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
@@ -112,6 +112,8 @@ export class Net {
   server: rpc.Server;
   /** Milliseconds before a question is asked again. It doubles each time. */
   pause = 300;
+  /** How often a question is asked before we believe that nobody answers. Takes 40 seconds. */
+  patience = 8;
   /** How many servers have refused to answer so far. */
   #turn = 0;
   /** The last transaction of each account. An account can only have one under way. */
@@ -133,8 +135,12 @@ export class Net {
       try {
         return await question(this.server);
       } catch (error) {
-        // The SDK throws what the server said, and that is not always an Error.
-        if (attempt === PATIENCE) throw new Error((error as Error).message, { cause: error });
+        if (attempt >= this.patience) {
+          // The SDK throws what the server said, and that is not always an Error.
+          const { message } = error as Error;
+          const said = UNANSWERED.test(message) ? 'The network gave no answer' : message;
+          throw new Error(said, { cause: error });
+        }
         // Questions run side by side. Only the first one that fails changes the server.
         if (turn === this.#turn) {
           this.server = new rpc.Server(servers[++this.#turn % servers.length]!);
