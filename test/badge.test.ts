@@ -65,7 +65,7 @@ suite('the badge', () => {
   test('is one picture that loads nothing and needs no font', () => {
     const svg = badge(report('open'));
     assert.match(svg, /^<svg [^>]*viewBox="0 0 \d+ 72"/);
-    assert.match(svg, /<title>More ROOM can be made The issuer has a key\. Seen at ledger 4242/);
+    assert.match(svg, /<title>More ROOM can be made\. The issuer has a key\. Seen at ledger 4242/);
     assert.doesNotMatch(svg, /<text|<image|href|url\(|NaN|undefined/);
   });
 
