@@ -14,7 +14,7 @@ import {
   Operation,
   type xdr,
 } from '@stellar/stellar-sdk';
-import { toUnits } from './amount.ts';
+import { fromUnits, toUnits } from './amount.ts';
 import { type Answer, type Net, type Party, type Prepared, invoke, own, val } from './network.ts';
 import { approve, contractOf, deployContract, issuerOf } from './token.ts';
 
@@ -37,8 +37,8 @@ export interface Room {
   partner: Keypair;
   /** Owns the whole supply. */
   holder: Keypair;
-  /** Somebody else who may have units. */
-  other?: string;
+  /** Other people who have units. */
+  others?: string[];
   /** A payment of new units that the master key signed long before the lock. */
   signedBefore: Prepared;
 }
@@ -112,6 +112,23 @@ export async function furnish(
 }
 
 type Four = [Keypair, Keypair, Keypair, Keypair];
+
+/** A token without leftovers. It was made, handed out and locked in one transaction. */
+export async function lockFromTheStart(net: Net, payer: Party, code: string) {
+  const [master, holder] = [Keypair.random(), Keypair.random()];
+  const issuer = master.publicKey();
+  const token = new Asset(code, issuer);
+  const [owner, amount] = [holder.publicKey(), fromUnits(SUPPLY)];
+  const operations = [
+    Operation.createAccount({ destination: issuer, startingBalance: '2' }),
+    Operation.createAccount({ destination: owner, startingBalance: '10' }),
+    Operation.changeTrust({ source: owner, asset: token }),
+    Operation.payment({ source: issuer, destination: owner, asset: token, amount }),
+    Operation.setOptions({ source: issuer, masterWeight: 0 }),
+  ];
+  const lock = must('a lock from the start', await net.send(payer, operations, [master, holder]));
+  return { token, holder, lock };
+}
 
 /** The usual way: take the other signers away and turn the master key off. */
 export function lockByTheBook(net: Net, room: Room): Promise<Answer> {

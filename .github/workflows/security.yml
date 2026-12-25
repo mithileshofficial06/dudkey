@@ -91,7 +91,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        contract: [pot, desk]
+        contract: [pot, warranty]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
@@ -145,7 +145,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        contract: [pot, desk]
+        contract: [pot, warranty]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

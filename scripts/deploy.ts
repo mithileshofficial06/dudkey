@@ -1,8 +1,8 @@
 /**
  * Puts the contracts on testnet and writes down where they are.
  *
- *   node scripts/deploy.ts        both
- *   node scripts/deploy.ts desk   the desk alone, for the pot contract that is there
+ *   node scripts/deploy.ts            both
+ *   node scripts/deploy.ts warranty   that one alone, for the pot contract that is there
  *
  * They have no owner, so the key that deploys them is made on the spot and forgotten
  * afterwards.
@@ -11,9 +11,9 @@
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { Keypair } from '@stellar/stellar-sdk';
-import { WAIT, deployDesk } from '../src/desk.ts';
 import { Net, TESTNET, own } from '../src/network.ts';
 import { deployPot } from '../src/pot.ts';
+import { deployWarranty } from '../src/warranty.ts';
 
 const net = new Net(TESTNET);
 const deployer = own(Keypair.random());
@@ -38,11 +38,10 @@ async function put(name: string, by: (code: Uint8Array) => ReturnType<typeof dep
 
 const file = new URL('../deployments/testnet.json', import.meta.url);
 const record = JSON.parse(await readFile(file, 'utf8'));
-if (process.argv[2] !== 'desk') {
+if (process.argv[2] !== 'warranty') {
   const { contract, ...rest } = await put('pot', (code) => deployPot(net, deployer, code));
   Object.assign(record, { pot: contract, ...rest });
 }
-const desk = await put('desk', (code) => deployDesk(net, deployer, code));
-record.desk = { ...desk, wait: WAIT };
+record.warranty = await put('warranty', (code) => deployWarranty(net, deployer, code));
 await writeFile(file, `${JSON.stringify(record, null, 2)}\n`);
 console.log(record);

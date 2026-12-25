@@ -410,7 +410,7 @@ export const ATTACKS: Attack[] = [
     refusal: NOTHING_PROVED,
     act: claim(
       1,
-      (room) => ({ by: 'holders', holders: [holder(room), ...(room.other ? [room.other] : [])] }),
+      (room) => ({ by: 'holders', holders: [holder(room), ...(room.others ?? [])] }),
       () => undefined,
     ),
   },

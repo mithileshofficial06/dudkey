@@ -10,7 +10,7 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-dudkey-desk = { path = "../contracts/desk" }
+dudkey-warranty = { path = "../contracts/warranty" }
 dudkey-pot = { path = "../contracts/pot" }
 ed25519-dalek = "2.2"
 libfuzzer-sys = "0.4"
@@ -25,8 +25,8 @@ doc = false
 bench = false
 
 [[bin]]
-name = "desk"
-path = "desk.rs"
+name = "warranty"
+path = "warranty.rs"
 test = false
 doc = false
 bench = false

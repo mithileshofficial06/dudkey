@@ -23,7 +23,7 @@ A team says "our supply is fixed". Stellar has
 [a standard field](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md)
 for this promise, in a file on the team's website. Nothing stands behind that line. We compared
 these files with the ledger: 608 tokens with a hundred holders or more have such a promise,
-and of **313** there are more already. Most of these borrow names like XRP and USDT. Their line
+and of **303** there are more already. Most of these borrow names like XRP and USDT. Their line
 looks like everybody else's.
 
 So teams go further. They take the other signers away and turn the master key off, and explorers
@@ -49,9 +49,15 @@ So leftovers are rare, and some are there on purpose: an offer can be the origin
 BLND obeys Blend's own contract. But the holders cannot tell. The largest token with an old
 offer has 2,499 of them, and 8.4 billion more of it are for sale.
 
-And no scan finds a copied key. In 2024 somebody used a minter key of GALA that had
+No scan finds a copied key. In 2024 somebody used a minter key of GALA that had
 [not been used for about six months](https://halborn.com/blog/post/explained-the-gala-games-hack-may-2024),
-and made 5 billion tokens. For what a scan cannot see, there is the pot.
+and made 5 billion tokens.
+
+And a contract cannot scan at all. A person can look up who signs for an issuer. A contract that
+is about to take a token cannot: none of the
+[202 functions that Stellar gives it](https://github.com/stellar/rs-soroban-env/blob/v30.0.1/soroban-env-common/env.json)
+reads the signers of an account, its offers, or how much of a classic token there is. What it can
+read is a pot, in one call. That is why there is money in it: everybody who could take it would.
 
 ## How it works
 
@@ -80,21 +86,22 @@ honest team pays for the wait, and about 0.15 XLM in fees.
 
 ## Who it is for
 
-**Teams whose supply is fixed, and who have to be believed.** Take
-[MOBI](https://mithileshofficial06.github.io/dudkey/token/?MOBI-GA6HCMBLTZS5VYYBCATRBRZ3BZJMAFUDKYYF6AH6MVCMGWMRDNSWJPIH),
-which 23,804 accounts hold. Its website says: "There will only ever be 888 million MOBI." Its
-master key is off, but any three of five other keys can make more. It is one of 430 tokens
-with a hundred holders or more whose team promises an end while its issuer can go on. 51 of
-these are at nine tenths of their promise or beyond, and could be sealed today. Where the last
-key is off already it is too late, because a pot has to come before that.
+**Teams that are about to lock a token with a fixed supply, and want to be believed.** Many get
+that far: 2,953 tokens with a hundred holders or more have a locked issuer. The pot has to come
+before the last key is off, so it is for those who have not locked yet. 430 such tokens promise an
+end while their issuer can go on. But 300 of them have more already, so nobody can help these. 130
+have kept their word so far. They come first, and then whoever makes the next one.
+
+**Contracts that take such a token.** An exchange or a lending pool reads the pot, and does not
+have to trust a scanner or us. [The warranty](contracts/warranty/src/lib.rs) shows how.
 
 **Everybody who has to believe them.** Anybody can copy a line on a website. With a pot, a lie
-costs the money that is in it. Holders, wallets and exchanges see who promised what, how much
-money says so, and whether somebody has shown it false.
+costs the money that is in it. Holders and wallets see who promised what, how much money says so,
+and whether somebody has shown it false.
 
 ## How to run
 
-You need Node 22.18 or newer. No wallet, no Rust, no key, no settings.
+All you need is Node 22.18 or newer. The run makes its own accounts and gets test XLM for them.
 
 ```sh
 git clone https://github.com/mithileshofficial06/dudkey
@@ -106,11 +113,11 @@ npm run demo
 In three to four minutes this makes three tokens on testnet, all with the same leftovers. Then
 it tries everything we know on each of them, with real transactions, and keeps all the links:
 
-|                                | OPENED, not locked | BYBOOK, locked the usual way    | SEALED       |
-| ------------------------------ | ------------------ | ------------------------------- | ------------ |
-| Attacks that work              | 30 of 33           | **4 of 33**                     | **0 of 36**  |
-| The 100 XLM in the pot         |                    | taken with an old allowance     | still there  |
-| A sale that relies on this pot | refused            | called off, the money goes back | goes through |
+|                               | OPENED, not locked | BYBOOK, locked the usual way | SEALED                 |
+| ----------------------------- | ------------------ | ---------------------------- | ---------------------- |
+| Attacks that work             | 30 of 33           | **4 of 33**                  | **0 of 36**            |
+| The 100 XLM in the pot        |                    | taken with an old allowance  | still there            |
+| Who bought it with a warranty | nobody could       | has 40 of 50 XLM back        | has what they paid for |
 
 Three attacks fail even on OPENED. The three more on SEALED use a copy of the last key. The run
 stops with an error if any answer is not the expected one. This is
@@ -171,18 +178,17 @@ const { verdict, supply, ways, pots } = await check('CODE-ISSUER');
 
 ```rust
 let pot = pots.pot(&token, &number).unwrap();
-assert!(pot.funder == pot.issuer); // The issuer itself has promised it,
-assert!(pot.state == State::Open); // nobody has shown it false,
+assert!(pot.state == State::Open); // Nobody has shown the promise false,
 assert!(pot.ends >= until);        // the money has to stay long enough,
-assert!(pot.xlm >= price);         // and there is enough of it.
+assert!(pot.most <= most);         // and it does not allow for more units than you know of.
 ```
 
-[The desk](contracts/desk/src/lib.rs) is an example, a small exchange. It takes only tokens with
-a good pot, and keeps the buyer's money for a while. If somebody breaks the promise meanwhile,
-the sale is off. In the last run that happened
-[to BYBOOK](https://stellar.expert/explorer/testnet/tx/0bfb338e81a8a0cf228e5a18f62ce45c5ad0c835b6d28443c24ce8a0adebef7d),
-and SEALED
-[was sold](https://stellar.expert/explorer/testnet/tx/7e34732af077a189ee8adec13d2b9963f849175c335b39ef1b0c3b737ce88590).
+[The warranty](contracts/warranty/src/lib.rs) does that. It sells units of a locked token, and a
+part of the price stays with the contract for a while. If somebody breaks the promise meanwhile,
+the buyer gets it back. In the last run that happened
+[to a buyer of BYBOOK](https://stellar.expert/explorer/testnet/tx/5cf1a0e84b963ec43e0596ae2e6dec8c3556038fee99a1343b503b6292fbf57e).
+The promise of SEALED held, so
+[the seller got the money](https://stellar.expert/explorer/testnet/tx/5b6902adbc9065824f76c89be25002c3b03096ac3c85a8a6f8455bd11db4886d).
 
 ## What works and what does not
 
@@ -201,8 +207,11 @@ and SEALED
 
 - A pot does not stop a thief. Whoever can make one unit can make a billion, and take the pot
   too. The pot makes them show it, in public.
-- A full pot is no proof. It says what a lie would cost. A team can also win its own pot. It
-  gets its money back, and the pot says "broken" for good.
+- A full pot is no proof. It says what a lie would cost, so it has to grow with the token. 100 XLM
+  are enough to try it, but not for a token that is traded: a thief would rather sell in silence.
+  A team can also win its own pot. It gets its money back, and the pot says "broken" for good.
+- A sealed token is not a good token. Anybody can make one with a well-known name. So the badge
+  says who made it, and nothing here says what a token is worth.
 - Anybody can open a pot, with any promise. Trust one only if the issuer itself paid it. The
   page, the badge and `dudkey pot` make that difference.
 - One claim has room for 199 holders. If a token has many more, the proof `holders` only shows a
@@ -217,8 +226,8 @@ and SEALED
 
 ## What was there before
 
-Three projects of this hackathon look at the same weakness. We read their code or their
-documents on 25 December 2026:
+Others in this hackathon look at the same weakness. We read their code or their documents on
+25 December 2026. These three are the closest:
 
 |                                   | [Ceiling](https://github.com/mikemoulder/ceiling)                         | [Ballast](https://github.com/shiran-yu/ballast) | [Atropos](https://github.com/aoyamari/atropos)         | Dudkey                                                      |
 | --------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------- |
@@ -231,20 +240,30 @@ documents on 25 December 2026:
 
 If more units have to come, use one of the first two. Dudkey is for the other case.
 
-Money for whoever breaks a promise is older than all of us.
+[Weakest Signer](https://github.com/RaceeyXo/weakest-signer) counts how many stolen keys it takes
+to make more of a token, and a contract can ask it for the answer. That contract has to trust the
+key of a scanner. With a pot, it trusts that nobody leaves money lying around.
+
+**Money for whoever breaks a promise** is older than all of us.
 [OpenZeppelin's Bounty](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v1.12.0/contracts/Bounty.sol)
-paid for a broken contract on Ethereum, and
-[Lifeboat](https://github.com/dotandev/lifeboat), also in this hackathon, pays for a forged
-signature. What we have not found anywhere is money for proof that a real, classic token can
-still grow. The proof is one unit, made in front of the contract. It does no harm and needs no
-jury. Nor have we found a count of the whole ledger.
+paid for a broken contract on Ethereum. On Stellar,
+[Decoy](https://github.com/capinhoooo/decoy) pays whoever breaks a pool that is there as bait,
+[Fusebell](https://github.com/taqume/fusebell) pays for proof that the code of a wallet was
+hijacked, and [Lifeboat](https://github.com/dotandev/lifeboat) for a forged signature. What we have
+not found anywhere is money for proof that a real, classic token can still grow. The proof is one
+unit, made in front of the contract. It does no harm and needs no jury.
+
+**Counts of mainnet** exist too. [Lapse](https://github.com/big14way/lapse) has counted what
+accounts allow others to spend, and [Every Balance](https://github.com/EliaquimTek/every-balance)
+lists what each account holds. We have not found another one that asks of every token whether more
+of it can be made.
 
 ## What it uses of Stellar
 
 - **The contract that every classic token has.** The pot makes one unit through it and compares
   two balances, in one call. That is the whole proof.
 - **Contracts can open trustlines** since Protocol 26 ([CAP-73](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0073.md)).
-  Somebody who has never held a token buys it at the desk with one transaction.
+  Somebody who has never held a token buys it with a warranty in one transaction.
 - **Accounts can let others sign** since Protocol 27 ([CAP-71](https://github.com/stellar/stellar-protocol/blob/master/core/cap-0071-01.md)).
   That could be a new way in, so the demo tries to claim as a delegate of the locked issuer. The
   network refuses.
@@ -274,7 +293,7 @@ whether a test notices, and look for known bugs. Here is
 | Where                                                        | What                                                               |
 | ------------------------------------------------------------ | ------------------------------------------------------------------ |
 | [contracts/pot](contracts/pot/src/lib.rs)                    | The pot, in Rust, with 28 tests                                    |
-| [contracts/desk](contracts/desk/src/lib.rs)                  | A contract that relies on it, with 22 tests                        |
+| [contracts/warranty](contracts/warranty/src/lib.rs)          | A contract that relies on it, with 24 tests                        |
 | [fuzz](fuzz)                                                 | Random histories for both                                          |
 | [src/find.ts](src/find.ts), [src/seal.ts](src/seal.ts)       | The scanner and the seal                                           |
 | [src/attacks.ts](src/attacks.ts), [src/demo.ts](src/demo.ts) | Every attack, and the run that tries them all                      |

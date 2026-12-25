@@ -1,0 +1,118 @@
+/**
+ * The warranty: sells units of a locked token and keeps a part of the price back for a while.
+ * If somebody breaks the pot behind it in that time, the buyer gets that part. The contract
+ * is in contracts/warranty.
+ */
+
+import type { Asset, xdr } from '@stellar/stellar-sdk';
+import { type Answer, type Net, type Party, deploy, invoke, val, xlmContract } from './network.ts';
+import { type Pot, potContract } from './pot.ts';
+import { contractOf } from './token.ts';
+
+export interface Terms {
+  /** How many units of the token are for sale. */
+  units: bigint;
+  /** For all of them, in units of XLM. */
+  price: bigint;
+  /** The part of the price that stays with the contract at first. */
+  kept: bigint;
+  /** For how many seconds it stays. */
+  time: number;
+}
+
+export interface Sale extends Terms {
+  seller: string;
+  /** The token's contract. */
+  token: string;
+  /** The number of the pot that the warranty relies on. */
+  pot: number;
+  buyer?: string | undefined;
+  /** Unix time. A proof before then pays the buyer. Zero, as long as there is none. */
+  until: number;
+}
+
+export function warrantyContract({ network }: Net): string {
+  if (network.warranty) return network.warranty;
+  throw new Error('The warranty is only on testnet. It has not been audited');
+}
+
+/** Puts a new one on the network, for the pot contract that is there. */
+export async function deployWarranty(net: Net, payer: Party, wasm: Uint8Array) {
+  const [pots, xlm] = [potContract(net), xlmContract(net)].map(val.address);
+  const deployed = await deploy(net, payer, wasm, pots!, xlm!);
+  net.network.warranty = deployed.contract;
+  return deployed;
+}
+
+/** The buyers rely on the pot with the number `pot`. Returns the number of the sale. */
+export function offerUnits(
+  net: Net,
+  token: Asset,
+  { seller, pot, units, price, kept, time }: Pick<Sale, 'seller' | 'pot'> & Terms,
+): xdr.Operation {
+  return invoke(
+    warrantyContract(net),
+    'offer',
+    val.address(seller),
+    val.address(contractOf(net, token)),
+    val.u32(pot),
+    // The contract wants them in the order of the alphabet.
+    val.struct({
+      kept: val.i128(kept),
+      price: val.i128(price),
+      time: val.u64(time),
+      units: val.i128(units),
+    }),
+  );
+}
+
+/** `most` is how many units there are, as far as the buyer knows. */
+export const buyUnits = (net: Net, sale: number, buyer: string, most: bigint): xdr.Operation =>
+  invoke(warrantyContract(net), 'buy', val.u32(sale), val.address(buyer), val.i128(most));
+
+/** Pays out what was kept, and returns whether the promise held. Anybody may ask. */
+export const settleSale = (net: Net, sale: number): xdr.Operation =>
+  invoke(warrantyContract(net), 'settle', val.u32(sale));
+
+/** Gives the seller the units back, as long as nobody has paid for them. */
+export const withdrawUnits = (net: Net, sale: number): xdr.Operation =>
+  invoke(warrantyContract(net), 'withdraw', val.u32(sale));
+
+/** Nothing, if there never was such a sale or if it is over. */
+export async function readSale(net: Net, number: number): Promise<Sale | undefined> {
+  const stored = (await net.read(warrantyContract(net), 'sale', val.u32(number))) as
+    | (Omit<Sale, 'until' | 'time' | keyof Terms> & {
+        terms: Omit<Terms, 'time'> & { time: bigint };
+        until: bigint;
+      })
+    | null
+    | undefined;
+  if (!stored) return undefined;
+  const { seller, token, pot, buyer, until, terms } = stored;
+  const time = Number(terms.time);
+  return { seller, token, pot, buyer: buyer ?? undefined, until: Number(until), ...terms, time };
+}
+
+/** What the contract means by its numbers. */
+const REFUSALS: Record<string, string> = {
+  202: 'There is no such pot',
+  203: 'The pot behind it is closed',
+  204: 'The pot behind it ends before the warranty would',
+  205: 'The promise allows for more units than that',
+  206: 'The issuer would have to approve this buyer first, and it is locked',
+  207: 'There is no such sale, or it is over',
+  208: 'Somebody has bought it already',
+  209: 'Nobody has bought it yet, or the warranty is not over',
+};
+
+/** Why a call was refused. Other contracts have numbers of their own, and words to go with them. */
+export const whyNot = ({ said }: Pick<Answer, 'said'>): string =>
+  REFUSALS[/contract (2\d\d)\b/.exec(said)?.[1] ?? ''] ?? said;
+
+/** The pot that covers a warranty of so many seconds, with the most money in it. */
+export function potFor(pots: Pot[], supply: bigint, now: number, time: number): number | undefined {
+  const good = pots.flatMap((pot, number) =>
+    pot.state === 'open' && pot.most >= supply && pot.ends >= now + time ? [{ pot, number }] : [],
+  );
+  return good.sort((a, b) => Number(b.pot.xlm - a.pot.xlm))[0]?.number;
+}

@@ -33,8 +33,8 @@ export interface Network {
   friendbot?: string;
   /** Where the pot contract is. */
   pot?: string;
-  /** Where the desk is, the example of a contract that relies on pots. */
-  desk?: string;
+  /** Where the warranty is, a contract that relies on pots. */
+  warranty?: string;
   /** What we found when we last read all of its ledger. */
   census?: Census;
 }
@@ -47,7 +47,7 @@ export const TESTNET: Network = {
   explorer: 'https://stellar.expert/explorer/testnet',
   friendbot: 'https://friendbot.stellar.org',
   pot: testnet.pot,
-  desk: testnet.desk.contract,
+  warranty: testnet.warranty.contract,
 };
 
 export const MAINNET: Network = {
@@ -455,6 +455,13 @@ export const val = {
   i128: (amount: bigint) => nativeToScVal(amount, { type: 'i128' }),
   u32: (number: number) => nativeToScVal(number, { type: 'u32' }),
   u64: (number: number | bigint) => nativeToScVal(number, { type: 'u64' }),
+  /** What a contract keeps under names. They have to be in the order of the alphabet. */
+  struct: (fields: Record<string, xdr.ScVal>) =>
+    xdr.ScVal.scvMap(
+      Object.entries(fields).map(
+        ([name, val]) => new xdr.ScMapEntry({ key: xdr.ScVal.scvSymbol(name), val }),
+      ),
+    ),
   /** One case of a contract enum, with what it carries. */
   variant: (name: string, ...carried: xdr.ScVal[]) =>
     xdr.ScVal.scvVec([xdr.ScVal.scvSymbol(name), ...carried]),

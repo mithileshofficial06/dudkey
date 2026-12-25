@@ -35,7 +35,7 @@ jobs:
             test "$built" = "$deployed"
           }
           same pot
-          same desk .desk
+          same warranty .warranty
 
   tools:
     runs-on: ubuntu-24.04

@@ -4,12 +4,11 @@
   "uploadTx": "39e5be1d440ce17c0923c4bffaad72b75bafbb12bedeed667814fc63cb11d920",
   "createTx": "c9c3c3afeffa53966f57b1f6f8c19e74dc1900791e2ebe17fb3421d31a35c959",
   "deployedAt": "2026-12-24T20:46:16.342Z",
-  "desk": {
-    "contract": "CCNF3Y65QNOYTLUJ5ASJHVNEBD4HGYMLTSEJHONXZLDWQJUSCMPSZISP",
-    "wasmHash": "670c5ac2e0be09087460e41fa3033e20ffcd2f942f0e61c86bc4bc348e32ecd1",
-    "uploadTx": "fbd2ccf257d584c922b915e3780b487184ada545469b7cae0df85639448da30d",
-    "createTx": "1e6dc4227c5a37c8e6098b70ffd8bf4482a3cf8e0ec350130c1354cd05f775a0",
-    "deployedAt": "2026-12-25T08:30:22.845Z",
-    "wait": 60
+  "warranty": {
+    "contract": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+    "wasmHash": "4e45cda0f3e7d3f61a549b3fc19fb4f0bd998db1fe338ee862a20fb4ed268813",
+    "uploadTx": "2c2e5379bbc7144e6d50f04c14b04ef91608bce96625221f6497d76471bd87e9",
+    "createTx": "edfbeefe2d33a3f7e7c99e12ee2e637243ec5a13e92c3c05e12f30b77b775470",
+    "deployedAt": "2026-12-25T15:18:08.134Z"
   }
 }

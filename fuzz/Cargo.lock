@@ -613,18 +613,11 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f678cf4a922c215c63e0de95eb1ff08a958a81d47e485cf9da1e27bf6305cfa5"
 
 [[package]]
-name = "dudkey-desk"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
-]
-
-[[package]]
 name = "dudkey-fuzz"
 version = "0.0.0"
 dependencies = [
- "dudkey-desk",
  "dudkey-pot",
+ "dudkey-warranty",
  "ed25519-dalek",
  "libfuzzer-sys",
  "sha2",
@@ -633,6 +626,13 @@ dependencies = [
 
 [[package]]
 name = "dudkey-pot"
+version = "0.1.0"
+dependencies = [
+ "soroban-sdk",
+]
+
+[[package]]
+name = "dudkey-warranty"
 version = "0.1.0"
 dependencies = [
  "soroban-sdk",

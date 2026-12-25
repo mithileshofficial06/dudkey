@@ -3,35 +3,29 @@
 
 # If one of these numbers ever got too large, the call would stop and change nothing. The build
 # checks every sum, and a test of the pot tries that on the code that is on testnet.
-integer_overflow_or_underflow desk (at_stake - sale.price)
-integer_overflow_or_underflow desk (number + 1)
-integer_overflow_or_underflow desk env.ledger().timestamp() + wait(&env)
-integer_overflow_or_underflow desk longest - LEDGERS_IN_A_DAY
-integer_overflow_or_underflow desk pot.ends < env.ledger().timestamp() + wait(env)
-integer_overflow_or_underflow desk stored.unwrap_or(0i128) + sale.price
 integer_overflow_or_underflow pot (number + 1)
 integer_overflow_or_underflow pot asset.balance(to) != before + 1
 integer_overflow_or_underflow pot len - ADDRESS
 integer_overflow_or_underflow pot total += balance
+integer_overflow_or_underflow warranty (number + 1)
+integer_overflow_or_underflow warranty (price - kept)
+integer_overflow_or_underflow warranty longest - LEDGERS_IN_A_DAY
 
-# These values are always there. A constructor writes the first four, and nobody can skip it.
-# `buy` writes the last one, and before that there is nothing to settle.
+# These values are always there. A constructor writes them, and nobody can skip it.
 unsafe_unwrap pot env.storage().instance().get(&Key::Xlm).unwrap()
-unsafe_unwrap desk env.storage().instance().get(&Key::Xlm).unwrap()
-unsafe_unwrap desk env.storage().instance().get(&Key::Pots).unwrap()
-unsafe_unwrap desk env.storage().instance().get(&Key::Wait).unwrap()
-unsafe_unwrap desk env.storage().persistent().get(&waiting).unwrap()
+unsafe_unwrap warranty env.storage().instance().get(&Key::Pots).unwrap()
+unsafe_unwrap warranty env.storage().instance().get(&Key::Xlm).unwrap()
 
-# The desk is built with the pot's finished code. That cannot be an old one: CI builds it again
-# and compares it with this file and with testnet.
-contract_import_dependency desk soroban_sdk::contractimport!(file = "../../artifacts/dudkey_pot.wasm")
-contract_import_dependency desk soroban_sdk::contractimport!(file = "../../artifacts/dudkey_pot.wasm")
+# The warranty is built with the pot's finished code. That cannot be an old one: CI builds it
+# again and compares it with this file and with testnet.
+contract_import_dependency warranty soroban_sdk::contractimport!(file = "../../artifacts/dudkey_pot.wasm")
+contract_import_dependency warranty soroban_sdk::contractimport!(file = "../../artifacts/dudkey_pot.wasm")
 
 # Each of these does publish an event.
 storage_change_events pot pub fn open(
 storage_change_events pot pub fn claim(env: Env, token: Address, number: u32, finder: Address, proof: Proof) -> i128
 storage_change_events pot pub fn refund(env: Env, token: Address, number: u32) -> i128
-storage_change_events desk pub fn offer(
-storage_change_events desk pub fn buy(env: Env, number: u32, buyer: Address, most: i128)
-storage_change_events desk pub fn settle(env: Env, number: u32) -> bool
-storage_change_events desk pub fn withdraw(env: Env, number: u32)
+storage_change_events warranty pub fn offer(env: Env, seller: Address, token: Address, pot: u32, terms: Terms) -> u32
+storage_change_events warranty pub fn buy(env: Env, number: u32, buyer: Address, most: i128)
+storage_change_events warranty pub fn settle(env: Env, number: u32) -> bool
+storage_change_events warranty pub fn withdraw(env: Env, number: u32)

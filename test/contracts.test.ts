@@ -6,17 +6,17 @@ import { readFileSync } from 'node:fs';
 import { suite, test } from 'node:test';
 import { Address, Asset, Keypair, contract, type xdr } from '@stellar/stellar-sdk';
 import testnet from '../deployments/testnet.json' with { type: 'json' };
-import { buyUnits, offerUnits, settleSale } from '../src/desk.ts';
 import { Net, TESTNET } from '../src/network.ts';
-import { type Proof, claimPot, openPot, refundPot } from '../src/pot.ts';
+import { type Pot, type Proof, claimPot, openPot, refundPot } from '../src/pot.ts';
 import { contractOf } from '../src/token.ts';
+import { buyUnits, offerUnits, potFor, settleSale, withdrawUnits } from '../src/warranty.ts';
 
 const code = (name: string) =>
   readFileSync(new URL(`../artifacts/dudkey_${name}.wasm`, import.meta.url));
-const { pot, wasmHash, desk } = testnet;
+const { pot, wasmHash, warranty } = testnet;
 const contracts = {
   pot: { at: pot, wasmHash, code: code('pot') },
-  desk: { at: desk.contract, wasmHash: desk.wasmHash, code: code('desk') },
+  warranty: { at: warranty.contract, wasmHash: warranty.wasmHash, code: code('warranty') },
 };
 
 /** Reads a call the way the contract does. */
@@ -85,17 +85,44 @@ suite('the pot understands', () => {
   });
 });
 
-suite('the desk understands', () => {
-  test('an offer', async () => {
-    const terms = { seller: somebody, pot: 1, units: 7n, price: 8n };
-    const offer = { asks: 'offer', ...terms, token };
-    assert.deepEqual(await heard('desk', offerUnits(net, room, terms)), offer);
+suite('the warranty understands', () => {
+  test('an offer with its terms', async () => {
+    const terms = { units: 9n, price: 8n, kept: 7n, time: 6 };
+    const offer = offerUnits(net, room, { seller: somebody, pot: 1, ...terms });
+    assert.deepEqual(await heard('warranty', offer), {
+      asks: 'offer',
+      seller: somebody,
+      token,
+      pot: 1,
+      terms: { ...terms, time: 6n },
+    });
   });
 
-  test('somebody who buys, and somebody who asks how it ended', async () => {
+  test('somebody who buys, and whoever asks how it ended', async () => {
     const buy = { asks: 'buy', number: 4, buyer: somebody, most: 7n };
-    assert.deepEqual(await heard('desk', buyUnits(net, 4, somebody, 7n)), buy);
-    assert.deepEqual(await heard('desk', settleSale(net, 4)), { asks: 'settle', number: 4 });
+    assert.deepEqual(await heard('warranty', buyUnits(net, 4, somebody, 7n)), buy);
+    assert.deepEqual(await heard('warranty', settleSale(net, 4)), { asks: 'settle', number: 4 });
+    const back = { asks: 'withdraw', number: 4 };
+    assert.deepEqual(await heard('warranty', withdrawUnits(net, 4)), back);
+  });
+
+  test('which pot is good for a warranty', () => {
+    const pot = (xlm: bigint, change: Partial<Pot> = {}): Pot => ({
+      issuer,
+      funder: somebody,
+      refundTo: somebody,
+      most: 100n,
+      xlm,
+      ends: 1000,
+      state: 'open',
+      ...change,
+    });
+    const closed = [pot(90n, { state: 'broken' }), pot(80n, { state: 'refunded' })];
+    const weak = [pot(70n, { ends: 599 }), pot(60n, { most: 99n })];
+    const pots = [...closed, ...weak, pot(5n), pot(50n, { ends: 600 }), pot(6n)];
+    assert.equal(potFor(pots, 100n, 500, 100), 5);
+    assert.equal(potFor(pots, 100n, 500, 101), 6);
+    assert.equal(potFor([...closed, ...weak], 100n, 500, 100), undefined);
   });
 });
 

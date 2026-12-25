@@ -5,16 +5,16 @@
  *   npm run demo -- --save   put them into evidence/ instead, for everybody to see
  *
  * Three tokens start out the same. One is never locked, one is locked the way
- * the guides say, one is sealed. An exchange tries to sell units of each, with
- * the pot as its only guide. Every attack is tried on all three. The run fails
- * if a single answer is not the expected one.
+ * the guides say, one is sealed. A fourth was locked long before there were pots,
+ * and an exchange puts its own money on it. People buy with a warranty, every
+ * attack is tried, and then everybody gets what is theirs. The run fails if a
+ * single answer is not the expected one.
  */
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from './attacks.ts';
-import { buyUnits, deployDesk, deskContract, offerUnits, settleSale } from './desk.ts';
 import { find, inWords } from './find.ts';
 import {
   type Answer,
@@ -25,11 +25,28 @@ import {
   own,
   sleep,
   val,
+  xlmContract,
 } from './network.ts';
 import { deployPot, isWiped, openPot, potContract, readPots, refundPot } from './pot.ts';
-import { type Room, SUPPLY, crowd, furnish, lockByTheBook, must } from './rooms.ts';
-import { seal } from './seal.ts';
+import {
+  type Room,
+  SUPPLY,
+  crowd,
+  furnish,
+  lockByTheBook,
+  lockFromTheStart,
+  must,
+} from './rooms.ts';
+import { fillPot, seal } from './seal.ts';
 import { contractOf, issuerOf } from './token.ts';
+import {
+  type Terms,
+  buyUnits,
+  deployWarranty,
+  offerUnits,
+  settleSale,
+  warrantyContract,
+} from './warranty.ts';
 
 type Name = 'OPENED' | 'BYBOOK' | 'SEALED';
 const NAMES: Name[] = ['OPENED', 'BYBOOK', 'SEALED'];
@@ -40,9 +57,9 @@ const TWO_MINUTES = 2 * 60;
 const ATTACKERS = 7;
 /** On the open token each claim can win a pot of its own. There is one more, for nobody. */
 const POTS = 5;
-/** What the exchange sells of each token, and for how much. */
-const FOR_SALE = toUnits('10000');
-const PRICE = toUnits('50');
+/** What people buy of a token, for how much, and what the contract keeps back at first. */
+const LOT = { units: toUnits('10000'), price: toUnits('50'), kept: toUnits('40') };
+const BUYERS = 3;
 
 process.once('uncaughtException', ({ message }) => {
   console.error(`\n${message}. The run stopped here. Start it again, each run makes new tokens.`);
@@ -57,7 +74,7 @@ interface Step {
   what: string;
   hash: string;
 }
-/** The transactions of the locks and of the exchange, for the record. */
+/** The transactions of the locks and of the sales, for the record. */
 const steps: Step[] = [];
 const trades: Step[] = [];
 const note = (what: string, { hash = '' }: Answer, list = steps) => {
@@ -81,12 +98,12 @@ const code = (name: string) =>
   readFile(new URL(`../artifacts/dudkey_${name}.wasm`, import.meta.url));
 if (await isWiped(net)) {
   const pot = await deployPot(net, banker, await code('pot'));
-  const desk = await deployDesk(net, banker, await code('desk'));
+  const warranty = await deployWarranty(net, banker, await code('warranty'));
   note('The pot contract, again', pot.created);
-  note('The desk, again', desk.created);
+  note('The warranty, again', warranty.created);
   say(`Testnet was wiped, so the pot contract is back at a new place:\n${pot.contract}\n`);
 }
-const contracts = { pot: potContract(net), desk: deskContract(net) };
+const contracts = { pot: potContract(net), warranty: warrantyContract(net) };
 for (const [name, contract] of Object.entries(contracts)) {
   const onLedger = await net.ask((server) => server.getContractWasmByContractId(contract));
   if (!(await code(name)).equals(onLedger)) wrong.push(`${name}: testnet has other code`);
@@ -101,15 +118,14 @@ must(
     ),
   ),
 );
-const guests = await Promise.all(payers.map((payer) => crowd(net, payer, ATTACKERS + 1)));
-/** One of them buys at the desk. The others are the attackers. */
-const buyers = guests.map((people) => people.pop()!);
+const guests = await Promise.all(payers.map((payer) => crowd(net, payer, ATTACKERS + BUYERS)));
+/** Some of them buy units. The others are the attackers. */
+const buyers = guests.map((people) => people.splice(ATTACKERS));
 const [opened, byBook, sealed] = await Promise.all(
   NAMES.map((name, n) => furnish(net, payers[n]!, name)),
 );
 const rooms: Record<Name, Room> = { OPENED: opened!, BYBOOK: byBook!, SEALED: sealed! };
 for (const name of NAMES) {
-  rooms[name].other = contracts.desk;
   say(`${name}  ${net.link('asset', `${name}-${issuerOf(rooms[name].token)}`)}`);
 }
 
@@ -148,7 +164,7 @@ async function attack(name: Name, attacks: Attack[], people: Party[]): Promise<v
     judge(name, attack, answer);
     rows.get(attack.id)!.answers[name] = { ok, said, ...(hash && { hash }) };
   };
-  // What the usual lock forgets comes first, while the money still waits at the desk.
+  // What the usual lock forgets comes first, while the warranties are still good.
   const leaks = (one: Attack) => Number(one.leaks ?? false);
   const waiting = attacks.filter(({ last }) => !last).sort((a, b) => leaks(b) - leaks(a));
   await Promise.all(
@@ -244,37 +260,59 @@ for await (const step of seal(net, rooms.SEALED.token, {
   }
 }
 
-// ---- An exchange that relies on the pots ----
+// ---- A token that was locked before there were pots ----
 
-/** Somebody offers units at the desk, for whoever trusts the first pot of the token. */
-const offer = (name: Name) => {
-  const { token, holder } = rooms[name];
-  const terms = { seller: holder.publicKey(), pot: 0, units: FOR_SALE, price: PRICE };
-  return net.call(own(holder), offerUnits(net, token, terms));
+const bank = guests[2]![0]!;
+const old = await lockFromTheStart(net, banker, 'BACKED');
+const oldFindings = await find(net, old.token);
+if (oldFindings.ways.length > 0 || !oldFindings.complete) wrong.push('BACKED: something is open');
+const oldPromise = { ...terms(bank, REWARD / 2n), refundTo: bank.address };
+const { answer: backed } = await fillPot(net, old.token, bank, oldPromise, oldFindings.hasContract);
+note('BACKED: made, handed out and locked in one transaction', old.lock);
+say(`\nBACKED  ${net.link('asset', `BACKED-${issuerOf(old.token)}`)}`);
+say(
+  'Its issuer is locked, so it can put nothing in a pot any more. An exchange that lists it can:',
+);
+say(`  50 XLM on it  ${note('BACKED: 50 XLM of an exchange in the pot', backed)}`);
+
+// ---- People who buy with a warranty ----
+
+type Shop = Pick<Room, 'token' | 'holder' | 'others'>;
+const shops: Record<string, Shop> = { ...rooms, BACKED: old };
+/** Somebody offers units of a token. Whoever buys them relies on its first pot. */
+const offer = (name: string, time: number) => {
+  const { token, holder } = shops[name]!;
+  const lot: Terms = { ...LOT, time };
+  return net.call(
+    own(holder),
+    offerUnits(net, token, { seller: holder.publicKey(), pot: 0, ...lot }),
+  );
 };
-const goods = (name: Name) => `${pretty(FOR_SALE)} ${name} for ${fromUnits(PRICE)} XLM`;
 
 /** Sells some units. The buyer has never held the token, and gets a trustline on the way. */
-async function sell(name: Name, buyer: Party): Promise<number> {
-  const offered = must('offer', await offer(name));
-  const sale = Number(offered.value);
-  note(`${name}: ${goods(name)} at the desk`, offered, trades);
-  const paid = must('buy', await net.call(buyer, buyUnits(net, sale, buyer.address, SUPPLY)));
-  say(`  ${name}  ${goods(name)}. The money waits: ${note(`${name}: paid`, paid, trades)}`);
-  return sale;
+async function sell(name: string, buyer: Party, time: number) {
+  const offered = must('offer', await offer(name, time));
+  const number = Number(offered.value);
+  note(`${name}: offered with a warranty`, offered, trades);
+  const paid = must('buy', await net.call(buyer, buyUnits(net, number, buyer.address, SUPPLY)));
+  (shops[name]!.others ??= []).push(buyer.address);
+  say(`  ${name}  ${note(`${name}: bought`, paid, trades)}`);
+  return { name, buyer, number };
 }
 
 await onOpened;
-say(
-  '\nThe desk is an example of an exchange. It sells a token only if its issuer has money in a pot:',
-);
-const [refused, ...sales] = await Promise.all([
-  offer('OPENED'),
-  sell('BYBOOK', buyers[1]!),
-  sell('SEALED', buyers[2]!),
+const [units, price, kept] = [pretty(LOT.units), fromUnits(LOT.price), fromUnits(LOT.kept)];
+say(`\nFive people pay ${price} XLM for ${units} units each. They have the units at once, and`);
+say(`${kept} XLM stay with the contract for now. Whoever makes one more unit in front of the pot`);
+say('sends that money back to the buyers.');
+const sales = await Promise.all([
+  ...buyers[1]!.map((buyer) => sell('BYBOOK', buyer, 10 * 60)),
+  sell('SEALED', buyers[2]![0]!, 60),
+  sell('BACKED', buyers[2]![1]!, 60),
 ]);
-say(`  OPENED  ${refused.ok ? 'WORKS' : 'refused, because its issuer has put nothing in a pot'}`);
-mustNot('OPENED, desk', refused, /contract 203/);
+const refused = await offer('OPENED', 60);
+say(`  OPENED  ${refused.ok ? 'WORKS' : 'refused, because its first pot is broken by now'}`);
+mustNot('OPENED, warranty', refused, /contract 203/);
 
 // ---- Every attack on all three ----
 
@@ -310,35 +348,40 @@ if (open.ways.length > 0) wrong.push('SEALED: something is open');
 async function patiently(what: string, ask: () => Promise<Answer>): Promise<Answer> {
   for (;;) {
     const answer = await ask();
-    if (answer.ok || !/contract (109|211)/.test(answer.said)) return must(what, answer);
+    if (answer.ok || !/contract (109|209)/.test(answer.said)) return must(what, answer);
     await sleep(3000);
   }
 }
 
-/** Asks until the wait is over, or until somebody has broken the pot. */
-async function settle(name: Name, sale: number, by: Party): Promise<boolean> {
-  const settled = await patiently('settle', () => net.call(by, settleSale(net, sale)));
+const owns = (token: Room['token'] | undefined, { address }: Party) =>
+  net.read(
+    token ? contractOf(net, token) : xlmContract(net),
+    'balance',
+    val.address(address),
+  ) as Promise<bigint>;
+/** Asks until the warranty is over, or until somebody has broken the pot. */
+async function settle({ name, buyer, number }: (typeof sales)[number]): Promise<void> {
+  const before = await owns(undefined, buyer);
+  // It does not matter who asks. Here somebody does who has nothing to do with it.
+  const settled = await patiently('settle', () => net.call(banker, settleSale(net, number)));
   const held = settled.value === true;
   const words = held
-    ? 'the promise held, so the buyer has the units and the seller the money'
-    : 'the pot is gone, so the sale is off and the buyer has the money back';
+    ? `the promise held, so the seller gets the other ${kept} XLM`
+    : `the promise was broken, so the buyer gets ${kept} XLM back`;
   say(`  ${name}  ${words}: ${note(`${name}: ${words}`, settled, trades)}`);
-  return held;
+  if (held === (name === 'BYBOOK')) wrong.push(`${name}, warranty: it went the wrong way`);
+  if ((await owns(undefined, buyer)) - before !== (held ? 0n : LOT.kept)) {
+    wrong.push(`${name}, warranty: the buyer has the wrong amount of money`);
+  }
+  if ((await owns(shops[name]!.token, buyer)) !== LOT.units) {
+    wrong.push(`${name}, warranty: the buyer should still have the units`);
+  }
 }
-say('\nAt the desk:');
-const outcomes = await Promise.all([
-  settle('BYBOOK', sales[0]!, buyers[1]!),
-  settle('SEALED', sales[1]!, buyers[2]!),
-]);
-if (outcomes[0]) wrong.push('BYBOOK, desk: this sale should be off');
-if (!outcomes[1]) wrong.push('SEALED, desk: this sale should count');
-const owns = (name: Name, { address }: Party) =>
-  net.read(contractOf(net, rooms[name].token), 'balance', val.address(address));
-if ((await owns('BYBOOK', buyers[1]!)) !== 0n) wrong.push('BYBOOK, desk: units for nothing');
-if ((await owns('SEALED', buyers[2]!)) !== FOR_SALE) wrong.push('SEALED, desk: no units');
-const again = await offer('BYBOOK');
-say(`  BYBOOK  ${again.ok ? 'STILL SOLD' : 'nobody can offer it here any more'}`);
-mustNot('BYBOOK, desk', again, /contract 204/);
+say('\nWhat becomes of the money that stayed:');
+await Promise.all(sales.map(settle));
+const again = await offer('BYBOOK', 60);
+say(`  BYBOOK  ${again.ok ? 'STILL SOLD' : 'nobody can offer it on that pot any more'}`);
+mustNot('BYBOOK, warranty', again, /contract 203/);
 
 const refund = await patiently('refund', giveBack);
 say(`\nNobody won the last pot of OPENED in time, so its money went back: ${at(refund.hash)}`);
@@ -355,18 +398,18 @@ const record = {
   network: TESTNET.name,
   ranAt: new Date(started).toISOString(),
   pot: contracts.pot,
-  tokens: NAMES.map((name) => `${name}:${issuerOf(rooms[name].token)}`),
+  tokens: Object.entries(shops).map(([name, { token }]) => `${name}:${issuerOf(token)}`),
   asExpected: wrong.length === 0,
   steps,
   attacks: [...rows.values()],
-  desk: { contract: contracts.desk, trades },
+  warranty: { contract: contracts.warranty, trades },
   refund: refund.hash!,
 };
 const folder = process.argv.includes('--save') ? 'evidence' : '.dudkey';
-const kept = new URL(`../${folder}/`, import.meta.url);
-await mkdir(kept, { recursive: true });
-await writeFile(new URL('testnet-run.json', kept), `${JSON.stringify(record, null, 2)}\n`);
-await writeFile(new URL('testnet-run.md', kept), readable(record));
+const place = new URL(`../${folder}/`, import.meta.url);
+await mkdir(place, { recursive: true });
+await writeFile(new URL('testnet-run.json', place), `${JSON.stringify(record, null, 2)}\n`);
+await writeFile(new URL('testnet-run.md', place), readable(record));
 say(`Every transaction with its link: ${folder}/testnet-run.md`);
 if (wrong.length > 0) {
   console.error(`\nNOT AS EXPECTED:\n${wrong.join('\n')}`);
@@ -399,12 +442,12 @@ byte for byte. CI builds that code from the source on every push.
 
 ${steps.map(({ what, hash }) => `- [${what}](${at(hash)})`).join('\n')}
 
-## An exchange that relies on the pots
+## Five people who bought with a warranty
 
-[The desk](../contracts/desk/src/lib.rs) is an example, at
-[${contracts.desk}](${net.link('contract', contracts.desk)}).
-It would not take OPENED, because the issuer has put nothing in a pot. While the money waited
-for the other two, the attacks below were tried.
+[The warranty](../contracts/warranty/src/lib.rs) is a contract of its own, at
+[${contracts.warranty}](${net.link('contract', contracts.warranty)}).
+Each buyer paid ${price} XLM, and ${kept} of them stayed there at first. Then the attacks below
+were tried. One proof at the pot of BYBOOK was enough for all three who had bought it.
 
 ${trades.map(({ what, hash }) => `- [${what}](${at(hash)})`).join('\n')}
 

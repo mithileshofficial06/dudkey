@@ -6,9 +6,8 @@ import { suite, test } from 'node:test';
 import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
-import { toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
-import { summary, thousands as count } from '../src/census.ts';
+import { isPassed, summary, thousands as count } from '../src/census.ts';
 
 const file = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const text = (path: string) =>
@@ -50,24 +49,22 @@ suite('the census', () => {
         `0 through an allowance | ${large.length} |`,
       `Their issuer was deleted | ${count(at(1).gone)} | ${count(at(100).gone)} |`,
       `offer has ${holders} of them`,
+      `${count(at(100).locked)} tokens with a hundred holders or more have a locked issuer`,
       `All ${count(at(1).tokens)} that somebody holds`,
     );
     assert.equal(leaking.length, Number(selling) + others.length);
   });
 
   test('compares what teams promise with what there is', () => {
-    const made = (one: { most: string; supply: string }) =>
-      Number(toUnits(one.supply)) / Number(toUnits(one.most));
     const open = promised.filter((one) => !one.locked);
-    const nearly = open.filter((one) => made(one) >= 0.9 && made(one) <= 1);
-    const [mobi] = promised.filter(({ token }) => token.startsWith('MOBI:GA6HCMBL'));
+    const broken = open.filter(isPassed);
     says(
       readme,
       `${promised.length} tokens with a hundred holders or more have such a promise`,
-      `of **${promised.filter((one) => made(one) > 1).length}** there are more already`,
-      `which ${count(mobi!.holders)} accounts hold`,
-      `It is one of ${open.length} tokens`,
-      `${nearly.length} of these are at nine tenths of their promise or beyond`,
+      `of **${promised.filter(isPassed).length}** there are more already`,
+      `${open.length} such tokens promise an end while their issuer can go on`,
+      `But ${broken.length} of them have more already`,
+      `${open.length - broken.length} have kept their word so far`,
     );
   });
 });
@@ -87,7 +84,7 @@ suite('the run on testnet', () => {
 
   test('used the contracts that we name', () => {
     assert.equal(run.pot, testnet.pot);
-    assert.equal(run.desk.contract, testnet.desk.contract);
+    assert.equal(run.warranty.contract, testnet.warranty.contract);
     assert.ok(file('../web/index.html').includes(run.pot));
   });
 
@@ -118,7 +115,7 @@ suite('what was tried on the contracts', () => {
   test('is counted right on the page about security', () => {
     const tests = (name: string) => lines(`../contracts/${name}/src/test.rs`, /^\s*#\[test\]/);
     assert.ok(security.includes(`${tests('pot')} for [the pot]`));
-    assert.ok(security.includes(`${tests('desk')} for [the desk]`));
+    assert.ok(security.includes(`${tests('warranty')} for [the warranty]`));
     assert.ok(security.includes(`points at ${lines('../.github/scanner.txt', /^[a-z]/)} places`));
   });
 });

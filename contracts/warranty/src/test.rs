@@ -1,4 +1,4 @@
-//! The desk is tried against the real pot contract, as it is on the network.
+//! The warranty is tried against the real pot contract, as it is on the network.
 
 extern crate std;
 
@@ -6,9 +6,9 @@ use core::cell::Cell;
 use soroban_sdk::{
     testutils::{
         storage::{Instance as _, Persistent as _},
-        Address as _, EnvTestConfig, Events as _, Ledger as _,
+        Address as _, AuthorizedFunction, EnvTestConfig, Events as _, Ledger as _,
     },
-    vec, xdr, IntoVal, InvokeError, TryFromVal,
+    vec, xdr, IntoVal, InvokeError, Symbol, TryFromVal, Val, Vec,
 };
 use std::{rc::Rc, str::FromStr, string::ToString, vec::Vec as StdVec};
 
@@ -20,12 +20,18 @@ const DAY: u64 = 86_400;
 const NOW: u64 = 1_800_000_000;
 /// How many units of the token there are, and so what its issuer promises.
 const MOST: i128 = 1_000;
+const TERMS: Terms = Terms {
+    units: 100,
+    price: 50 * XLM,
+    kept: 40 * XLM,
+    time: 5 * DAY,
+};
 
 struct Town {
     env: Env,
     xlm: Address,
     pots: pot::Client<'static>,
-    desk: DudkeyDeskClient<'static>,
+    warranty: DudkeyWarrantyClient<'static>,
     issuer: Address,
     token: Address,
     /// Owns all units that should exist.
@@ -44,8 +50,8 @@ impl Town {
         env.mock_all_auths_allowing_non_root_auth();
         let xlm = classic(&env, xdr::Asset::Native);
         let pots = pot::Client::new(&env, &env.register(pot::WASM, (&xlm,)));
-        let desk = env.register(DudkeyDesk, (&pots.address, &xlm, DAY));
-        let desk = DudkeyDeskClient::new(&env, &desk);
+        let warranty = env.register(DudkeyWarranty, (&pots.address, &xlm));
+        let warranty = DudkeyWarrantyClient::new(&env, &warranty);
         let mut town = Town {
             holder: Address::generate(&env),
             issuer: xlm.clone(),
@@ -53,7 +59,7 @@ impl Town {
             env,
             xlm,
             pots,
-            desk,
+            warranty,
             accounts: Cell::new(0),
         };
         (town.issuer, town.token) = town.new_token(0);
@@ -84,9 +90,20 @@ impl Town {
 
     /// An account with 100,000 XLM, as the network would store it.
     fn account(&self, flags: u32) -> (Address, xdr::AccountId) {
+        let (address, id) = self.nobody();
+        self.open(&id, flags);
+        (address, id)
+    }
+
+    /// An address without an account.
+    fn nobody(&self) -> (Address, xdr::AccountId) {
         self.accounts.set(self.accounts.get() + 1);
         let key = xdr::Uint256([self.accounts.get(); 32]);
         let id = xdr::AccountId(xdr::PublicKey::PublicKeyTypeEd25519(key));
+        (xdr::ScAddress::Account(id.clone()).into_val(&self.env), id)
+    }
+
+    fn open(&self, id: &xdr::AccountId, flags: u32) {
         let account = xdr::AccountEntry {
             account_id: id.clone(),
             balance: (100_000 * XLM) as i64,
@@ -102,7 +119,6 @@ impl Town {
         let account_id = id.clone();
         let key = xdr::LedgerKey::Account(xdr::LedgerKeyAccount { account_id });
         self.write(key, xdr::LedgerEntryData::Account(account));
-        (xdr::ScAddress::Account(id.clone()).into_val(&self.env), id)
     }
 
     /// Lets an account hold up to `limit` units, as the network would store it.
@@ -164,10 +180,17 @@ impl Town {
         )
     }
 
-    /// The holder offers 400 units for 50 XLM, on the first pot.
+    /// The holder offers 100 units for 50 XLM on the first pot, and leaves 40 of them here.
     fn offer(&self) -> u32 {
-        self.desk
-            .offer(&self.holder, &self.token, &0, &400, &(50 * XLM))
+        self.warranty.offer(&self.holder, &self.token, &0, &TERMS)
+    }
+
+    /// Tries to offer units on another pot, or on other terms.
+    fn refusal(&self, pot: u32, terms: Terms) -> Option<u32> {
+        stopped(
+            self.warranty
+                .try_offer(&self.holder, &self.token, &pot, &terms),
+        )
     }
 
     /// Somebody still has the issuer's key and shows it. Returns whether a pot paid.
@@ -212,160 +235,195 @@ const fn no(error: Error) -> Option<u32> {
     Some(error as u32)
 }
 
-// ---- A sale ----
+// ---- A sale with a warranty ----
 
 #[test]
-fn a_sale_waits_a_day_and_then_both_get_what_they_came_for() {
+fn the_buyer_has_the_units_at_once_and_the_seller_the_rest_after_the_time() {
     let town = Town::new();
     let buyer = town.account(0).0;
     let sale = town.offer();
-    assert_eq!(town.has(&town.holder), (600, 0));
-    let offered = town.desk.sale(&sale).unwrap();
-    assert_eq!((offered.units, offered.buyer), (400, None));
+    assert_eq!(town.has(&town.holder), (900, 0));
+    assert_eq!(town.has(&town.warranty.address), (100, 0));
+    assert_eq!(town.warranty.sale(&sale).unwrap().buyer, None);
 
-    town.desk.buy(&sale, &buyer, &MOST);
-    assert_eq!(town.has(&buyer), (0, 99_950));
-    assert_eq!(town.has(&town.desk.address), (400, 50));
-    let sold = town.desk.sale(&sale).unwrap();
-    assert_eq!((sold.buyer, sold.until), (Some(buyer.clone()), NOW + DAY));
-    town.go_to(NOW + DAY - 1);
-    assert_eq!(stopped(town.desk.try_settle(&sale)), no(Error::TooEarly));
+    town.warranty.buy(&sale, &buyer, &MOST);
+    assert_eq!(town.has(&buyer), (100, 99_950));
+    assert_eq!(town.has(&town.holder), (900, 10));
+    assert_eq!(town.has(&town.warranty.address), (0, 40));
+    let until = NOW + 5 * DAY;
+    let sold = town.warranty.sale(&sale).unwrap();
+    assert_eq!((sold.buyer, sold.until), (Some(buyer), until));
 
-    town.go_to(NOW + DAY);
-    assert!(town.desk.settle(&sale));
-    assert_eq!(town.has(&buyer), (400, 99_950));
-    assert_eq!(town.has(&town.holder), (600, 50));
-    assert_eq!(town.has(&town.desk.address), (0, 0));
-    assert_eq!(town.desk.sale(&sale), None);
-    assert_eq!(stopped(town.desk.try_settle(&sale)), no(Error::NoSuchSale));
+    town.go_to(until - 1);
+    assert_eq!(
+        stopped(town.warranty.try_settle(&sale)),
+        no(Error::TooEarly)
+    );
+    town.go_to(until);
+    assert!(town.warranty.settle(&sale));
+    assert_eq!(town.has(&town.holder), (900, 50));
+    assert_eq!(town.has(&town.warranty.address), (0, 0));
+    assert_eq!(town.warranty.sale(&sale), None);
+    assert_eq!(
+        stopped(town.warranty.try_settle(&sale)),
+        no(Error::NoSuchSale)
+    );
 }
 
 #[test]
-fn a_broken_promise_calls_the_sale_off_at_once() {
+fn one_proof_pays_every_buyer_back() {
     let town = Town::new();
-    let buyer = town.account(0).0;
-    let sale = town.offer();
-    town.desk.buy(&sale, &buyer, &MOST);
+    let buyers = [0, 1, 2].map(|_| (town.offer(), town.account(0).0));
+    for (sale, buyer) in &buyers {
+        town.warranty.buy(sale, buyer, &MOST);
+    }
 
     town.go_to(NOW + 60);
     assert!(town.show_a_key(0));
 
-    assert!(!town.desk.settle(&sale));
-    assert_eq!(town.has(&buyer), (0, 100_000));
-    assert_eq!(town.has(&town.holder), (1_000, 0));
+    for (sale, buyer) in &buyers {
+        assert!(!town.warranty.settle(sale));
+        // They keep the units, and have paid 10 XLM for them in the end.
+        assert_eq!(town.has(buyer), (100, 99_990));
+    }
+    assert_eq!(town.has(&town.holder), (700, 30));
+    assert_eq!(town.has(&town.warranty.address), (0, 0));
     // From here on nobody sells this token here.
-    let again = town
-        .desk
-        .try_offer(&town.holder, &town.token, &0, &400, &(50 * XLM));
-    assert_eq!(stopped(again), no(Error::PotIsEmpty));
+    assert_eq!(town.refusal(0, TERMS), no(Error::PotIsClosed));
 }
 
 #[test]
-fn a_thief_who_sells_new_units_first_gets_nothing_if_anybody_looks() {
+fn a_thief_who_sells_new_units_loses_what_stayed_here_if_anybody_looks() {
     let town = Town::new();
     let (thief, buyer) = (Address::generate(&town.env), town.account(0).0);
     let watcher = town.account(0).0;
     town.make(&thief, 5_000);
-    let sale = town
-        .desk
-        .offer(&thief, &town.token, &0, &5_000, &(100 * XLM));
-    town.desk.buy(&sale, &buyer, &MOST);
+    let terms = Terms {
+        units: 5_000,
+        ..TERMS
+    };
+    let sale = town.warranty.offer(&thief, &town.token, &0, &terms);
+    town.warranty.buy(&sale, &buyer, &MOST);
 
-    // Everybody can see that the desk alone holds more than there should be. No key needed.
-    town.go_to(NOW + DAY - 1);
-    let too_many = Proof::Holders(vec![&town.env, town.desk.address.clone()]);
+    // Everybody can see that the buyer alone has more than there should be. No key needed.
+    let too_many = Proof::Holders(vec![&town.env, buyer.clone()]);
     town.pots.claim(&town.token, &0, &watcher, &too_many);
-    town.go_to(NOW + 9 * DAY);
 
-    assert!(!town.desk.settle(&sale));
+    assert!(!town.warranty.settle(&sale));
     assert_eq!(town.has(&watcher), (0, 100_100));
-    assert_eq!(town.has(&buyer), (0, 100_000));
-    assert_eq!(town.has(&thief), (5_000, 0));
+    assert_eq!(town.has(&buyer), (5_000, 99_990));
+    assert_eq!(town.has(&thief), (0, 10));
 }
 
 #[test]
-fn what_happens_after_the_wait_does_not_change_a_sale() {
-    for settled_late in [false, true] {
-        let town = Town::new();
-        let buyer = town.account(0).0;
-        let sale = town.offer();
-        town.desk.buy(&sale, &buyer, &MOST);
-        town.go_to(NOW + DAY);
-        assert!(town.show_a_key(0));
-        if settled_late {
-            town.go_to(NOW + 100 * DAY);
-        }
-
-        assert!(town.desk.settle(&sale));
-        assert_eq!(town.has(&town.holder), (600, 50));
-    }
-}
-
-#[test]
-fn a_sale_counts_although_the_pot_went_home_since() {
+fn a_proof_in_time_counts_however_late_somebody_asks() {
     let town = Town::new();
     let buyer = town.account(0).0;
     let sale = town.offer();
-    town.go_to(NOW + 29 * DAY);
-    town.desk.buy(&sale, &buyer, &MOST);
+    town.warranty.buy(&sale, &buyer, &MOST);
+    town.go_to(NOW + 5 * DAY - 1);
+    assert!(town.show_a_key(0));
+
+    town.go_to(NOW + 100 * DAY);
+    assert!(!town.warranty.settle(&sale));
+    assert_eq!(town.has(&buyer), (100, 99_990));
+}
+
+#[test]
+fn a_proof_after_the_time_does_not_change_anything() {
+    let town = Town::new();
+    let buyer = town.account(0).0;
+    let sale = town.offer();
+    town.warranty.buy(&sale, &buyer, &MOST);
+    town.go_to(NOW + 5 * DAY);
+    assert!(town.show_a_key(0));
+
+    assert!(town.warranty.settle(&sale));
+    assert_eq!(town.has(&town.holder), (900, 50));
+}
+
+#[test]
+fn a_pot_may_go_home_as_soon_as_the_warranty_is_over() {
+    let town = Town::new();
+    let buyer = town.account(0).0;
+    let sale = town.offer();
+    town.go_to(NOW + 25 * DAY);
+    town.warranty.buy(&sale, &buyer, &MOST);
     town.go_to(NOW + 30 * DAY);
     town.pots.refund(&town.token, &0);
 
-    assert!(town.desk.settle(&sale));
-    assert_eq!(town.has(&buyer), (400, 99_950));
-}
-
-// ---- Which pots are good enough ----
-
-#[test]
-fn only_the_promise_of_the_issuer_counts() {
-    let town = Town::new();
-    let stranger = town.account(0).0;
-    let pot = town.promise(&stranger, MOST, 100 * XLM, NOW + 30 * DAY);
-
-    let offered = town
-        .desk
-        .try_offer(&town.holder, &town.token, &pot, &400, &(50 * XLM));
-
-    assert_eq!(stopped(offered), no(Error::NotFromTheIssuer));
+    assert!(town.warranty.settle(&sale));
+    assert_eq!(town.has(&town.holder), (900, 50));
 }
 
 #[test]
-fn a_pot_has_to_exist_to_outlast_the_wait_and_to_hold_the_price() {
+fn all_of_the_price_can_stay() {
     let town = Town::new();
-    let offer = |pot: u32, price: i128| {
-        stopped(
-            town.desk
-                .try_offer(&town.holder, &town.token, &pot, &400, &price),
-        )
-    };
-    let short = town.promise(&town.issuer, MOST, 100 * XLM, NOW + DAY - 1);
+    let buyer = town.account(0).0;
+    let kept = TERMS.price;
+    let terms = Terms { kept, ..TERMS };
+    let sale = town.warranty.offer(&town.holder, &town.token, &0, &terms);
 
-    assert_eq!(offer(7, XLM), no(Error::NoSuchPot));
-    assert_eq!(offer(short, XLM), no(Error::PotEndsTooSoon));
-    assert_eq!(offer(0, 100 * XLM + 1), no(Error::PotIsTooSmall));
-    assert_eq!(offer(0, 0), no(Error::BadAmount));
+    town.warranty.buy(&sale, &buyer, &MOST);
+    assert_eq!(town.has(&town.holder), (900, 0));
+    assert!(town.show_a_key(0));
+    town.warranty.settle(&sale);
+
+    assert_eq!(town.has(&buyer), (100, 100_000));
+}
+
+// ---- What a warranty can rely on ----
+
+#[test]
+fn it_does_not_matter_whose_money_is_in_the_pot() {
+    let town = Town::new();
+    let (exchange, buyer) = (town.account(0).0, town.account(0).0);
+    let pot = town.promise(&exchange, MOST, XLM, NOW + 30 * DAY);
+    let sale = town.warranty.offer(&town.holder, &town.token, &pot, &TERMS);
+    town.warranty.buy(&sale, &buyer, &MOST);
+
+    // The pot of the issuer is another one.
+    assert!(town.show_a_key(0));
+    assert_eq!(
+        stopped(town.warranty.try_settle(&sale)),
+        no(Error::TooEarly)
+    );
+    assert!(town.show_a_key(pot));
+    assert!(!town.warranty.settle(&sale));
+}
+
+#[test]
+fn a_pot_has_to_exist_and_to_last_as_long_as_the_warranty() {
+    let town = Town::new();
+    let short = town.promise(&town.issuer, MOST, XLM, NOW + 5 * DAY - 1);
+    let long_enough = town.promise(&town.issuer, MOST, XLM, NOW + 5 * DAY);
+
+    assert_eq!(town.refusal(7, TERMS), no(Error::NoSuchPot));
+    assert_eq!(town.refusal(short, TERMS), no(Error::PotEndsTooSoon));
+    let time = u64::MAX;
+    let forever = Terms { time, ..TERMS };
+    assert_eq!(town.refusal(0, forever), no(Error::PotEndsTooSoon));
     // XLM itself, or a contract that only looks like a token, can have no pot.
-    let other = town.desk.try_offer(&town.holder, &town.xlm, &0, &400, &XLM);
+    let other = town.warranty.try_offer(&town.holder, &town.xlm, &0, &TERMS);
     assert_eq!(stopped(other), no(Error::NoSuchPot));
+
+    let long_enough = town
+        .warranty
+        .try_offer(&town.holder, &town.token, &long_enough, &TERMS);
+    assert!(long_enough.is_ok());
 }
 
 #[test]
 fn a_pot_is_looked_at_again_when_somebody_buys() {
     let town = Town::new();
     let buyer = town.account(0).0;
-    let (first, second) = (town.offer(), town.offer());
+    let sale = town.offer();
+    let buy = || stopped(town.warranty.try_buy(&sale, &buyer, &MOST));
 
-    town.go_to(NOW + 29 * DAY + 1);
-    assert_eq!(
-        stopped(town.desk.try_buy(&first, &buyer, &MOST)),
-        no(Error::PotEndsTooSoon)
-    );
+    town.go_to(NOW + 25 * DAY + 1);
+    assert_eq!(buy(), no(Error::PotEndsTooSoon));
     assert!(town.show_a_key(0));
-    assert_eq!(
-        stopped(town.desk.try_buy(&second, &buyer, &MOST)),
-        no(Error::PotIsEmpty)
-    );
+    assert_eq!(buy(), no(Error::PotIsClosed));
     assert_eq!(town.has(&buyer), (0, 100_000));
 }
 
@@ -376,34 +434,36 @@ fn the_buyer_says_how_many_units_there_may_be() {
     let sale = town.offer();
 
     assert_eq!(
-        stopped(town.desk.try_buy(&sale, &buyer, &(MOST - 1))),
+        stopped(town.warranty.try_buy(&sale, &buyer, &(MOST - 1))),
         no(Error::PromiseIsTooWeak)
     );
-    town.desk.buy(&sale, &buyer, &MOST);
+    town.warranty.buy(&sale, &buyer, &MOST);
 }
 
 #[test]
-fn all_the_money_that_waits_for_a_token_is_never_more_than_its_pot() {
+fn terms_have_to_make_sense() {
     let town = Town::new();
-    let buyer = town.account(0).0;
-    let sell = |units: i128, price: i128| {
-        town.desk
-            .offer(&town.holder, &town.token, &0, &units, &price)
+    let nonsense = [
+        Terms { units: 0, ..TERMS },
+        Terms { units: -1, ..TERMS },
+        Terms { kept: 0, ..TERMS },
+        Terms { kept: -1, ..TERMS },
+        Terms {
+            kept: TERMS.price + 1,
+            ..TERMS
+        },
+        Terms { time: 0, ..TERMS },
+    ];
+    for terms in nonsense {
+        assert_eq!(town.refusal(0, terms), no(Error::BadTerms));
+    }
+    let least = Terms {
+        units: 1,
+        price: 1,
+        kept: 1,
+        time: 1,
     };
-    let (first, second, third) = (town.offer(), town.offer(), sell(100, 50 * XLM));
-    let small = sell(1, 1);
-    let buy = |sale: u32| town.desk.try_buy(&sale, &buyer, &MOST);
-
-    // Twice 50 XLM is what the pot holds.
-    buy(first).unwrap().unwrap();
-    buy(second).unwrap().unwrap();
-    assert_eq!(stopped(buy(small)), no(Error::PotIsTooSmall));
-
-    // Once a sale is settled there is room for as much again, and not for more.
-    town.go_to(NOW + DAY);
-    town.desk.settle(&first);
-    buy(third).unwrap().unwrap();
-    assert_eq!(stopped(buy(small)), no(Error::PotIsTooSmall));
+    town.warranty.offer(&town.holder, &town.token, &0, &least);
 }
 
 // ---- Who may do what ----
@@ -414,16 +474,19 @@ fn only_the_seller_can_take_units_back_and_only_while_nobody_has_paid() {
     let buyer = town.account(0).0;
     let (first, second) = (town.offer(), town.offer());
 
-    town.desk.withdraw(&first);
+    town.warranty.withdraw(&first);
     assert_eq!(town.env.auths()[0].0, town.holder);
-    assert_eq!(town.has(&town.holder), (600, 0));
-    assert_eq!(town.desk.sale(&first), None);
+    assert_eq!(town.has(&town.holder), (900, 0));
+    assert_eq!(town.warranty.sale(&first), None);
 
-    town.desk.buy(&second, &buyer, &MOST);
-    assert_eq!(stopped(town.desk.try_withdraw(&second)), no(Error::Sold));
+    town.warranty.buy(&second, &buyer, &MOST);
     assert_eq!(
-        stopped(town.desk.try_buy(&second, &buyer, &MOST)),
-        no(Error::Sold)
+        stopped(town.warranty.try_withdraw(&second)),
+        no(Error::AlreadySold)
+    );
+    assert_eq!(
+        stopped(town.warranty.try_buy(&second, &buyer, &MOST)),
+        no(Error::AlreadySold)
     );
 }
 
@@ -432,12 +495,43 @@ fn nobody_offers_buys_or_withdraws_for_somebody_else() {
     let town = Town::new();
     let buyer = town.account(0).0;
     let sale = town.offer();
-    let desk = town.desk.set_auths(&[]);
+    let warranty = town.warranty.set_auths(&[]);
 
-    let offered = desk.try_offer(&town.holder, &town.token, &0, &1, &XLM);
+    let offered = warranty.try_offer(&town.holder, &town.token, &0, &TERMS);
     assert_eq!(stopped(offered), None);
-    assert_eq!(stopped(desk.try_buy(&sale, &buyer, &MOST)), None);
-    assert_eq!(stopped(desk.try_withdraw(&sale)), None);
+    assert_eq!(stopped(warranty.try_buy(&sale, &buyer, &MOST)), None);
+    assert_eq!(stopped(warranty.try_withdraw(&sale)), None);
+}
+
+#[test]
+fn a_signature_is_good_for_what_was_agreed_and_nothing_else() {
+    let town = Town::new();
+    let buyer = town.account(0).0;
+    let signed = |who: &Address, name: &str, said: Vec<Val>| {
+        let (signer, call) = town.env.auths().remove(0);
+        let name = Symbol::new(&town.env, name);
+        let agreed = (town.warranty.address.clone(), name, said);
+        assert_eq!(signer, *who);
+        assert_eq!(call.function, AuthorizedFunction::Contract(agreed));
+    };
+
+    let sale = town.offer();
+    let offer = (&town.holder, &town.token, 0u32, TERMS);
+    signed(&town.holder, "offer", offer.into_val(&town.env));
+    town.warranty.buy(&sale, &buyer, &MOST);
+    let buy = (sale, &buyer, MOST);
+    signed(&buyer, "buy", buy.into_val(&town.env));
+}
+
+#[test]
+fn anybody_can_ask_for_the_payout() {
+    let town = Town::new();
+    let buyer = town.account(0).0;
+    let sale = town.offer();
+    town.warranty.buy(&sale, &buyer, &MOST);
+    town.go_to(NOW + 5 * DAY);
+
+    assert!(town.warranty.set_auths(&[]).settle(&sale));
 }
 
 #[test]
@@ -445,11 +539,17 @@ fn a_sale_that_nobody_has_paid_for_cannot_be_settled() {
     let town = Town::new();
     let sale = town.offer();
 
-    town.go_to(NOW + 5 * DAY);
-    assert_eq!(stopped(town.desk.try_settle(&sale)), no(Error::TooEarly));
+    town.go_to(NOW + 9 * DAY);
+    assert_eq!(
+        stopped(town.warranty.try_settle(&sale)),
+        no(Error::TooEarly)
+    );
     assert!(town.show_a_key(0));
-    assert_eq!(stopped(town.desk.try_settle(&sale)), no(Error::TooEarly));
-    town.desk.withdraw(&sale);
+    assert_eq!(
+        stopped(town.warranty.try_settle(&sale)),
+        no(Error::TooEarly)
+    );
+    town.warranty.withdraw(&sale);
     assert_eq!(town.has(&town.holder), (1_000, 0));
 }
 
@@ -463,9 +563,9 @@ fn a_buyer_gets_a_trustline_on_the_way() {
     let units = town.units(&town.token);
     assert!(units.try_balance(&buyer).is_err());
 
-    town.desk.buy(&sale, &buyer, &MOST);
+    town.warranty.buy(&sale, &buyer, &MOST);
 
-    assert_eq!(units.balance(&buyer), 0);
+    assert_eq!(units.balance(&buyer), 100);
 }
 
 #[test]
@@ -475,7 +575,7 @@ fn somebody_whom_the_locked_issuer_would_have_to_approve_cannot_buy() {
     (town.issuer, town.token) = town.new_token(needs_approval);
     let asset = StellarAssetClient::new(&town.env, &town.token);
     asset.set_authorized(&town.holder, &true);
-    asset.set_authorized(&town.desk.address, &true);
+    asset.set_authorized(&town.warranty.address, &true);
     town.make(&town.holder, MOST);
     town.promise(&town.issuer, MOST, 100 * XLM, NOW + 30 * DAY);
     let (known, stranger) = (Address::generate(&town.env), town.account(0).0);
@@ -485,90 +585,44 @@ fn somebody_whom_the_locked_issuer_would_have_to_approve_cannot_buy() {
     let sale = town.offer();
 
     assert_eq!(
-        stopped(town.desk.try_buy(&sale, &stranger, &MOST)),
+        stopped(town.warranty.try_buy(&sale, &stranger, &MOST)),
         no(Error::BuyerCannotHoldIt)
     );
-    town.desk.buy(&sale, &known, &MOST);
+    town.warranty.buy(&sale, &known, &MOST);
 }
 
 #[test]
-fn somebody_who_cannot_be_paid_does_not_hold_up_the_other_side() {
+fn a_seller_who_closed_the_account_is_paid_all_the_same() {
     let town = Town::new();
-    let (buyer, id) = town.account(0);
-    let sale = town.offer();
-    town.desk.buy(&sale, &buyer, &MOST);
-    town.go_to(NOW + DAY);
-
-    // The buyer has set a limit of 100 units for this token.
-    town.trust(&id, 100);
-    assert!(town.desk.settle(&sale));
-    assert_eq!(town.has(&town.holder), (600, 50));
-    assert_eq!(town.has(&town.desk.address), (400, 0));
-
-    town.trust(&id, 400);
-    assert!(town.desk.settle(&sale));
-    let moved = |token: &Address| {
-        let events = town.env.events().all().filter_by_contract(token);
-        events.events().len()
-    };
-    // The money left the first time, so now only units move.
-    assert_eq!((moved(&town.token), moved(&town.xlm)), (1, 0));
-    assert_eq!(town.has(&buyer), (400, 99_950));
-    assert_eq!(town.has(&town.holder), (600, 50));
-    assert_eq!(town.desk.sale(&sale), None);
-}
-
-// ---- What else a key can do ----
-
-/// A sale of a token whose issuer can take units back and freeze people. Nobody has shown
-/// the key when the wait is over.
-fn sold_by_a_strict_issuer() -> (Town, Address, u32) {
-    let town = Town::strict();
+    town.env.ledger().set_base_reserve((XLM / 2) as u32);
     let buyer = town.account(0).0;
-    let sale = town.offer();
-    town.desk.buy(&sale, &buyer, &MOST);
-    town.go_to(NOW + DAY);
-    (town, buyer, sale)
-}
-
-#[test]
-fn a_seller_who_takes_the_units_back_with_a_key_is_not_paid() {
-    let (town, buyer, sale) = sold_by_a_strict_issuer();
-    let asset = StellarAssetClient::new(&town.env, &town.token);
-
-    asset.clawback(&town.desk.address, &1);
-
-    assert!(!town.desk.settle(&sale));
-    assert_eq!(town.has(&buyer), (0, 100_000));
-    assert_eq!(town.has(&town.holder), (600, 0));
-}
-
-#[test]
-fn a_seller_who_freezes_the_buyer_or_the_desk_is_not_paid() {
-    for freeze_the_desk in [false, true] {
-        let (town, buyer, sale) = sold_by_a_strict_issuer();
-        let asset = StellarAssetClient::new(&town.env, &town.token);
-        let frozen = if freeze_the_desk {
-            &town.desk.address
-        } else {
-            &buyer
+    // Ten XLM open the account again. A tenth of one cannot, so it waits.
+    for (kept, waits) in [(10 * XLM, false), (XLM / 10, true)] {
+        let (seller, id) = town.nobody();
+        town.trust(&id, 100);
+        town.make(&seller, 100);
+        let terms = Terms {
+            price: kept,
+            kept,
+            ..TERMS
         };
+        let sale = town.warranty.offer(&seller, &town.token, &0, &terms);
+        town.warranty.buy(&sale, &buyer, &MOST);
+        town.go_to(town.env.ledger().timestamp() + 5 * DAY);
 
-        asset.set_authorized(frozen, &false);
-        assert!(!town.desk.settle(&sale));
-        assert_eq!(town.has(&buyer), (0, 100_000));
-
-        // What was decided stays decided. The units go home, not to the buyer.
-        asset.set_authorized(frozen, &true);
-        assert!(town
-            .desk
-            .sale(&sale)
-            .is_none_or(|sale| sale.held == Some(false)));
-        let _ = town.desk.try_settle(&sale);
-        assert_eq!(town.has(&buyer), (0, 100_000));
-        assert_eq!(town.has(&town.holder), (1_000, 0));
+        if waits {
+            assert!(town.warranty.try_settle(&sale).is_err());
+            assert!(town.warranty.sale(&sale).is_some());
+            town.open(&id, 0);
+        }
+        assert!(town.warranty.settle(&sale));
+        let xlm = town.units(&town.xlm);
+        assert_eq!(xlm.balance(&town.warranty.address), 0);
+        assert!(xlm.balance(&seller) >= kept);
     }
 }
+
+// ---- What everybody can see ----
 
 #[test]
 fn every_change_is_announced() {
@@ -579,7 +633,7 @@ fn every_change_is_announced() {
             .env
             .events()
             .all()
-            .filter_by_contract(&town.desk.address);
+            .filter_by_contract(&town.warranty.address);
         let name = |event: &xdr::ContractEvent| {
             let xdr::ContractEventBody::V0(body) = &event.body;
             std::format!("{:?}", body.topics[0])
@@ -589,28 +643,24 @@ fn every_change_is_announced() {
 
     let (first, second) = (town.offer(), town.offer());
     assert!(names()[0].contains("offered"));
-    town.desk.withdraw(&second);
+    town.warranty.withdraw(&second);
     assert!(names()[0].contains("withdrawn"));
-    town.desk.buy(&first, &buyer, &MOST);
+    town.warranty.buy(&first, &buyer, &MOST);
     assert!(names()[0].contains("bought"));
-    town.go_to(NOW + DAY);
-    town.desk.settle(&first);
+    town.go_to(NOW + 5 * DAY);
+    town.warranty.settle(&first);
     assert!(names()[0].contains("settled"));
 }
 
 #[test]
 fn a_sale_stays_on_the_ledger_as_long_as_the_network_allows() {
     let town = Town::new();
-    let buyer = town.account(0).0;
     let sale = town.offer();
-    town.desk.buy(&sale, &buyer, &MOST);
 
-    town.env.as_contract(&town.desk.address, || {
-        let longest = town.env.storage().max_ttl();
-        let entries = town.env.storage().persistent();
-        let waiting = Key::Waiting(town.token.clone(), 0);
-        assert_eq!(entries.get_ttl(&Key::Sale(sale)), longest);
-        assert_eq!(entries.get_ttl(&waiting), longest);
+    town.env.as_contract(&town.warranty.address, || {
+        let storage = town.env.storage();
+        let left = storage.persistent().get_ttl(&Key::Sale(sale));
+        assert_eq!(left, storage.max_ttl());
     });
 }
 
@@ -618,7 +668,7 @@ fn a_sale_stays_on_the_ledger_as_long_as_the_network_allows() {
 fn users_pay_for_the_code_only_since_somebody_used_it_last() {
     let town = Town::new();
     let days_unpaid = || {
-        town.env.as_contract(&town.desk.address, || {
+        town.env.as_contract(&town.warranty.address, || {
             let storage = town.env.storage();
             (storage.max_ttl() - storage.instance().get_ttl()) / LEDGERS_IN_A_DAY
         })
@@ -638,9 +688,8 @@ fn users_pay_for_the_code_only_since_somebody_used_it_last() {
 
 // ---- Random histories ----
 
-/// A pot as the rules see it. Money is in whole XLM here.
+/// A pot as the rules see it.
 struct Promise {
-    xlm: i128,
     ends: u64,
     /// When somebody broke it.
     broken: Option<u64>,
@@ -648,10 +697,9 @@ struct Promise {
 }
 
 impl Promise {
-    fn new(xlm: i128, ends: u64) -> Self {
+    fn until(ends: u64) -> Self {
         let (broken, refunded) = (None, false);
         Promise {
-            xlm,
             ends,
             broken,
             refunded,
@@ -659,74 +707,71 @@ impl Promise {
     }
 }
 
-/// A sale as the rules see it.
+/// A sale as the rules see it. Money is in whole XLM here.
 struct Deal {
     number: u32,
     pot: usize,
     units: i128,
     price: i128,
-    /// Who has paid, and until when the money waits.
+    kept: i128,
+    time: u64,
+    /// Who has bought, and when the warranty ends.
     sold: Option<(usize, u64)>,
-    money: i128,
-    held: Option<bool>,
 }
 
-/// The rules of the desk, written a second time and as simply as possible.
+/// The rules of the warranty, written a second time and as simply as possible.
 struct Model {
     now: u64,
     promises: StdVec<Promise>,
     deals: StdVec<Deal>,
-    /// What the seller, two buyers and the desk have, and which of them are frozen.
+    /// What the seller, two buyers and the contract have, and which of them are frozen.
     units: [i128; 4],
     money: [i128; 4],
     frozen: [bool; 4],
 }
 const SELLER: usize = 0;
-const DESK: usize = 3;
+const HERE: usize = 3;
 
 impl Model {
-    /// Whether this much money may wait with this pot behind it.
-    fn good(&self, pot: usize, money: i128) -> bool {
+    /// Whether a warranty of this length may start now with this pot behind it.
+    fn good(&self, pot: usize, time: u64) -> bool {
         let pot = &self.promises[pot];
         let open = pot.broken.is_none() && !pot.refunded;
-        open && pot.ends >= self.now + DAY && pot.xlm >= money
+        open && pot.ends >= self.now + time
     }
 
-    /// The money that waits with this pot behind it.
-    fn waiting(&self, pot: usize) -> i128 {
-        let waits = |deal: &&Deal| deal.pot == pot && deal.sold.is_some() && deal.held.is_none();
-        self.deals.iter().filter(waits).map(|deal| deal.price).sum()
-    }
-
-    /// Whether the promise behind a sale held, and if not, what went wrong.
-    fn outcome(&self, deal: &Deal) -> Option<(bool, &'static str)> {
-        let (buyer, until) = deal.sold?;
-        if let Some(held) = deal.held {
-            return Some((held, "asked again"));
-        }
-        let units_are_fine =
-            self.units[DESK] >= deal.units && !self.frozen[DESK] && !self.frozen[buyer];
+    /// Whether the promise behind a sale held. Nothing, as long as nobody can tell.
+    fn outcome(&self, deal: &Deal) -> Option<bool> {
+        let (_, until) = deal.sold?;
         match self.promises[deal.pot].broken {
-            Some(at) if at < until => Some((false, "off, the promise is broken")),
+            Some(at) if at < until => Some(false),
             _ if self.now < until => None,
-            _ if units_are_fine => Some((true, "sold")),
-            _ => Some((false, "off, a key was used on the units")),
+            _ => Some(true),
         }
+    }
+
+    fn can_give(&self, from: usize, to: usize, units: i128) -> bool {
+        self.units[from] >= units && !self.frozen[from] && !self.frozen[to]
     }
 
     /// Hands units over, if that is possible.
     fn give(&mut self, from: usize, to: usize, units: i128) -> bool {
-        let can = self.units[from] >= units && !self.frozen[from] && !self.frozen[to];
+        let can = self.can_give(from, to, units);
         if can {
             self.units[from] -= units;
             self.units[to] += units;
         }
         can
     }
+
+    fn pay(&mut self, from: usize, to: usize, money: i128) {
+        self.money[from] -= money;
+        self.money[to] += money;
+    }
 }
 
 /// Plays the moves that `bytes` stand for. Somebody has a key to the token, which can also
-/// take units back and freeze people. After each move, the desk must have answered as the
+/// take units back and freeze people. After each move, the contract must have answered as the
 /// rules say, and everybody must have what the rules say. Returns how the sales ended.
 pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
     let mut left = bytes.iter();
@@ -736,19 +781,23 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
         (next() << 16 | next() << 8 | next()) % n
     };
     let town = Town::strict();
-    let (desk, asset) = (&town.desk, StellarAssetClient::new(&town.env, &town.token));
+    let (warranty, asset) = (
+        &town.warranty,
+        StellarAssetClient::new(&town.env, &town.token),
+    );
+    let stranger = town.account(0).0;
     let people = [
         town.holder.clone(),
         town.account(0).0,
         Address::generate(&town.env),
-        desk.address.clone(),
+        warranty.address.clone(),
     ];
     town.units(&town.xlm)
         .transfer(&town.account(0).0, &people[2], &(100_000 * XLM));
     let mut model = Model {
         now: NOW,
         // Every town has one pot from the start.
-        promises: std::vec![Promise::new(100, NOW + 30 * DAY)],
+        promises: std::vec![Promise::until(NOW + 30 * DAY)],
         deals: StdVec::new(),
         units: [MOST, 0, 0, 0],
         money: [0, 100_000, 100_000, 0],
@@ -760,20 +809,21 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
         let pot = random(model.promises.len() as u64) as usize;
         let which = random(model.deals.len() as u64 + 1) as usize;
         let number = model.deals.get(which).map_or(99_999, |deal| deal.number);
-        match random(14) {
+        match random(16) {
             0..=2 => {
-                let (units, price) = (random(150) as i128, random(60) as i128);
-                let may = units > 0
-                    && price > 0
-                    && model.good(pot, price)
-                    && model.give(SELLER, DESK, units);
-                let got = desk.try_offer(
-                    &people[SELLER],
-                    &town.token,
-                    &(pot as u32),
-                    &units,
-                    &(price * XLM),
-                );
+                // Mostly on the newest pot. Many of the others are closed by now.
+                let pot = [pot, model.promises.len() - 1][usize::from(random(4) > 0)];
+                let (units, price) = (random(150) as i128, 1 + random(60) as i128);
+                let (kept, time) = (random(price as u64 + 2) as i128, random(6) * DAY);
+                let makes_sense = units > 0 && kept > 0 && kept <= price && time > 0;
+                let may = makes_sense && model.good(pot, time) && model.give(SELLER, HERE, units);
+                let terms = Terms {
+                    units,
+                    price: price * XLM,
+                    kept: kept * XLM,
+                    time,
+                };
+                let got = warranty.try_offer(&people[SELLER], &town.token, &(pot as u32), &terms);
                 assert_eq!(got.is_ok(), may);
                 if let Ok(number) = got {
                     model.deals.push(Deal {
@@ -781,9 +831,9 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
                         pot,
                         units,
                         price,
+                        kept,
+                        time,
                         sold: None,
-                        money: 0,
-                        held: None,
                     });
                 }
             }
@@ -793,23 +843,24 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
                 let may = model.deals.get(which).is_some_and(|deal| {
                     deal.sold.is_none()
                         && most == MOST
-                        && model.good(deal.pot, model.waiting(deal.pot) + deal.price)
-                        && !model.frozen[who]
+                        && model.good(deal.pot, deal.time)
+                        && model.can_give(HERE, who, deal.units)
                 });
-                assert_eq!(desk.try_buy(&number, &people[who], &most).is_ok(), may);
+                assert_eq!(warranty.try_buy(&number, &people[who], &most).is_ok(), may);
                 if may {
                     let deal = &mut model.deals[which];
-                    deal.sold = Some((who, model.now + DAY));
-                    deal.money = deal.price;
-                    model.money[who] -= deal.price;
-                    model.money[DESK] += deal.price;
+                    deal.sold = Some((who, model.now + deal.time));
+                    let (units, price, kept) = (deal.units, deal.price, deal.kept);
+                    model.pay(who, HERE, kept);
+                    model.pay(who, SELLER, price - kept);
+                    model.give(HERE, who, units);
                 }
             }
             6 => {
                 let unsold = model.deals.get(which).filter(|deal| deal.sold.is_none());
                 let units = unsold.map(|deal| deal.units);
-                let may = units.is_some_and(|units| model.give(DESK, SELLER, units));
-                assert_eq!(desk.try_withdraw(&number).is_ok(), may);
+                let may = units.is_some_and(|units| model.give(HERE, SELLER, units));
+                assert_eq!(warranty.try_withdraw(&number).is_ok(), may);
                 if may {
                     model.deals.remove(which);
                     endings.push("taken back");
@@ -817,24 +868,21 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
             }
             7 | 8 => {
                 // Somebody asks about every sale.
-                for mut deal in core::mem::take(&mut model.deals) {
+                for deal in core::mem::take(&mut model.deals) {
                     let outcome = model.outcome(&deal);
-                    let got = desk.try_settle(&deal.number);
-                    assert_eq!(got.ok().map(Result::unwrap), outcome.map(|(held, _)| held));
-                    if let (Some((held, ending)), Some((buyer, _))) = (outcome, deal.sold) {
-                        endings.push(ending);
-                        let (gets_units, gets_money) = match held {
-                            true => (buyer, SELLER),
-                            false => (SELLER, buyer),
-                        };
-                        model.money[DESK] -= deal.money;
-                        model.money[gets_money] += deal.money;
-                        (deal.money, deal.held) = (0, Some(held));
-                        if model.give(DESK, gets_units, deal.units) {
-                            continue;
+                    let got = warranty.try_settle(&deal.number);
+                    assert_eq!(got.ok().map(Result::unwrap), outcome);
+                    match (outcome, deal.sold) {
+                        (Some(true), _) => {
+                            model.pay(HERE, SELLER, deal.kept);
+                            endings.push("the promise held");
                         }
+                        (Some(false), Some((buyer, _))) => {
+                            model.pay(HERE, buyer, deal.kept);
+                            endings.push("the promise was broken");
+                        }
+                        _ => model.deals.push(deal),
                     }
-                    model.deals.push(deal);
                 }
             }
             9 | 10 => {
@@ -844,12 +892,12 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
             11 | 12 => {
                 let who = random(4) as usize;
                 if random(2) == 0 {
-                    let units = 1 + random(300) as i128;
+                    let units = 1 + random(100) as i128;
                     let taken = asset.try_clawback(&people[who], &units).is_ok();
                     assert_eq!(taken, model.units[who] >= units);
                     model.units[who] -= if taken { units } else { 0 };
                 } else {
-                    let freeze = random(4) == 0;
+                    let freeze = random(8) == 0;
                     // An account that has never held the token cannot be frozen.
                     if asset.try_set_authorized(&people[who], &!freeze).is_ok() {
                         model.frozen[who] = freeze;
@@ -866,14 +914,15 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
                 if kind < 3 {
                     assert_eq!(town.show_a_key(pot as u32), open);
                     known.broken = known.broken.or(open.then_some(now));
-                } else if kind < 5 {
+                } else if kind < 4 {
                     let back = town.pots.try_refund(&town.token, &(pot as u32)).is_ok();
                     assert_eq!(back, open && now >= known.ends);
                     known.refunded |= back;
                 } else {
-                    let (xlm, ends) = (1 + random(100) as i128, now + (1 + random(6)) * DAY);
-                    town.promise(&town.issuer, MOST, xlm * XLM, ends);
-                    model.promises.push(Promise::new(xlm, ends));
+                    let ends = now + (1 + random(12)) * DAY;
+                    let funder = [&town.issuer, &stranger][random(2) as usize];
+                    town.promise(funder, MOST, XLM, ends);
+                    model.promises.push(Promise::until(ends));
                 }
             }
         }
@@ -882,12 +931,15 @@ pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
         }
     }
 
-    // Once every wait is over, no money stays at the desk, whatever else has happened.
-    town.go_to(model.now + DAY);
+    // Once every warranty is over no money stays here, whatever else has happened.
+    town.go_to(model.now + 5 * DAY);
     for deal in model.deals.iter().filter(|deal| deal.sold.is_some()) {
-        desk.settle(&deal.number);
+        endings.push(match warranty.settle(&deal.number) {
+            true => "the promise held",
+            false => "the promise was broken",
+        });
     }
-    assert_eq!(town.has(&desk.address).1, 0);
+    assert_eq!(town.has(&warranty.address).1, 0);
     endings
 }
 
@@ -907,15 +959,9 @@ fn random_histories_follow_the_rules() {
         endings.extend(play(&bytes));
     }
     // A test that never gets to the end of a sale would prove nothing.
-    for ending in [
-        "sold",
-        "off, the promise is broken",
-        "off, a key was used on the units",
-        "asked again",
-        "taken back",
-    ] {
+    for ending in ["the promise held", "the promise was broken", "taken back"] {
         let times = endings.iter().filter(|end| **end == ending).count();
         std::println!("{ending}: {times}");
-        assert!(times >= 5, "only {times} times: {ending}");
+        assert!(times >= 10, "only {times} times: {ending}");
     }
 }
