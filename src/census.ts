@@ -9,6 +9,8 @@ export interface Census {
   entriesRead: number;
   /** How many tokens have at least so many holders, and what became of their issuers. */
   tokens: { holdersAtLeast: number; tokens: number; locked: number; gone: number }[];
+  /** How many tokens have a lock that holds, and for how many of them a pot is large enough. */
+  pots: { holdersAtLeast: number; tokens: number; enough: { xlm: number; tokens: number }[] };
   /** The names that most accounts know. In capitals, each with the token that most of them hold. */
   names?: Record<string, Namesake>;
   /** Tokens whose issuer is locked, and of which more can be made all the same. */
@@ -95,7 +97,9 @@ export function summary({
   leaking,
   entriesRead,
   readAt,
-}: Pick<Census, 'tokens' | 'leaking' | 'entriesRead' | 'readAt'>) {
+  pots,
+}: Pick<Census, 'tokens' | 'leaking' | 'entriesRead' | 'readAt' | 'pots'>) {
+  const thousand = pots.enough.find(({ xlm }) => xlm === 1000)?.tokens ?? 0;
   const selling = leaking.filter(({ ways }) => ways.some(({ way }) => way === 'offer'));
   return {
     /** Tokens that somebody holds and whose issuer is locked. */
@@ -107,6 +111,10 @@ export function summary({
     /** Millions of ledger entries that were read for it. */
     entries: thousands(Math.round(entriesRead / 1e6)),
     day: dayOf(readAt),
+    /** Tokens that many hold and of which nobody can make more. */
+    closed: thousands(pots.tokens),
+    /** For how many percent of these a pot of 1,000 XLM is worth more than selling new ones. */
+    covered: String(Math.round((thousand / pots.tokens) * 100)),
   };
 }
 

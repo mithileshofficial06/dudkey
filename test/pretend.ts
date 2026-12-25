@@ -35,6 +35,7 @@ export const COUNT: Census = {
   readAt: '2026-12-25T00:00:00Z',
   entriesRead: 0,
   tokens: [],
+  pots: { holdersAtLeast: 100, tokens: 0, enough: [] },
   leaking: [],
   promised: [],
 };

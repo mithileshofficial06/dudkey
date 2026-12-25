@@ -770,7 +770,7 @@ button.thing:focus-visible .name {
   color: #2a2320;
   pointer-events: auto;
   overflow: auto;
-  font-size: calc(var(--board-w) / 57);
+  font-size: calc(var(--board-w) / 59);
   line-height: 1.34;
 }
 .sheet h3 {
@@ -1006,6 +1006,10 @@ button.thing:focus-visible .name {
     --foot: 0px;
     --rail: clamp(84px, 16svh, 190px);
   }
+  /* A real token has more to tell than ours. */
+  #stop-103 {
+    --slip-high: clamp(17.5em, 52svh, 28em);
+  }
   .plate {
     font-size: 0.6em;
     left: 10px;
@@ -1051,8 +1055,9 @@ button.thing:focus-visible .name {
     padding: 0.32em 0;
   }
   .rows dt {
-    font-size: 0.62em;
-    padding-top: 0.36em;
+    font-size: 0.56em;
+    letter-spacing: 0;
+    padding-top: 0.5em;
   }
   .foot {
     min-height: 0;
