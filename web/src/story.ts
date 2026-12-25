@@ -5,7 +5,7 @@ import { pretty, toUnits } from '../../src/amount.ts';
 import { promiseInWords, thousands } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
-import { shorten } from '../../src/token.ts';
+import { shorten } from '../../src/shorten.ts';
 import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work } from './guide.ts';
 import { $, away, el, line, rounded } from './parts.ts';
 import type { Look } from './scene/props.ts';

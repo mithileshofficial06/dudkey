@@ -13,7 +13,8 @@ import { thousands } from './census.ts';
 import letters from './letters.json' with { type: 'json' };
 import type { Proof } from './pot.ts';
 import { type Report, type Verdict, byContract } from './report.ts';
-import { issuerOf, parseToken, shorten } from './token.ts';
+import { shorten } from './shorten.ts';
+import { issuerOf, parseToken } from './token.ts';
 
 type Step = [string, ...number[]];
 const LETTERS = letters as unknown as Record<string, { width: number; steps: Step[] }>;

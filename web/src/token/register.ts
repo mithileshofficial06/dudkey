@@ -6,7 +6,8 @@ import type { Way } from '../../../src/find.ts';
 import type { Net } from '../../../src/network.ts';
 import { type Pot, potContract, stands } from '../../../src/pot.ts';
 import type { Report } from '../../../src/report.ts';
-import { issuerOf, parseAddress, parseToken, shorten } from '../../../src/token.ts';
+import { shorten } from '../../../src/shorten.ts';
+import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { away, el, rounded } from '../parts.ts';
 import * as icons from './icons.ts';
 

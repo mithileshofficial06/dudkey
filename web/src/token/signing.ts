@@ -3,7 +3,7 @@
 import type { Transaction } from '@stellar/stellar-sdk';
 import type { Net } from '../../../src/network.ts';
 import { Signatures } from '../../../src/signatures.ts';
-import { shorten } from '../../../src/token.ts';
+import { shorten } from '../../../src/shorten.ts';
 import { copied, el } from '../parts.ts';
 import * as wallet from './wallet.ts';
 
