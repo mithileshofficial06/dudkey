@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { type Plugin, defineConfig } from 'vite';
+import { MAINNET, TESTNET } from '../src/network.ts';
 
 const here = (path: string) => new URL(path, import.meta.url);
 
@@ -18,11 +19,39 @@ const census: Plugin = {
   },
 };
 
+/**
+ * The pages make keys. So they run no code from elsewhere, and talk to nobody but this site
+ * and the servers of the network.
+ */
+const policy: Plugin = {
+  name: 'policy',
+  apply: 'build',
+  transformIndexHtml() {
+    const servers = [TESTNET, MAINNET].flatMap(({ rpc, horizon, friendbot }) => [
+      ...rpc,
+      horizon,
+      ...(friendbot ? [friendbot] : []),
+    ]);
+    const content = [
+      "default-src 'none'",
+      "script-src 'self'",
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self'",
+      "img-src 'self' data:",
+      `connect-src 'self' ${servers.map((server) => new URL(server).origin).join(' ')}`,
+      "base-uri 'none'",
+      "form-action 'none'",
+    ].join('; ');
+    const attrs = { 'http-equiv': 'Content-Security-Policy', content };
+    return [{ tag: 'meta', attrs, injectTo: 'head-prepend' }];
+  },
+};
+
 export default defineConfig({
   root: import.meta.dirname,
   // Works at any address, also below /dudkey/ on GitHub Pages.
   base: './',
-  plugins: [census],
+  plugins: [census, policy],
   build: {
     outDir: '../dist',
     emptyOutDir: true,
