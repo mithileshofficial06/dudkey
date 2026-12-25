@@ -247,7 +247,7 @@ export class Story {
     const stay = this.#stay;
     if (!stay) return;
     const button = $<HTMLButtonElement>('#locksmith');
-    $('#stop-102 .before').hidden = true;
+    $('#stop-102 .intro').hidden = button.hidden = true;
     const log = $('#seal-log');
     log.replaceChildren(waiting(NEXT.start));
     const tell = (step: Step) => {
@@ -272,7 +272,7 @@ export class Story {
       $('#seal-log .waits')?.replaceWith(
         sorry(error, 'Call again, the locksmith goes on where this stopped.'),
       );
-      $('#stop-102 .before').hidden = false;
+      button.hidden = false;
       button.textContent = 'Call again';
       return;
     }
@@ -286,7 +286,7 @@ export class Story {
       answer.hash ? [stay.net.link('tx', answer.hash)] : [];
     switch (step.step) {
       case 'find':
-        return { what: `Found ${step.ways.length} ways in`, next: NEXT.find, links: [] };
+        return { what: `${count(step.ways.length)} in`, next: NEXT.find, links: [] };
       case 'swap':
         return {
           what: 'Old keys off, one new key on, offer gone',
@@ -295,7 +295,7 @@ export class Story {
         };
       case 'clean':
         return {
-          what: 'Allowance taken back',
+          what: step.closed.length > 0 ? 'Allowance taken back' : 'Nothing else was left',
           next: NEXT.clean,
           links: step.answers.flatMap(link),
         };
@@ -341,7 +341,7 @@ export class Story {
     });
     const verdict =
       ways.length > 0
-        ? `${ways.length === 1 ? 'One way' : `${ways.length} ways`} to make more ${code}`
+        ? `${count(ways.length)} to make more ${code}`
         : `We found no way to make more ${code}`;
     const doubt = complete
       ? 'Allowances are counted too.'
@@ -371,6 +371,8 @@ export class Story {
     $('#register').append(line(entry.what, entry));
   }
 }
+
+const count = (ways: number) => (ways === 1 ? 'One way' : `${ways} ways`);
 
 /** What the locksmith does next. */
 const NEXT = {
@@ -456,7 +458,10 @@ const waiting = (what: string) =>
   el('li', { className: 'waits' }, el('span', {}, what), el('span', {}, ''));
 
 function sorry(error: unknown, hint: string): HTMLElement {
-  const said = error instanceof Error ? error.message : String(error);
+  const { message } = error as Error;
+  // Each browser has its own words for this, and the Stellar SDK passes them on.
+  const unanswered = /failed to fetch|fetch failed|load failed|networkerror|network error/i;
+  const said = unanswered.test(message) ? 'The network gave no answer' : message;
   return el(
     'li',
     { className: 'none' },
