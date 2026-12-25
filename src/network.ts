@@ -332,13 +332,15 @@ export class Net {
     // Some places send what they sign. Then the network refuses it here, and it worked all the same.
     let lost = ask !== undefined;
     for (;;) {
-      const sent = await this.ask((server) =>
-        server.sendTransaction(transaction).catch((error) => {
+      const sent = await this.ask(async (server) => {
+        const answer = await server.sendTransaction(transaction).catch((error) => {
           lost = true;
           throw error;
-        }),
-      );
-      if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') break;
+        });
+        // A server that lags behind can take it all the same. Only its refusal does not count.
+        return isTaken(answer) ? { ...answer, latestLedger: undefined } : answer;
+      });
+      if (isTaken(sent)) break;
       if (sent.status === 'ERROR') {
         const said = word(sent.errorResult?.result);
         if (!lost) return { ok: false, said };
@@ -409,6 +411,8 @@ export class Net {
     return run;
   }
 }
+
+const isTaken = ({ status }: { status: string }) => status === 'PENDING' || status === 'DUPLICATE';
 
 /** The ledger that an answer is from. Some do not say, and then it does not matter. */
 function ledgerOf(answer: unknown): number {

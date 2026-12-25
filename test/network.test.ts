@@ -100,6 +100,16 @@ suite('when one of the servers lags behind', () => {
     assert.equal(answers.length, 0);
   });
 
+  test('what it takes is on its way, and is not sent again', async (t) => {
+    const { send } = sender(t);
+    assert.ok((await send()).ok);
+    // By the second time it could have arrived. Then the network says tx_bad_seq.
+    const late = async () => ({ status: 'PENDING', latestLedger: 99 });
+    const sent = t.mock.method(rpc.Server.prototype, 'sendTransaction', late);
+    assert.ok((await send()).ok);
+    assert.equal(sent.mock.callCount(), 1);
+  });
+
   test('nobody waits for ever, but old news is never an answer', async (t) => {
     const { net, send } = sender(t);
     await send();
