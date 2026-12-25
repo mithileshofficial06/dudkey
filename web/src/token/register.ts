@@ -1,7 +1,7 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
 import { pretty } from '../../../src/amount.ts';
-import { dayOf } from '../../../src/census.ts';
+import { promiseInWords } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import type { Net } from '../../../src/network.ts';
 import { type Pot, potContract, stands } from '../../../src/pot.ts';
@@ -62,10 +62,9 @@ export function supplyRow(report: Report): HTMLElement {
           el(
             'p',
             {},
-            `Never more than ${pretty(promised.most)}, says the website of its team.`,
+            promiseInWords(promised),
             supply > promised.most ? ' There are more already.' : '',
           ),
-          small(`We read the website on ${dayOf(promised.readAt)}.`),
         ]
       : []),
   );

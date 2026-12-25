@@ -19,23 +19,28 @@
  * Nothing is stored on disk except the result, data/mainnet-census.json.
  */
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
-import last from '../data/mainnet-census.json' with { type: 'json' };
 import { fromUnits } from '../src/amount.ts';
-import type { Census } from '../src/census.ts';
+import type { Census, Told } from '../src/census.ts';
 import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
 import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
-import { type Told, ask } from './websites.ts';
+import { ask } from './websites.ts';
 
 const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
 const AT_ONCE = 4;
 /** With so many holders a token counts as one that people have to trust. */
 const MANY = 100;
+/** How many of the largest locked tokens to name. */
+const LARGEST = 100;
 /** Websites are asked side by side, because thousands of them are gone. */
 const SITES_AT_ONCE = 100;
+
+const file = new URL('../data/mainnet-census.json', import.meta.url);
+/** The count before this one. It knows what the websites said that do not answer now. */
+const last: Census = JSON.parse(await readFile(file, 'utf8'));
 
 /** Remembers a great many keys by their 64-bit hashes. */
 class Seen {
@@ -316,22 +321,44 @@ const withSite = trusted.filter((name) => sites.has(issuerIn(name)));
 const bySite = Map.groupBy(withSite, (name) => sites.get(issuerIn(name))!);
 /** How many websites have a file, how many have none, and why the others did not answer. */
 const outcomes = new Map<string, number>();
-const promises = new Map<string, Told>();
+const promises: Told[] = [];
+let named = 0;
 await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
-  const { promises: told, outcome } = await ask(site, names, last.promised);
-  outcomes.set(outcome, (outcomes.get(outcome) ?? 0) + 1);
-  for (const one of told) promises.set(one.token, one);
+  const asked = await ask(site, names, last.promised);
+  outcomes.set(asked.outcome, (outcomes.get(asked.outcome) ?? 0) + 1);
+  promises.push(...asked.promises);
+  named += asked.named;
 });
-console.log(`${promises.size} promises on ${bySite.size} websites`, outcomes);
+console.log(`${promises.length} promises on ${bySite.size} websites`, outcomes);
+/** A promise on a website can go away again. A pot cannot. */
+const stillThere = new Set(promises.map(({ token }) => token));
+const withdrawn = [...last.promised, ...(last.withdrawn ?? [])].flatMap(
+  ({ token, site, kind, most, readAt }) =>
+    holders.get(token)! >= MANY && !stillThere.has(token)
+      ? [{ token, site, kind, most, readAt }]
+      : [],
+);
 
 /** Both amounts are in tokens here, not in units. */
 const promised: (Census['promised'][number] & { holders: number })[] = [];
-await inParallel([...promises.values()], 2, async ({ token, site, most, readAt }) => {
-  const [code, issuer] = token.split(':') as [string, string];
-  const supply = fromUnits(await again(token, () => supplyOf(net, new Asset(code, issuer))));
-  const held = { token, holders: holders.get(token)!, site, most, supply };
-  promised.push({ ...held, locked: locked.has(issuer), readAt });
+await inParallel(promises, 2, async (told) => {
+  const [code, issuer] = told.token.split(':') as [string, string];
+  const supply = await again(told.token, () => supplyOf(net, new Asset(code, issuer)));
+  promised.push({
+    ...told,
+    holders: holders.get(told.token)!,
+    supply: fromUnits(supply),
+    locked: locked.has(issuer),
+  });
 });
+
+/** Tokens of which nobody can make more. Anybody can put money on that. */
+const open = new Set(leaking.map(({ token }) => token));
+const largest = [...holders]
+  .filter(([name]) => locked.has(issuerIn(name)) && !open.has(name))
+  .sort(([, a], [, b]) => b - a)
+  .slice(0, LARGEST)
+  .map(([token, count]) => ({ token, holders: count }));
 
 const result = {
   network: 'mainnet',
@@ -349,12 +376,19 @@ const result = {
   tokensWithAnotherAdmin: seen.admins.size,
   allowancesOfAnyKind: seen.allowances.size,
   leaking: leaking.sort((a, b) => b.holders - a.holders),
+  /** The largest tokens with a locked issuer and no way left. */
+  largest,
+  /** How the promises were found: of `tokens`, so many name a website, and so on. */
   websites: {
     holdersAtLeast: MANY,
-    named: bySite.size,
+    tokens: trusted.length,
+    withWebsite: withSite.length,
+    websites: bySite.size,
     answered: outcomes.get('has a file') ?? 0,
+    described: named,
   },
   promised: promised.sort((a, b) => b.holders - a.holders),
+  withdrawn,
 };
 const text = JSON.stringify(
   result,
@@ -362,6 +396,4 @@ const text = JSON.stringify(
   2,
 );
 console.log(text);
-const folder = new URL('../data/', import.meta.url);
-await mkdir(folder, { recursive: true });
-await writeFile(new URL('mainnet-census.json', folder), `${text}\n`);
+await writeFile(file, `${text}\n`);

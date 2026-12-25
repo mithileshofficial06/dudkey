@@ -230,7 +230,13 @@ suite('the report', () => {
   test('has what the website of the team promises', async () => {
     const room = new Pretend();
     const token = `ROOM:${room.issuer}`;
-    const found = { site: 'room.example', most: '999.5', readAt: '2026-12-24T00:00:00Z' };
+    const found = {
+      site: 'room.example',
+      kind: 'max' as const,
+      most: '999.5',
+      readAt: '2026-12-24T00:00:00Z',
+      confirmed: true,
+    };
     const promised = [{ token, supply: '1000', locked: false, ...found }];
     room.network.census = { ...COUNT, promised };
     const report = await read(room);

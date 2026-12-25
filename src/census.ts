@@ -14,17 +14,36 @@ export interface Census {
   /**
    * Tokens with a hundred holders or more whose team says, in a file on its website, that there
    * will never be more than `most`. Nothing holds it to that, and some have a larger supply.
-   * If the website did not answer this time, `readAt` is the time when it last did.
    */
-  promised: {
-    token: string;
-    site: string;
-    most: string;
-    supply: string;
-    locked: boolean;
-    readAt: string;
-  }[];
+  promised: (Told & { supply: string; locked: boolean })[];
+  /** Promises of earlier counts that the websites do not make any more. */
+  withdrawn?: Omit<Told, 'confirmed' | 'before'>[];
 }
+
+/** What a team ties itself to: a number that never changes, or one that is never passed. */
+export interface Said {
+  /** The field `fixed_number`, the field `max_number`, or a sentence that means the second. */
+  kind: 'fixed' | 'max' | 'sentence';
+  most: string;
+  readAt: string;
+}
+
+/** What the website of a team said about a token at the time `readAt`. */
+export interface Told extends Said {
+  token: string;
+  site: string;
+  /** Whether the website answered in this count. If not, this is what it said before. */
+  confirmed: boolean;
+  /** Other numbers that it gave in earlier counts, oldest first. */
+  before?: Said[];
+}
+
+/**
+ * Whether there is more than a website promised. Websites round their numbers, so this lets
+ * one percent pass. A pot does not.
+ */
+export const isPassed = ({ most, supply }: { most: string; supply: string }) =>
+  toUnits(supply) * 100n > toUnits(most) * 101n;
 
 /** Who may take units of a token from its locked issuer, as far as this count knows. */
 export const spendersAt = ({ leaking }: Census, token: string): string[] =>
@@ -32,22 +51,32 @@ export const spendersAt = ({ leaking }: Census, token: string): string[] =>
     .filter((one) => one.token === token)
     .flatMap(({ ways }) => ways.flatMap(({ spender }) => spender ?? []));
 
-export interface Promised {
-  /** The website of the token's team. */
-  site: string;
+export interface Promised extends Pick<Told, 'site' | 'kind' | 'readAt' | 'confirmed'> {
   /** The most units that there will ever be, it says. */
   most: bigint;
-  /** When we read it there. */
-  readAt: string;
 }
 
 export function promiseOf({ promised }: Census, token: string): Promised | undefined {
   const found = promised.find((one) => one.token === token);
-  return found && { site: found.site, most: toUnits(found.most), readAt: found.readAt };
+  if (!found) return undefined;
+  const { site, kind, most, readAt, confirmed } = found;
+  return { site, kind, most: toUnits(most), readAt, confirmed };
+}
+
+/** The promise and who made it, in one sentence. */
+export function promiseInWords({ site, kind, most, readAt, confirmed }: Promised): string {
+  const what = kind === 'fixed' ? `Always ${pretty(most)}` : `Never more than ${pretty(most)}`;
+  const since = confirmed ? '' : '. It has not answered since';
+  return `${what}, said ${site} on ${dayOf(readAt)}${since}.`;
 }
 
 /** The numbers that people care about, in words. */
-export function summary({ tokens, leaking, entriesRead, readAt }: Census) {
+export function summary({
+  tokens,
+  leaking,
+  entriesRead,
+  readAt,
+}: Pick<Census, 'tokens' | 'leaking' | 'entriesRead' | 'readAt'>) {
   const selling = leaking.filter(({ ways }) => ways.some(({ way }) => way === 'offer'));
   return {
     /** Tokens that somebody holds and whose issuer is locked. */

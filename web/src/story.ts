@@ -2,6 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty } from '../../src/amount.ts';
+import { promiseInWords } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
 import type { Step } from '../../src/seal.ts';
@@ -365,7 +366,7 @@ export class Story {
             el(
               'p',
               {},
-              `Its website promises at most ${pretty(promised.most)}.`,
+              promiseInWords(promised),
               supply > promised.most ? ' There are more already.' : '',
             ),
           ]

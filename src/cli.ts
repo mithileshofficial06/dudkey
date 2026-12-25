@@ -9,6 +9,7 @@ import { parseArgs } from 'node:util';
 import { type Asset, Keypair, StrKey } from '@stellar/stellar-sdk';
 import census from '../data/mainnet-census.json' with { type: 'json' };
 import { fromUnits, pretty, toUnits } from './amount.ts';
+import { type Census, promiseInWords } from './census.ts';
 import {
   type Findings,
   find,
@@ -74,7 +75,7 @@ const { values: flags, positionals } = parseArgs({
 });
 
 const testnet = new Net(TESTNET);
-const mainnet = new Net({ ...MAINNET, census });
+const mainnet = new Net({ ...MAINNET, census: census as Census });
 const say = (line = '') => console.log(line);
 const day = (time: number) => new Date(time * 1000).toISOString().slice(0, 10);
 const minute = (time: number) =>
@@ -96,10 +97,7 @@ async function showWays(token: Asset): Promise<void> {
   say(`${code} on ${net.network.name}, ledger ${ledger.toLocaleString('en')}, ${minute(time)}`);
   say(`${net.link('asset', `${code}-${issuerOf(token)}`)}\n`);
   say(`There are ${pretty(supply)} ${code}.`);
-  if (promised) {
-    const { most, readAt } = promised;
-    say(`Never more than ${pretty(most)}, said the website of its team on ${readAt.slice(0, 10)}.`);
-  }
+  if (promised) say(promiseInWords(promised));
   say();
   listWays(report);
   if (net.network.pot) sayMoney(report);

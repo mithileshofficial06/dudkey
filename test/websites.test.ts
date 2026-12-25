@@ -1,14 +1,18 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { ask } from '../scripts/websites.ts';
+import { type Said, type Told, isPassed, promiseInWords } from '../src/census.ts';
 
 const site = 'room.example';
 const issuer = 'GAX25ZVO4JVPEDK3R7EUFCGVI5XCOQGMVGQNZVFLGY2RWTBIQBW2ZNLT';
 const token = `ROOM:${issuer}`;
-const last = [
-  { token, site, most: '1000', readAt: '2026-12-20T00:00:00Z' },
-  { token, site: 'old.example', most: '5', readAt: '2026-12-20T00:00:00Z' },
-  { token: `SOLD:${issuer}`, site, most: '7', readAt: '2026-12-20T00:00:00Z' },
+const ROOM = { code: 'ROOM', issuer };
+const readAt = '2026-12-20T00:00:00Z';
+const told = { token, site, kind: 'max' as const, most: '1000', readAt, confirmed: true };
+const last: Told[] = [
+  told,
+  { ...told, token: `OTHER:${issuer}`, site: 'old.example', most: '5' },
+  { ...told, token: `SOLD:${issuer}`, most: '7' },
 ];
 
 /** What the count keeps if the website has these lines about its tokens. */
@@ -17,27 +21,58 @@ const says = (...lines: object[]) =>
 const fails = (error: Error) => ask(site, [token], last, () => Promise.reject(error));
 
 suite('what a website promises', () => {
-  test('is the most that there will ever be', async () => {
-    for (const line of [{ fixed_number: 999.5 }, { max_number: 999.5 }]) {
-      const { promises, outcome } = await says({ code: 'ROOM', issuer, ...line });
+  test('is a number that never changes, or one that is never passed', async () => {
+    const words = 'We are new. There will only ever be ';
+    const lines: [object, Said['kind'], string][] = [
+      [{ fixed_number: 999.5 }, 'fixed', '999.5'],
+      [{ max_number: '1,999.5' }, 'max', '1999.5'],
+      [{ conditions: `${words}100 billion ROOM tokens in existence.` }, 'sentence', '100000000000'],
+      [{ conditions: `${words}1,250.5 million tokens.` }, 'sentence', '1250500000'],
+      // Whoever says two things is held to the larger one.
+      [{ fixed_number: 10, max_number: 20 }, 'max', '20'],
+    ];
+    for (const [line, kind, most] of lines) {
+      const { promises, named, outcome } = await says({ code: 'ROOM', issuer, ...line });
       assert.equal(outcome, 'has a file');
+      assert.equal(named, 1);
       assert.equal(promises.length, 1);
-      assert.partialDeepStrictEqual(promises[0], { token, site, most: '999.5' });
+      assert.partialDeepStrictEqual(promises[0], { token, site, kind, most, confirmed: true });
       assert.ok(Date.now() - Date.parse(promises[0]!.readAt) < 60_000);
     }
   });
 
+  test('remembers what it was before', async () => {
+    const twice = await ask(
+      site,
+      [token],
+      (await says({ ...ROOM, max_number: 2000 })).promises,
+      () => Promise.resolve({ CURRENCIES: [{ ...ROOM, fixed_number: 3000 }] as never }),
+    );
+    const [now] = twice.promises;
+    assert.equal(now!.most, '3000');
+    assert.deepEqual(
+      now!.before!.map(({ most }) => most),
+      ['1000', '2000'],
+    );
+    assert.equal(now!.before![0]!.readAt, readAt);
+    const [same] = (await says({ ...ROOM, fixed_number: 1000 })).promises;
+    assert.equal(same!.before, undefined);
+  });
+
   test('is nothing if it means nothing', async () => {
     const lines = [
-      { code: 'ROOM', issuer },
-      { code: 'ROOM', issuer, is_unlimited: true },
-      { code: 'ROOM', issuer, fixed_number: 0 },
-      { code: 'ROOM', issuer, fixed_number: 'a million' },
-      { code: 'ROOM', issuer, fixed_number: 922_337_203_685 }, // There is no room for more.
-      { code: 'ROOM', issuer: issuer.replace('GAX', 'GBX'), fixed_number: 10 }, // Of others.
+      ROOM,
+      { ...ROOM, is_unlimited: true, max_number: 10 },
+      { ...ROOM, fixed_number: 0 },
+      { ...ROOM, fixed_number: 'a million' },
+      { ...ROOM, fixed_number: 922_337_203_685 }, // There is no room for more.
+      { ...ROOM, issuer: issuer.replace('GAX', 'GBX'), fixed_number: 10 }, // Of others.
+      // The example in SEP-1, which many have left in their files.
+      { ...ROOM, conditions: 'There will only ever be 10,000 GOAT tokens in existence.' },
     ];
-    assert.deepEqual(await says(...lines), { promises: [], outcome: 'has a file' });
-    assert.deepEqual(await says(), { promises: [], outcome: 'has a file' });
+    const outcome = 'has a file';
+    assert.deepEqual(await says(...lines), { promises: [], named: 1, outcome });
+    assert.deepEqual(await says(), { promises: [], named: 0, outcome });
   });
 
   test('ends with the file and with the website', async () => {
@@ -47,7 +82,7 @@ suite('what a website promises', () => {
       Object.assign(new Error('queryA ENOTFOUND room.example'), { code: 'ENOTFOUND' }),
     ];
     for (const error of gone) {
-      assert.deepEqual(await fails(error), { promises: [], outcome: 'has none' });
+      assert.deepEqual(await fails(error), { promises: [], named: 0, outcome: 'has none' });
     }
   });
 
@@ -60,7 +95,24 @@ suite('what a website promises', () => {
       [new Error('stellar.toml is invalid - line 1: what?'), 'stellar.toml is invalid'],
     ];
     for (const [error, outcome] of silent) {
-      assert.deepEqual(await fails(error), { promises: [last[0]], outcome });
+      const promises = [{ ...told, confirmed: false }];
+      assert.deepEqual(await fails(error), { promises, named: 1, outcome });
     }
+  });
+
+  test('is passed when there is more, and not when it was rounded', () => {
+    const supply = '922337155628.2619332';
+    assert.equal(isPassed({ most: '922337000000', supply }), false);
+    assert.equal(isPassed({ most: '1000000', supply: '1010000' }), false);
+    assert.equal(isPassed({ most: '1000000', supply: '1010000.0000001' }), true);
+  });
+
+  test('is told with its kind and its day', () => {
+    const promise = { site, kind: 'fixed' as const, most: 10_000_000n, readAt, confirmed: true };
+    assert.equal(promiseInWords(promise), 'Always 1, said room.example on 20 December 2026.');
+    assert.equal(
+      promiseInWords({ ...promise, kind: 'max', confirmed: false }),
+      'Never more than 1, said room.example on 20 December 2026. It has not answered since.',
+    );
   });
 });
