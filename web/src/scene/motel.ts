@@ -112,6 +112,12 @@ export async function loadMotel(
     return paint(name, file, switches);
   };
 
+  // Where the asphalt ends, the desert has not begun yet.
+  const verge = new THREE.Mesh(new THREE.PlaneGeometry(320, 8), paintFor('far', 'sand'));
+  verge.rotation.x = -Math.PI / 2;
+  verge.position.set(20, -0.02, -2);
+  scene.add(verge);
+
   let board: THREE.Mesh | undefined;
   const pieces: THREE.Mesh[] = [];
   model.traverse((thing) => {
