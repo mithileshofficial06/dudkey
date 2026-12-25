@@ -19,7 +19,10 @@ suite('tokens as they were on the real networks', () => {
       ways.map(({ way }) => way),
       ['sign', 'admin', 'offer'],
     );
-    assert.equal(ways[0]!.way === 'sign' && ways[0]!.signers.length, 4);
+    assert.equal(
+      inWords(ways[0]!),
+      '4 signers still count for the issuer, who needs a weight of 2',
+    );
   });
 
   test('AQUA: nobody can make more', async () => {

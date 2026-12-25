@@ -94,7 +94,9 @@ function listWays({ ways, complete, allowancesSince }: Findings): void {
   for (const way of ways) {
     say(`  ${inWords(way)}`);
     if (way.way !== 'sign') continue;
-    for (const { key, kind } of way.signers) say(`    ${key}${kind === 'key' ? '' : `, ${kind}`}`);
+    for (const { key, kind, weight } of way.signers) {
+      say(`    ${key}, weight ${weight}${kind === 'key' ? '' : `, ${kind}`}`);
+    }
   }
   if (complete) return;
   say(

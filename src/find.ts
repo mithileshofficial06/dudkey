@@ -21,7 +21,7 @@ const LEDGERS_PER_REQUEST = 10_000;
 
 export type Way =
   /** Enough keys still count to make units, or to give that right to others. */
-  | { way: 'sign'; signers: Signer[] }
+  | { way: 'sign'; signers: Signer[]; need: number }
   /** The account is gone. Once somebody pays for it again, its old key counts again. */
   | { way: 'reopen' }
   /** The token's contract obeys somebody else, who can make units. */
@@ -35,8 +35,9 @@ export type Way =
 export function inWords(way: Way): string {
   switch (way.way) {
     case 'sign': {
-      const many = way.signers.length > 1 ? `${way.signers.length} signers` : 'one key';
-      return `${many} can still sign for the issuer`;
+      const { length } = way.signers;
+      if (length === 1) return 'one key can still sign for the issuer';
+      return `${length} signers still count for the issuer, who needs a weight of ${way.need}`;
     }
     case 'reopen':
       return 'the issuer account was deleted, and its old key can open it again';
@@ -94,7 +95,9 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
   const ways: Way[] = [];
   const signers = account ? workingSigners(account.entry) : [];
   if (!account) ways.push({ way: 'reopen' });
-  if (signers.length > 0) ways.push({ way: 'sign', signers });
+  else if (signers.length > 0) {
+    ways.push({ way: 'sign', signers, need: leastWeight(account.entry) });
+  }
   if (contract?.admin && contract.admin !== issuer) {
     ways.push({ way: 'admin', who: contract.admin });
   }
@@ -117,6 +120,12 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
   };
 }
 
+/** How much weight it takes to pay with an account, or to change its rules until that works. */
+function leastWeight(account: AccountEntry): number {
+  const [, , medium, high] = weights(account);
+  return Math.max(1, Math.min(medium, high));
+}
+
 /** How much weight it takes to change everything about an account. */
 export function fullWeight(account: AccountEntry): number {
   return Math.max(1, ...weights(account).slice(2));
@@ -132,13 +141,12 @@ export function needs(account: AccountEntry, { operations }: Transaction): numbe
 
 /** Whoever can sign for an account. Nobody, if all of them together weigh too little. */
 export function workingSigners(account: AccountEntry): Signer[] {
-  const [own, , medium, high] = weights(account);
+  const [own] = weights(account);
   const signers = [{ key: account.account_id, weight: own }, ...account.signers].filter(
     ({ weight }) => weight > 0,
   );
   const total = signers.reduce((sum, { weight }) => sum + weight, 0);
-  // A payment needs the medium weight. The high one can change all the rules.
-  if (total < Math.min(medium, high)) return [];
+  if (total < leastWeight(account)) return [];
   return signers.map(({ key, weight }) => ({ key, kind: KINDS[key[0]!] ?? 'key', weight }));
 }
 

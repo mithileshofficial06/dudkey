@@ -20,7 +20,7 @@ const pot = (change: Partial<Pot> = {}): Pot => ({
   state: 'open',
   ...change,
 });
-const SIGN: Way = { way: 'sign', signers: [{ key: ISSUER, kind: 'key', weight: 1 }] };
+const SIGN: Way = { way: 'sign', signers: [{ key: ISSUER, kind: 'key', weight: 1 }], need: 1 };
 const REOPEN: Way = { way: 'reopen' };
 const BROKEN = pot({ state: 'broken', broken: { finder: 'GFINDER', how: 'allowance', at: 1 } });
 

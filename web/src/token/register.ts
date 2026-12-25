@@ -142,7 +142,7 @@ function describe(net: Net, report: Report, way: Way, ledger: number): HTMLEleme
       return item(
         icons.key(first.key, 'round'),
         [title],
-        `Whoever has ${signers.length > 1 ? 'enough of them' : 'it'} can make any amount of ${code}, at any time. `,
+        `Whoever has ${signers.length > 1 ? `a weight of ${way.need}` : 'it'} can make any amount of ${code}, at any time. `,
         ...who,
         `${more}.`,
       );
