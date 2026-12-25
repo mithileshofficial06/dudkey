@@ -11,6 +11,7 @@ on:
       - .cargo/**
       - Cargo.lock
       - package-lock.json
+      - .github/scanner.txt
       - .github/tool.sh
       - .github/workflows/security.yml
   schedule:
@@ -36,13 +37,26 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Scout, made by CoinFabrik for Stellar contracts
+        # It builds helpers of its own, out of parts that by now need a newer Rust than it
+        # brings along. The variable and the first command make it take parts that fit.
         run: |
-          docker run --rm --volume "$PWD:/work" \
-            --env INPUT_TARGET=/work --env SCOUT_OFFLINE=1 \
-            --env INPUT_SCOUT_ARGS='--output-format md-gh,json' \
-            coinfabrik/scout:0.3.19
+          docker run --rm --volume "$PWD:/work" --workdir /work --env SCOUT_OFFLINE=1 \
+            --env CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback --entrypoint bash \
+            coinfabrik/scout:0.3.19@sha256:cd0cf6ae9687a340b8a511449c6594a7618475a94addacfb42ed233dd566647a \
+            -euc '
+              sed -i "s/.arg(\"dylint-link\")/.arg(\"--locked\")&/" \
+                /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
+              cargo scout-audit --local-detectors /scout-audit/nightly \
+                --scout-source /scout-audit --output-format md-gh,json'
       - run: cat report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: It says what scanner.txt explains, and nothing else
+        run: |
+          jq --raw-output '.findings[]
+            | [.vulnerability_id, (.file_path | split("/")[1]), (.code_snippet | split("\n")[0])]
+            | join(" ")' report.json | sort > found.txt
+          sed '/^#/d; /^$/d' .github/scanner.txt | sort | diff - found.txt
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: scanner
           path: |
