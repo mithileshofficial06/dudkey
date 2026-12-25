@@ -76,7 +76,7 @@ suite('the census', () => {
       readme,
       `for the ${count(tokens)} tokens with a hundred holders or more that are locked`,
       ...table,
-      `it takes ${count(Math.ceil(Number(aqua.loot)))} XLM`,
+      `It took ${count(Math.ceil(Number(aqua.loot)))} XLM when we counted`,
       `Of ${count(tokens)} nobody can make more`,
       `one of the ${Object.keys(census.names).length} that most accounts know`,
     );

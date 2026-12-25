@@ -149,9 +149,12 @@ and have no way left:
 | 10,000 XLM  | 2,916 of them, 99 %      |
 | 100,000 XLM | 2,940 of them, all but 7 |
 
-Most of them are hardly traded, so a small pot does. AQUA is one of the seven: it takes 975,097 XLM.
+Most of them are hardly traded, so a small pot does. AQUA is one of the seven. It took 975,097 XLM
+when we counted, and 1.2 million a quarter of an hour later, because somebody had placed one large
+order. So `decide` does not go by the count. It adds the offers up again each time.
+
 Markets against other tokens, exchanges that are made of contracts, and those outside the ledger
-come on top. So this is the least that a pot should hold, and `decide` asks for it.
+come on top. So this is the least that a pot should hold.
 
 ## Who it is for
 
