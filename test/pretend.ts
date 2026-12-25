@@ -18,6 +18,7 @@ import {
   type AccountEntry,
   type Answer,
   type Net,
+  type Network,
   type Party,
   TESTNET,
   val,
@@ -26,7 +27,7 @@ import {
 const DONE: Answer = { ok: true, hash: 'hash', said: 'success' };
 
 export class Pretend {
-  readonly network = TESTNET;
+  readonly network: Network = { ...TESTNET };
   readonly master = Keypair.random();
   readonly issuer = this.master.publicKey();
   readonly token = new Asset('ROOM', this.issuer);
@@ -50,6 +51,8 @@ export class Pretend {
   wiped = false;
   readonly offers = new Map<string, string>();
   readonly allowances = new Map<string, bigint>();
+  /** Whether it is so long ago that the network only remembers the allowances themselves. */
+  forgetful = false;
   /** Who owns how much of the token. */
   readonly holders = new Map<string, string>();
   readonly pots: { funder: string; refund_to: string; most: bigint; xlm: bigint; ends: bigint }[] =
@@ -158,7 +161,8 @@ export class Pretend {
   }
 
   async getEvents() {
-    const events = [...this.allowances.keys()].map((spender) => ({
+    const spenders = this.forgetful ? [] : [...this.allowances.keys()];
+    const events = spenders.map((spender) => ({
       topic: [undefined, undefined, new Address(spender).toScVal()],
     }));
     return { events, cursor: '' };

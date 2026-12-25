@@ -10,6 +10,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from './amount.ts';
+import { spendersAt } from './census.ts';
 import { type AccountEntry, type Net, accountKey, sleep } from './network.ts';
 import { contractOf, issuerOf } from './token.ts';
 
@@ -17,12 +18,6 @@ import { contractOf, issuerOf } from './token.ts';
 const LONGEST_ALLOWANCE = 3_110_400;
 /** One request for events looks at this many ledgers at most. */
 const LEDGERS_PER_REQUEST = 10_000;
-/**
- * At this ledger we read every allowance on mainnet, see data/mainnet-census.json.
- * No locked issuer had one left. So an issuer that was locked by then, and that
- * nobody has touched since, has none today.
- */
-export const CENSUS_LEDGER = 66_171_071;
 
 export type Way =
   /** Enough keys still count to make units, or to give that right to others. */
@@ -82,13 +77,15 @@ export interface Findings {
 /** `spenders` are addresses that may have an allowance from long ago. */
 export async function find(net: Net, token: Asset, spenders: string[] = []): Promise<Findings> {
   const issuer = issuerOf(token);
+  const { census } = net.network;
+  const known = census ? spendersAt(census, `${token.getCode()}:${issuer}`) : [];
   const { account, contract, ledger } = await readIssuer(net, token);
   const [offers, recent] = await Promise.all([
     readOffers(net, token, ledger),
     recentSpenders(net, token),
   ]);
   const [allowances, young] = await Promise.all([
-    readAllowances(net, token, [...recent.spenders, ...spenders]),
+    readAllowances(net, token, [...recent.spenders, ...known, ...spenders]),
     isYounger(net, issuer, recent.since),
   ]);
 
@@ -101,11 +98,12 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
   }
   ways.push(...offers, ...allowances);
 
-  // A lock is older than the last change of its account. If that is long ago, all
-  // that was ever allowed is dead by now, or we saw at the census that it was.
+  // A lock is older than the last change of its account. If that is long ago, all that
+  // was ever allowed is dead by now. And a census reads every allowance there is. If the
+  // lock is older than that, nobody could allow anything since.
   const locked = account && signers.length === 0 ? account.changed : ledger;
   const quiet = ledger - locked > LONGEST_ALLOWANCE;
-  const counted = net.network.name === 'mainnet' && locked <= CENSUS_LEDGER;
+  const counted = census !== undefined && locked <= census.ledger;
   return {
     ledger,
     ways,

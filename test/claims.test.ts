@@ -6,11 +6,9 @@ import { suite, test } from 'node:test';
 import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
-import { pretty } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
-import { CENSUS_LEDGER } from '../src/find.ts';
+import { summary, thousands as count } from '../src/census.ts';
 
-const count = (number: number) => pretty(BigInt(number) * 10_000_000n);
 const text = (path: string) =>
   readFileSync(new URL(path, import.meta.url), 'utf8')
     .replace(/<[^>]+>/g, ' ')
@@ -21,34 +19,29 @@ const readme = text('../README.md');
 suite('the census', () => {
   const by = (way: string) =>
     census.leaking.filter(({ ways }) => ways.some((one) => one.way === way));
-  const largest = Math.max(...by('offer').map(({ holders }) => holders));
-
-  test('is the one the scanner relies on', () => {
-    assert.equal(census.ledger, CENSUS_LEDGER);
-    assert.equal(by('allowance').length, 0);
-  });
+  const { locked, selling, holders, entries, day } = summary(census);
 
   test('is told right on the page', () => {
-    assert.ok(page.includes(`${count(census.tokens[0]!.locked)} tokens on the real network`));
-    assert.ok(page.includes(`${by('offer').length} of them can still make new units`));
-    assert.ok(page.includes(`One of the ${by('offer').length} has ${count(largest)} holders`));
-    assert.ok(page.includes(`All ${Math.round(census.entriesRead / 1e6)} million entries`));
+    assert.ok(page.includes(`${locked} tokens on the real network`));
+    assert.ok(page.includes(`${selling} of them can still make new units`));
+    assert.ok(page.includes(`One of the ${selling} has ${holders} holders`));
+    assert.ok(page.includes(`All ${entries} million entries of the ledger, ${day}.`));
   });
 
   test('is told right in the README', () => {
     const [all] = census.tokens;
-    const { locked } = census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === 100)!;
-    assert.ok(readme.includes(`${count(locked)} of them with a hundred holders or more`));
+    const hundred = census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === 100)!;
+    assert.ok(readme.includes(`${count(hundred.locked)} of them with a hundred holders or more`));
     const obeyed = by('admin').filter(({ ways }) => ways.every(({ way }) => way !== 'offer'));
-    assert.ok(readme.includes(`Their issuer is locked | ${count(all!.locked)} |`));
+    assert.ok(readme.includes(`Their issuer is locked | ${locked} |`));
     assert.ok(readme.includes(`Their issuer was deleted | ${count(all!.gone)} |`));
     assert.ok(
       readme.includes(
-        `**${census.leaking.length}**: ${by('offer').length} through an offer, ` +
+        `**${census.leaking.length}**: ${selling} through an offer, ` +
           `${obeyed.length} because their contract obeys another one`,
       ),
     );
-    assert.ok(readme.includes(`offer has ${count(largest)} of them`));
+    assert.ok(readme.includes(`offer has ${holders} of them`));
   });
 });
 

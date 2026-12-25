@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
+import { Keypair } from '@stellar/stellar-sdk';
 import { type Findings, find, fullWeight, inWords, tiedUp, workingSigners } from '../src/find.ts';
 import { type AccountEntry, MAINNET, Net, TESTNET } from '../src/network.ts';
 import { parseToken } from '../src/token.ts';
@@ -79,6 +80,31 @@ suite('what the scanner cannot know', () => {
     assert.equal((await look(room)).complete, false);
     room.touched = HALF_A_YEAR_AGO;
     assert.equal((await look(room)).complete, true);
+  });
+
+  test('nobody could allow anything since the census if the lock is older', async () => {
+    const room = new Pretend();
+    room.young = false;
+    room.signers.clear();
+    const { touched } = room;
+    room.network.census = { ledger: touched, readAt: '', entriesRead: 0, tokens: [], leaking: [] };
+    assert.equal((await look(room)).complete, true);
+    room.touched++;
+    assert.equal((await look(room)).complete, false);
+  });
+
+  test('an old allowance shows up if the census knows of it', async () => {
+    const room = new Pretend();
+    const partner = Keypair.random().publicKey();
+    room.signers.clear();
+    room.allowances.set(partner, 70n);
+    room.forgetful = true;
+    assert.deepEqual((await look(room)).ways, []);
+    const ways = [{ way: 'allowance', spender: partner }];
+    const leaking = [{ token: `ROOM:${room.issuer}`, holders: 1, ways }];
+    room.network.census = { ledger: 1, readAt: '', entriesRead: 0, tokens: [], leaking };
+    const [found] = (await look(room)).ways;
+    assert.equal(found?.way === 'allowance' && found.spender, partner);
   });
 
   test('a key that still counts can allow something without touching its account', async () => {
