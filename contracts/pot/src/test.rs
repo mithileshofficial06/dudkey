@@ -926,10 +926,11 @@ fn every_change_is_announced() {
 
 // ---- Random histories ----
 
-/// The rules of the pot, written a second time as simply as possible.
+/// The rules of the pot, written a second time and as simply as possible.
 #[derive(Default)]
 struct Model {
     key_works: bool,
+    other_admin: bool,
     allowed: i128,
     supply: i128,
     holders: StdVec<Address>,
@@ -943,137 +944,198 @@ struct ModelPot {
     ends: u64,
 }
 
-/// Plays random moves on two tokens. After each one, the contract must have
-/// answered as the rules say, and must hold exactly the money of its open pots.
-#[test]
-fn random_histories_follow_the_rules() {
-    for seed in 1..=60u64 {
-        let net = Net::new();
-        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
-        let mut random = |below: u64| {
-            state ^= state << 13;
-            state ^= state >> 7;
-            state ^= state << 17;
-            state % below
-        };
-        let issuers = [net.account(), net.account()];
-        let partner = net.account();
-        let team = net.account().address;
-        let tokens = [net.token(&issuers[0]), net.token(&issuers[1])];
-        let mut models = [Model::default(), Model::default()];
-        models.iter_mut().for_each(|model| model.key_works = true);
-        let mut pots: BTreeMap<(usize, u32), ModelPot> = BTreeMap::new();
-        let mut now = NOW;
-        let mut won = 0;
+/// Plays the moves that `bytes` stand for, on two tokens. After each one, the contract
+/// must have answered as the rules say, and must hold exactly the money of its open pots.
+/// Returns how the pots ended.
+pub fn play(bytes: &[u8]) -> StdVec<&'static str> {
+    let mut left = bytes.iter();
+    // A number below `n`. After the last byte there are only zeros.
+    let mut random = |n: u64| {
+        let mut next = || u64::from(*left.next().unwrap_or(&0));
+        (next() << 16 | next() << 8 | next()) % n
+    };
+    let net = Net::new();
+    let issuers = [net.account(), net.account()];
+    let partner = net.account();
+    let team = net.account().address;
+    let tokens = [net.token(&issuers[0]), net.token(&issuers[1])];
+    let mut models = [Model::default(), Model::default()];
+    models.iter_mut().for_each(|model| model.key_works = true);
+    let mut pots: BTreeMap<(usize, u32), ModelPot> = BTreeMap::new();
+    let mut now = NOW;
+    let mut endings = StdVec::new();
 
-        for _ in 0..40 {
-            let which = random(2) as usize;
-            let (token, issuer, model) = (&tokens[which], &issuers[which], &mut models[which]);
-            let opened = pots.keys().filter(|(t, _)| *t == which).count() as u32;
-            let number = random(u64::from(opened) + 1) as u32;
-            let finder = net.someone();
-            net.env.mock_all_auths();
-            match random(8) {
-                0 | 1 => {
-                    let pot = ModelPot {
-                        most: model.supply + random(3) as i128,
-                        xlm: 1 + random(50) as i128,
-                        ends: now + 1 + random(10),
-                    };
-                    let got = net
-                        .pot
-                        .open(&team, &team, token, &pot.most, &pot.xlm, &pot.ends);
-                    assert_eq!(got, opened);
-                    pots.insert((which, got), pot);
+    for _ in 0..(bytes.len() / 12).min(200) {
+        let which = random(2) as usize;
+        let (token, issuer, model) = (&tokens[which], &issuers[which], &mut models[which]);
+        let opened = pots.keys().filter(|(t, _)| *t == which).count() as u32;
+        let number = random(u64::from(opened) + 1) as u32;
+        let finder = net.someone();
+        net.env.mock_all_auths();
+        match random(10) {
+            0 | 1 => {
+                let pot = ModelPot {
+                    most: model.supply + random(3) as i128,
+                    xlm: 1 + random(50) as i128,
+                    ends: now + 1 + random(10),
+                };
+                let got = answer(
+                    net.pot
+                        .try_open(&team, &team, token, &pot.most, &pot.xlm, &pot.ends),
+                );
+                if model.other_admin {
+                    assert_eq!(got, Err(No::Pot(Error::AdminIsNotIssuer)));
+                } else {
+                    assert_eq!(got, Ok(opened));
+                    pots.insert((which, opened), pot);
                 }
-                2 => {
-                    let amount = 1 + random(3) as i128;
-                    model.holders.push(net.holder(token, issuer, amount));
-                    model.supply += amount;
+            }
+            2 => {
+                let amount = 1 + random(3) as i128;
+                model.holders.push(net.holder(token, issuer, amount));
+                model.supply += amount;
+            }
+            3 => {
+                model.key_works = !model.key_works;
+                let control = if model.key_works { MASTER_ONLY } else { LOCKED };
+                net.control(issuer, control, &[]);
+            }
+            4 => {
+                model.allowed = random(3) as i128;
+                net.allow(token, issuer, &partner, model.allowed);
+            }
+            5 => {
+                model.other_admin = random(3) == 0;
+                let admin = match model.other_admin {
+                    true => &team,
+                    false => &issuer.address,
+                };
+                StellarAssetClient::new(&net.env, token).set_admin(admin);
+            }
+            6 => {
+                now += random(6);
+                net.env.ledger().set_timestamp(now);
+                let pot = pots.get_mut(&(which, number));
+                let want = match &pot {
+                    None => Err(No::Pot(Error::NoSuchPot)),
+                    Some(pot) if pot.xlm == 0 => Err(No::Pot(Error::PotIsEmpty)),
+                    Some(pot) if now < pot.ends => Err(No::Pot(Error::TooEarly)),
+                    Some(pot) => Ok(pot.xlm),
+                };
+                assert_eq!(answer(net.pot.try_refund(token, &number)), want);
+                if want.is_ok() {
+                    pot.unwrap().xlm = 0;
+                    endings.push("refunded");
                 }
-                3 => {
-                    model.key_works = !model.key_works;
-                    let control = if model.key_works { MASTER_ONLY } else { LOCKED };
-                    net.control(issuer, control, &[]);
-                }
-                4 => {
-                    model.allowed = random(3) as i128;
-                    net.allow(token, issuer, &partner, model.allowed);
-                }
-                5 => {
-                    now += random(6);
-                    net.env.ledger().set_timestamp(now);
-                    let pot = pots.get_mut(&(which, number));
-                    let want = match &pot {
-                        None => Err(No::Pot(Error::NoSuchPot)),
-                        Some(pot) if pot.xlm == 0 => Err(No::Pot(Error::PotIsEmpty)),
-                        Some(pot) if now < pot.ends => Err(No::Pot(Error::TooEarly)),
-                        Some(pot) => Ok(pot.xlm),
-                    };
-                    assert_eq!(answer(net.pot.try_refund(token, &number)), want);
-                    if want.is_ok() {
-                        pot.unwrap().xlm = 0;
+            }
+            _ => {
+                let to = net.someone();
+                let pot = pots.get_mut(&(which, number));
+                let most = pot.as_ref().map_or(0, |pot| pot.most);
+                // What wins, whether it holds, what stops it if not, and who signs which call.
+                let nothing = No::Pot(Error::NothingProved);
+                let (ending, proof, holds, otherwise, signs) = match random(4) {
+                    0 => (
+                        "won with a key",
+                        Proof::Issuer(to.clone()),
+                        model.key_works,
+                        No::Signature,
+                        Some((
+                            issuer,
+                            "transfer",
+                            (&issuer.address, &to, 1i128).into_val(&net.env),
+                        )),
+                    ),
+                    1 => (
+                        "won with an allowance",
+                        Proof::Allowance(partner.address.clone(), to.clone()),
+                        model.allowed > 0,
+                        NO_ALLOWANCE,
+                        Some((
+                            &partner,
+                            "transfer_from",
+                            (&partner.address, &issuer.address, &to, 1i128).into_val(&net.env),
+                        )),
+                    ),
+                    2 => (
+                        "won by showing another admin",
+                        Proof::Admin,
+                        model.other_admin,
+                        nothing,
+                        None,
+                    ),
+                    _ => (
+                        "won by counting",
+                        Proof::Holders(Vec::from_slice(&net.env, &model.holders)),
+                        model.supply > most,
+                        nothing,
+                        None,
+                    ),
+                };
+                let auths: StdVec<_> = signs
+                    .into_iter()
+                    .map(|(who, does, args)| {
+                        let mint = net.call(token, does, args, &[]);
+                        let claim = (token, number, &finder, proof.clone()).into_val(&net.env);
+                        let claim = net.call(&net.pot.address, "claim", claim, &[mint]);
+                        net.sign(who, &[&who.key], claim)
+                    })
+                    .collect();
+                let want = match &pot {
+                    None => Err(No::Pot(Error::NoSuchPot)),
+                    Some(pot) if pot.xlm == 0 => Err(No::Pot(Error::PotIsEmpty)),
+                    Some(_) if !holds => Err(otherwise),
+                    Some(pot) => Ok(pot.xlm),
+                };
+                let claims = net.pot.set_auths(&auths);
+                let got = answer(claims.try_claim(token, &number, &finder, &proof));
+                assert_eq!(got, want);
+                assert_eq!(net.xlm(&finder), want.as_ref().copied().unwrap_or(0));
+                if want.is_ok() {
+                    pot.unwrap().xlm = 0;
+                    endings.push(ending);
+                    // Two of the proofs make one more unit.
+                    if matches!(proof, Proof::Issuer(_) | Proof::Allowance(..)) {
+                        model.holders.push(to);
+                        model.supply += 1;
                     }
-                }
-                kind => {
-                    let to = net.someone();
-                    let by_key = kind == 6 && random(2) == 0;
-                    let by_allowance = kind == 7 && random(2) == 0;
-                    let (proof, holds) = if by_key {
-                        (Proof::Issuer(to.clone()), model.key_works)
-                    } else if by_allowance {
-                        let spender = partner.address.clone();
-                        (Proof::Allowance(spender, to.clone()), model.allowed > 0)
-                    } else {
-                        let list = Vec::from_slice(&net.env, &model.holders);
-                        let most = pots.get(&(which, number)).map_or(0, |pot| pot.most);
-                        (Proof::Holders(list), model.supply > most)
-                    };
-                    let signed = if by_key {
-                        let args = (&issuer.address, &to, 1i128).into_val(&net.env);
-                        Some((issuer, net.call(token, "transfer", args, &[])))
-                    } else if by_allowance {
-                        let args =
-                            (&partner.address, &issuer.address, &to, 1i128).into_val(&net.env);
-                        Some((&partner, net.call(token, "transfer_from", args, &[])))
-                    } else {
-                        None
-                    }
-                    .map(|(who, mint)| {
-                        let args = (token, number, &finder, proof.clone()).into_val(&net.env);
-                        let call = net.call(&net.pot.address, "claim", args, &[mint]);
-                        net.sign(who, &[&who.key], call)
-                    });
-                    let auths: StdVec<_> = signed.into_iter().collect();
-                    let got = answer(
-                        net.pot
-                            .set_auths(&auths)
-                            .try_claim(token, &number, &finder, &proof),
-                    );
-
-                    let pot = pots.get_mut(&(which, number));
-                    let full = pot.as_ref().map_or(0, |pot| pot.xlm);
-                    if holds && full > 0 {
-                        assert_eq!(got, Ok(full), "seed {seed}");
-                        assert_eq!(net.xlm(&finder), full);
-                        pot.unwrap().xlm = 0;
-                        won += 1;
-                        if by_key || by_allowance {
-                            model.holders.push(to);
-                            model.supply += 1;
-                        }
-                        if by_allowance {
-                            model.allowed -= 1;
-                        }
-                    } else {
-                        assert!(got.is_err(), "seed {seed}");
-                        assert_eq!(net.xlm(&finder), 0);
+                    if matches!(proof, Proof::Allowance(..)) {
+                        model.allowed -= 1;
                     }
                 }
             }
-            let held: i128 = pots.values().map(|pot| pot.xlm).sum();
-            assert_eq!(net.xlm(&net.pot.address), held, "seed {seed}");
         }
-        std::println!("seed {seed}: {} pots, {won} won", pots.len());
+        let held: i128 = pots.values().map(|pot| pot.xlm).sum();
+        assert_eq!(net.xlm(&net.pot.address), held);
+    }
+    endings
+}
+
+#[test]
+fn random_histories_follow_the_rules() {
+    let mut endings = StdVec::new();
+    for seed in 1..=40u64 {
+        let mut state = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let bytes: StdVec<u8> = (0..600)
+            .map(|_| {
+                state ^= state << 13;
+                state ^= state >> 7;
+                state ^= state << 17;
+                (state >> 32) as u8
+            })
+            .collect();
+        endings.extend(play(&bytes));
+    }
+    // A test in which no pot is ever won would prove nothing.
+    for ending in [
+        "won with a key",
+        "won with an allowance",
+        "won by showing another admin",
+        "won by counting",
+        "refunded",
+    ] {
+        let times = endings.iter().filter(|end| **end == ending).count();
+        std::println!("{ending}: {times}");
+        assert!(times >= 5, "only {times} times: {ending}");
     }
 }
