@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
+import census from '../data/mainnet-census.json' with { type: 'json' };
 import { type Findings, find, fullWeight, inWords, tiedUp, workingSigners } from '../src/find.ts';
 import { type AccountEntry, MAINNET, Net, TESTNET } from '../src/network.ts';
 import { parseToken } from '../src/token.ts';
@@ -23,7 +24,8 @@ suite('tokens as they were on the real networks', () => {
 
   test('AQUA: nobody can make more', async () => {
     const token = 'AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA';
-    const found = await look('aqua', MAINNET, token);
+    // No allowance from before the count can hide.
+    const found = await look('aqua', { ...MAINNET, census }, token);
     assert.deepEqual(found.ways, []);
     assert.equal(found.complete, true);
   });

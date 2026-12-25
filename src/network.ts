@@ -20,7 +20,6 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
-import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import type { Census } from './census.ts';
 
@@ -36,7 +35,7 @@ export interface Network {
   pot?: string;
   /** Where the desk is, the example of a contract that relies on pots. */
   desk?: string;
-  /** The last time that we read all of its ledger. */
+  /** What we found when we last read all of its ledger. */
   census?: Census;
 }
 
@@ -62,7 +61,6 @@ export const MAINNET: Network = {
   ],
   horizon: 'https://horizon.stellar.org',
   explorer: 'https://stellar.expert/explorer/public',
-  census,
 };
 
 /** What the network said to one transaction. */

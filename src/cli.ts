@@ -6,6 +6,7 @@ import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { type Asset, Keypair, StrKey } from '@stellar/stellar-sdk';
+import census from '../data/mainnet-census.json' with { type: 'json' };
 import { pretty, toUnits } from './amount.ts';
 import {
   type Findings,
@@ -67,7 +68,7 @@ const { values: flags, positionals } = parseArgs({
 });
 
 const testnet = new Net(TESTNET);
-const mainnet = new Net(MAINNET);
+const mainnet = new Net({ ...MAINNET, census });
 const say = (line = '') => console.log(line);
 const day = (time: number) => new Date(time * 1000).toISOString().slice(0, 10);
 

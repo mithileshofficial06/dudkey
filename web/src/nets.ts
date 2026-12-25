@@ -22,7 +22,7 @@ export const TEST = brisk(TESTNET);
 
 let main: Promise<Net> | undefined;
 
-/** Mainnet, with what the last count found out. The page came with an earlier one. */
+/** Mainnet, with what the last count found out, unless that does not arrive. */
 export function mainnet(): Promise<Net> {
   main ??= lastCount()
     .then((census) => ({ ...MAINNET, census }))
