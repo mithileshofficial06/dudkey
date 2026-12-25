@@ -1,6 +1,15 @@
 /** Every way we know to get more out of a token, tried with real transactions. */
 
-import { Asset, Claimant, Keypair, Operation, SorobanDataBuilder, xdr } from '@stellar/stellar-sdk';
+import {
+  Asset,
+  Claimant,
+  Keypair,
+  LiquidityPoolAsset,
+  Operation,
+  SorobanDataBuilder,
+  getLiquidityPoolId,
+  xdr,
+} from '@stellar/stellar-sdk';
 import {
   type Answer,
   type Net,
@@ -9,6 +18,7 @@ import {
   Refused,
   invoke,
   own,
+  toHex,
   val,
 } from './network.ts';
 import { type Proof, claimPot } from './pot.ts';
@@ -38,6 +48,7 @@ export type Action =
 
 const NO_KEY = /bad_auth|signer does not belong/;
 const NO_ALLOWANCE = /not enough allowance/;
+const NOTHING_PROVED = /contract 110/;
 const issuer = (room: Room) => issuerOf(room.token);
 const holder = (room: Room) => room.holder.publicKey();
 const UNIT = '0.0000001';
@@ -150,6 +161,22 @@ export const ATTACKS: Attack[] = [
       price: '0.1',
     }),
   ]),
+  byMaster('pool', 'put new units into a trading pool', (room) => {
+    const pool = new LiquidityPoolAsset(Asset.native(), room.token, 30);
+    return [
+      Operation.changeTrust({ source: issuer(room), asset: pool }),
+      Operation.liquidityPoolDeposit({
+        source: issuer(room),
+        liquidityPoolId: toHex(
+          getLiquidityPoolId('constant_product', pool.getLiquidityPoolParameters()),
+        ),
+        maxAmountA: '1',
+        maxAmountB: '1',
+        minPrice: '0.5',
+        maxPrice: '2',
+      }),
+    ];
+  }),
   byMaster('add-signer', 'give another key the same rights', (room) => [
     Operation.setOptions({
       source: issuer(room),
@@ -349,12 +376,24 @@ export const ATTACKS: Attack[] = [
     }),
   },
   {
+    id: 'claim-admin',
+    by: 'anybody',
+    what: 'claim the pot by showing another admin',
+    last: true,
+    refusal: NOTHING_PROVED,
+    act: claim(
+      4,
+      () => ({ by: 'admin' }),
+      () => undefined,
+    ),
+  },
+  {
     id: 'claim-holders',
     by: 'anybody',
     what: 'claim the pot by counting the units of all holders',
     leaks: true,
     last: true,
-    refusal: /contract 110/,
+    refusal: NOTHING_PROVED,
     act: claim(
       1,
       (room) => ({ by: 'holders', holders: [holder(room)] }),

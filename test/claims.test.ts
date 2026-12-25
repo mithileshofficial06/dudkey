@@ -16,6 +16,7 @@ const text = (path: string) =>
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
 const page = text('../web/index.html');
+const readme = text('../README.md');
 
 suite('the census', () => {
   const by = (way: string) =>
@@ -33,10 +34,34 @@ suite('the census', () => {
     assert.ok(page.includes(`One of the ${by('offer').length} has ${count(largest)} holders`));
     assert.ok(page.includes(`All ${Math.round(census.entriesRead / 1e6)} million entries`));
   });
+
+  test('is told right in the README', () => {
+    const [all] = census.tokens;
+    const obeyed = by('admin').filter(({ ways }) => ways.every(({ way }) => way !== 'offer'));
+    assert.ok(readme.includes(`Their issuer is locked | ${count(all!.locked)} |`));
+    assert.ok(readme.includes(`Their issuer was deleted | ${count(all!.gone)} |`));
+    assert.ok(
+      readme.includes(
+        `**${census.leaking.length}**: ${by('offer').length} through an offer, ` +
+          `${obeyed.length} because their contract obeys another one`,
+      ),
+    );
+    assert.ok(readme.includes(`offer has ${count(largest)} of them`));
+  });
 });
 
 suite('the run on testnet', () => {
   const answers = run.attacks.map(({ id, answers }) => ({ id, ...answers }));
+
+  test('gave the numbers of the README', () => {
+    const score = (name: 'OPENED' | 'BYBOOK' | 'SEALED') => {
+      const tried = answers.flatMap((answer) => (name in answer ? [answer[name]!] : []));
+      return `${tried.filter(({ ok }) => ok).length} of ${tried.length}`;
+    };
+    assert.ok(
+      readme.includes(`| ${score('OPENED')} | **${score('BYBOOK')}** | **${score('SEALED')}** |`),
+    );
+  });
 
   test('used the contract that we name', () => {
     assert.equal(run.pot, testnet.pot);

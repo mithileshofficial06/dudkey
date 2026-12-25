@@ -1,8 +1,8 @@
 /**
  * The whole story on testnet, with real transactions:
  *
- *   npm run demo             run it
- *   npm run demo -- --save   run it and keep the results in evidence/testnet-run.*
+ *   npm run demo             run it, with all the links in .dudkey/testnet-run.md
+ *   npm run demo -- --save   put them into evidence/ instead, for everybody to see
  *
  * Three tokens start out the same. One is never locked, one is locked the way
  * the guides say, one is sealed. Every attack is tried on all three. The run
@@ -26,6 +26,13 @@ const REWARD = 100n * 10_000_000n;
 const SMALL_CHANGE = 10_000_000n;
 const A_MONTH = 30 * 24 * 60 * 60;
 const ATTACKERS = 7;
+/** On the open token each claim can win a pot of its own. */
+const POTS = 5;
+
+process.once('uncaughtException', ({ message }) => {
+  console.error(`\n${message}. The run stopped here. Start it again, each run makes new tokens.`);
+  process.exit(1);
+});
 
 const net = new Net(TESTNET);
 const started = Date.now();
@@ -73,7 +80,7 @@ const terms = (from: Party, xlm: bigint) => ({
   ends,
 });
 const openedPots = Promise.all(
-  guests[0]!.slice(0, 4).map(async (guest) => {
+  guests[0]!.slice(0, POTS).map(async (guest) => {
     const open = openPot(net, rooms.OPENED.token, terms(guest, SMALL_CHANGE));
     return must('pot', await net.call(guest, open));
   }),
@@ -180,7 +187,9 @@ function moved(model: Prepared, name: Name, me: Party): Prepared {
     ['OPENED', name],
     ...guests[0]!.map(({ address }): [string, string] => [address, me.address]),
   ];
-  if (name === 'SEALED') names.push(['"u32":1', '"u32":0']); // It has a single pot.
+  // They have fewer pots, so several claims go for the last one.
+  const last = name === 'SEALED' ? 0 : 1;
+  for (let pot = last + 1; pot < POTS; pot++) names.push([`{"u32":${pot}}`, `{"u32":${last}}`]);
   return sameFor(model, names);
 }
 
@@ -220,22 +229,21 @@ say(
 say(`The pot contract: ${net.link('contract', potContract(net))}`);
 say(`${((Date.now() - started) / 60_000).toFixed(1)} minutes`);
 
-if (process.argv.includes('--save')) {
-  const evidence = {
-    network: TESTNET.name,
-    ranAt: new Date(started).toISOString(),
-    pot: potContract(net),
-    tokens: NAMES.map((name) => `${name}:${issuerOf(rooms[name].token)}`),
-    asExpected: wrong.length === 0,
-    steps,
-    attacks: [...rows.values()],
-  };
-  const folder = new URL('../evidence/', import.meta.url);
-  await mkdir(folder, { recursive: true });
-  await writeFile(new URL('testnet-run.json', folder), `${JSON.stringify(evidence, null, 2)}\n`);
-  await writeFile(new URL('testnet-run.md', folder), readable(evidence));
-  say('Saved in evidence/testnet-run.md and evidence/testnet-run.json');
-}
+const record = {
+  network: TESTNET.name,
+  ranAt: new Date(started).toISOString(),
+  pot: potContract(net),
+  tokens: NAMES.map((name) => `${name}:${issuerOf(rooms[name].token)}`),
+  asExpected: wrong.length === 0,
+  steps,
+  attacks: [...rows.values()],
+};
+const folder = process.argv.includes('--save') ? 'evidence' : '.dudkey';
+const kept = new URL(`../${folder}/`, import.meta.url);
+await mkdir(kept, { recursive: true });
+await writeFile(new URL('testnet-run.json', kept), `${JSON.stringify(record, null, 2)}\n`);
+await writeFile(new URL('testnet-run.md', kept), readable(record));
+say(`Every transaction with its link: ${folder}/testnet-run.md`);
 if (wrong.length > 0) {
   console.error(`\nNOT AS EXPECTED:\n${wrong.join('\n')}`);
   process.exitCode = 1;

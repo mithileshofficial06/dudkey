@@ -17,9 +17,11 @@ Nobody has to judge the claim: a contract watches it happen and pays.
 
 ## The problem
 
-A team says "our supply is fixed", takes the other signers away and turns the master key off.
-Explorers now show a locked issuer. But a lock only stops new signatures. What was handed out
-before goes on working:
+A team says "our supply is fixed". The standard for Stellar tokens has a field for this
+promise, [`fixed_number`](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md),
+but that is a line in a text file. So the team takes the other signers away and turns the
+master key off, and explorers show a locked issuer. But a lock only stops new signatures. What
+was handed out before goes on working:
 
 - an **allowance**: an old partner can make units for up to 180 days,
 - an **open offer** of the issuer: it makes units for whoever buys,
@@ -67,8 +69,12 @@ many units of a classic token exist. So it asks for one of four things that it c
 | `admin`     | The token's contract names an admin other than the issuer                    |
 | `holders`   | The balances of the listed holders add up to more than was promised          |
 
-If nobody can, the money goes back after the end date. The contract has no owner, no upgrade
-and no pause. An honest team pays nothing but the wait.
+Each of the four has won pots [on testnet](evidence/testnet-run.md). If nobody can show one, the
+money goes back after the end date. The contract has no owner, no upgrade and no pause. An
+honest team pays nothing but the wait.
+
+One call reads a pot: who promised what, how much is behind it, and whether it was broken. A
+wallet or an exchange can show that next to the token.
 
 **Who it is for:** teams that issue a token with a fixed supply and have to be believed, and
 the exchanges and holders who have to believe them.
@@ -85,11 +91,11 @@ npm run demo
 ```
 
 In two to three minutes this makes three tokens on testnet, all with the same leftovers. Then
-it tries everything we know on each of them, with real transactions, and prints the links:
+it tries everything we know on each of them, with real transactions, and keeps all the links:
 
 |                   | OPENED, not locked | BYBOOK, locked the usual way | SEALED      |
 | ----------------- | ------------------ | ---------------------------- | ----------- |
-| Attacks that work | 28 of 30           | **4 of 30**                  | **0 of 33** |
+| Attacks that work | 30 of 32           | **4 of 32**                  | **0 of 35** |
 | The 100 XLM       |                    | taken with an old allowance  | still there |
 
 The two that fail on OPENED fail for everybody. The three more on SEALED use a copy of the
