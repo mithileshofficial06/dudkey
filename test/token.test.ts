@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { Asset } from '@stellar/stellar-sdk';
-import { issuerOf, parseToken } from '../src/token.ts';
+import { issuerOf, parseAddress, parseToken } from '../src/token.ts';
 
 const CIRCLE = 'GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN';
 
@@ -25,10 +25,22 @@ test('anything else is refused', () => {
     CIRCLE,
     `:${CIRCLE}`,
     `THIRTEENCHARS:${CIRCLE}`,
-    `USDC:${CIRCLE.slice(0, -1)}A`, // One letter is wrong.
     `USDC:${CIRCLE} and more`,
   ]) {
     assert.throws(() => parseToken(text), /CODE:ISSUER/, text);
+  }
+  assert.throws(
+    () => parseToken(`USDC:${CIRCLE.slice(0, -1)}A`),
+    /letters in this issuer is wrong/,
+  );
+});
+
+test('an address is an account or a contract', () => {
+  const contract = Asset.native().contractId('some network');
+  assert.equal(parseAddress(` ${CIRCLE}\n`), CIRCLE);
+  assert.equal(parseAddress(contract), contract);
+  for (const text of ['', 'nobody', CIRCLE.slice(1), `${CIRCLE}A`]) {
+    assert.throws(() => parseAddress(text), /Not an address/, text);
   }
 });
 

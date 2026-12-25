@@ -64,6 +64,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   if (strangers) throw new Error(`The issuer alone cannot seal this: ${inWords(strangers)}`);
   const sign = found.ways.find((way) => way.way === 'sign');
   if (!sign) throw new Error('This issuer is locked already');
+  await canReceive(net, issuer, refundTo);
 
   // After an interrupted run the new key is in place, and the pot may be there too.
   const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
@@ -72,6 +73,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
     throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
   if (pot && resumed && (await isOpen(net, token, { ...pot, refundTo }))) pot = undefined;
   if (pot) {
+    if (pot.ends <= Date.now() / 1000) throw new Error('A pot has to stay for a while');
     if (pot.most !== undefined) await promise(net, token, pot.most);
     else if (found.hasContract && !found.young)
       throw new Error('Contracts may own more than anybody counts. Say how many units there are');
@@ -144,6 +146,25 @@ async function promise(net: Net, token: Asset, most?: bigint): Promise<bigint> {
 
 /** Stops before anything has changed, if there is not enough XLM to finish. */
 export async function canPay(net: Net, issuer: string, ways: Way[], xlm: bigint): Promise<void> {
+  const missing = await missingXlm(net, issuer, ways, xlm);
+  if (missing <= 0n) return;
+  throw new Error(`The issuer needs ${fromUnits(missing)} more XLM for the pot and the fees`);
+}
+
+/** Stops before anything has changed, if the money has no good place to go back to. */
+export async function canReceive(net: Net, issuer: string, refundTo: string): Promise<void> {
+  if (refundTo === issuer) throw new Error('A locked issuer could never use what it gets back');
+  if (!(await net.account(refundTo))) throw new Error(`There is no account ${refundTo}`);
+}
+
+/** How much more XLM the issuer needs for a pot of `xlm`. Below zero, it has some to spare. */
+export async function missingXlm(
+  net: Net,
+  issuer: string,
+  ways: Way[],
+  xlm: bigint,
+): Promise<bigint> {
+  if (xlm <= 0n) throw new Error('A pot needs some XLM');
   const account = await read(net, issuer);
   // Each offer and each signer that goes sets half an XLM free. The new key needs one half.
   const going = ways.reduce((count, way) => {
@@ -152,9 +173,7 @@ export async function canPay(net: Net, issuer: string, ways: Way[], xlm: bigint)
     return count + way.signers.filter(({ key }) => key !== issuer).length;
   }, 0);
   const reserve = tiedUp(account) + BigInt(1 - going) * HALF_XLM;
-  const missing = xlm + FEES + reserve - BigInt(account.balance);
-  if (missing <= 0n) return;
-  throw new Error(`The issuer needs ${fromUnits(missing)} more XLM for the pot and the fees`);
+  return xlm + FEES + reserve - BigInt(account.balance);
 }
 
 async function read(net: Net, address: string) {

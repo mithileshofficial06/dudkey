@@ -36,6 +36,8 @@ export class Pretend {
   balance = 1500_000_000n;
   supply = '1000';
   gone = false;
+  /** An address without an account. All others have one. */
+  nobody: string | undefined;
   /** Whether the issuer was made only days ago. */
   young = true;
   /** The ledger in which the issuer's account last changed. */
@@ -128,8 +130,8 @@ export class Pretend {
     return question(this as never);
   }
 
-  async account(): Promise<AccountEntry | undefined> {
-    return this.gone ? undefined : this.#entry();
+  async account(address: string): Promise<AccountEntry | undefined> {
+    return this.gone || address === this.nobody ? undefined : this.#entry();
   }
 
   async ledger(): Promise<number> {

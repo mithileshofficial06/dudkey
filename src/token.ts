@@ -7,10 +7,20 @@ import { type Net, invoke, val } from './network.ts';
 export function parseToken(text: string): Asset {
   const [, code, issuer] =
     /^\s*([a-zA-Z0-9]{1,12})[:-](G[A-Z2-7]{55})(?:-[12])?\s*$/.exec(text) ?? [];
-  if (!code || !issuer || !StrKey.isValidEd25519PublicKey(issuer)) {
+  if (!code || !issuer) {
     throw new Error('A token is written CODE:ISSUER, for example USDC:GA5Z...KZVN');
   }
+  if (!StrKey.isValidEd25519PublicKey(issuer)) {
+    throw new Error('One of the letters in this issuer is wrong');
+  }
   return new Asset(code, issuer);
+}
+
+/** An account or a contract. Both can hold an allowance. */
+export function parseAddress(text: string): string {
+  const address = text.trim();
+  if (StrKey.isValidEd25519PublicKey(address) || StrKey.isValidContract(address)) return address;
+  throw new Error(`Not an address: ${address || 'nothing'}`);
 }
 
 /** The account that issues a token. */

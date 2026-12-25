@@ -21,8 +21,8 @@ import { type Pot, claimPot, readPots, refundPot } from './pot.ts';
 import { investigate } from './proof.ts';
 import { homeOf, inspect, toJson } from './report.ts';
 import { furnish } from './rooms.ts';
-import { canPay, seal } from './seal.ts';
-import { issuerOf, parseToken } from './token.ts';
+import { canPay, canReceive, seal } from './seal.ts';
+import { issuerOf, parseAddress, parseToken } from './token.ts';
 
 const HELP = `
   npm run dudkey find   CODE:ISSUER   every way in which more of a token can still be made
@@ -75,7 +75,7 @@ const day = (time: number) => new Date(time * 1000).toISOString().slice(0, 10);
 
 async function showWays(token: Asset): Promise<void> {
   const net = flags.testnet ? testnet : await homeOf(token, mainnet, testnet);
-  const spenders = flags.spender.map(address);
+  const spenders = flags.spender.map(parseAddress);
   if (flags.json) return say(toJson(await inspect(net, token, spenders)));
   const found = await find(net, token, spenders);
   say(`${token.getCode()} on ${net.network.name}, ledger ${found.ledger.toLocaleString('en')}`);
@@ -103,7 +103,7 @@ async function sealToken(token: Asset): Promise<void> {
   const code = token.getCode();
   const account = await testnet.account(issuer);
   if (!account) throw new Error('There is no such issuer on testnet. Mainnet has to wait.');
-  const spenders = flags.spender.map(address);
+  const spenders = flags.spender.map(parseAddress);
   const found = await find(testnet, token, spenders);
   listWays(found);
   if (found.ways.every(({ way }) => way !== 'sign')) throw new Error('It is locked already.');
@@ -128,8 +128,7 @@ async function sealToken(token: Asset): Promise<void> {
     flags['refund-to'],
     'Who gets the spare XLM now, and the pot if nobody wins it?',
     async (text) => {
-      if (address(text) === issuer) throw new Error('That one is about to be locked.');
-      if (!(await testnet.account(text))) throw new Error('There is no such account.');
+      await canReceive(testnet, issuer, address(text));
       return text;
     },
   );
