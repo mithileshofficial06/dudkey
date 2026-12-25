@@ -22,7 +22,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { createGunzip, gunzipSync } from 'node:zlib';
+import { createGunzip } from 'node:zlib';
 import { Asset, StellarToml, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
 import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
@@ -239,31 +239,6 @@ for (const hash of chosen) {
   );
 }
 
-/** When a ledger was closed. The archive has a file for every 64 of them, up to this one. */
-async function closedAt(ledger: number): Promise<Date> {
-  const hex = ledger.toString(16).padStart(8, '0');
-  const path = `${hex.slice(0, 2)}/${hex.slice(2, 4)}/${hex.slice(4, 6)}/ledger-${hex}.xdr.gz`;
-  const response = await fetch(`${ARCHIVE}/ledger/${path}`);
-  if (!response.ok) throw new Error(`ledger ${ledger}: ${response.status}`);
-  const file = gunzipSync(await response.arrayBuffer());
-  const first = file.subarray(4, 4 + (file.readUInt32BE(0) & 0x7fffffff));
-  const { header } = xdr.LedgerHeaderHistoryEntry.fromXdr(first);
-  return new Date(Number(header.scpValue.closeTime) * 1000);
-}
-
-/** The first ledger of that day or later, give or take 64. */
-async function ledgerOf(day: Date): Promise<number> {
-  let before = 0;
-  let after = (state.currentLedger + 1) / 64;
-  while (after - before > 1) {
-    const middle = Math.floor((before + after) / 2);
-    const ledger = middle * 64 + 63;
-    if ((await again(`ledger ${ledger}`, () => closedAt(ledger))) < day) before = middle;
-    else after = middle;
-  }
-  return after * 64;
-}
-
 const nameOf = (token: string) => {
   const issuer = StrKey.encodeEd25519PublicKey(Buffer.from(token.slice(0, 32), 'latin1'));
   return `${token.slice(33)}:${issuer}`;
@@ -276,11 +251,6 @@ console.log(`${holders.size} tokens of ${issuers.length} issuers`);
 /** What the network says about each issuer right now. */
 const net = new Net(MAINNET);
 const locked = new Set<string>();
-/** Issuers that did not exist a year ago. Whoever locked one of them did it since then. */
-const young = new Set<string>();
-const aYearAgo = new Date();
-aYearAgo.setFullYear(aYearAgo.getFullYear() - 1);
-const firstOfTheYear = await ledgerOf(aYearAgo);
 const gone = new Set(issuers);
 /** The websites that issuers name on the ledger. */
 const sites = new Map<string, string>();
@@ -296,12 +266,7 @@ await inParallel(batches, AT_ONCE, async (batch) => {
     const account = val.value.toJson() as unknown as AccountEntry & { home_domain: string };
     gone.delete(account.account_id);
     if (account.home_domain) sites.set(account.account_id, account.home_domain);
-    if (workingSigners(account).length > 0) continue;
-    locked.add(account.account_id);
-    // An account numbers its transactions from the ledger that made it, times 2^32. A few
-    // have jumped ahead, some of them further than any ledger.
-    const madeIn = Number(BigInt(account.seq_num) >> 32n);
-    if (madeIn >= firstOfTheYear && madeIn <= state.currentLedger) young.add(account.account_id);
+    if (workingSigners(account).length === 0) locked.add(account.account_id);
   }
 });
 
@@ -339,7 +304,6 @@ const bySize = [1, 10, 100, 1000].map((atLeast) => {
     holdersAtLeast: atLeast,
     tokens: tokens.length,
     locked: among(locked),
-    lockedWithinAYear: among(young),
     gone: among(gone),
   };
 });
@@ -348,17 +312,17 @@ const trusted = [...holders].filter(([, count]) => count >= MANY).map(([name]) =
 const withSite = trusted.filter((name) => sites.has(issuerIn(name)));
 const bySite = Map.groupBy(withSite, (name) => sites.get(issuerIn(name))!);
 /** Tokens whose own team says that there will never be more than so many, see SEP-1. */
-const promised = new Set<string>();
+const promised = new Map<string, string>();
 let answered = 0;
 await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
   const options = { timeout: 10_000, allowedRedirects: 3 };
-  const asked = StellarToml.Resolver.resolve(site, options);
-  const file = await asked.catch(() => undefined);
+  const file = await StellarToml.Resolver.resolve(site, options).catch(() => undefined);
   if (!file) return;
   answered++;
   for (const { code, issuer, fixed_number, max_number } of [file.CURRENCIES ?? []].flat()) {
     const name = `${code}:${issuer}`;
-    if (names.includes(name) && (fixed_number ?? max_number) !== undefined) promised.add(name);
+    const most = fixed_number ?? max_number;
+    if (names.includes(name) && most !== undefined) promised.set(name, String(most));
   }
 });
 console.log(`${answered} of ${bySite.size} websites answered, ${promised.size} promises`);
@@ -366,7 +330,6 @@ console.log(`${answered} of ${bySite.size} websites answered, ${promised.size} p
 const result = {
   network: 'mainnet',
   ledger: state.currentLedger,
-  ledgerAYearAgo: firstOfTheYear,
   readAt: new Date().toISOString(),
   buckets: chosen.length,
   bytesRead: seen.bytes,
@@ -376,18 +339,19 @@ const result = {
   /** Deleted accounts. Whoever has the old key can pay for the account and is back. */
   goneIssuers: gone.size,
   tokens: bySize,
-  promises: {
-    holdersAtLeast: MANY,
-    websites: bySite.size,
-    answered,
-    tokens: promised.size,
-    /** These have kept to it as far as the usual lock goes. The others can make more. */
-    locked: [...promised].filter((name) => locked.has(issuerIn(name))).length,
-  },
   tokenContracts: seen.contracts.size,
   tokensWithAnotherAdmin: seen.admins.size,
   allowancesOfAnyKind: seen.allowances.size,
   leaking: leaking.sort((a, b) => b.holders - a.holders),
+  websites: { holdersAtLeast: MANY, named: bySite.size, answered },
+  promised: [...promised]
+    .map(([token, most]) => ({
+      token,
+      holders: holders.get(token)!,
+      most,
+      locked: locked.has(issuerIn(token)),
+    }))
+    .sort((a, b) => b.holders - a.holders),
 };
 const text = JSON.stringify(
   result,
