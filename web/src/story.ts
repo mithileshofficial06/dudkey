@@ -591,15 +591,12 @@ export class Story {
       const { token, report } = await look(text);
       if (turn !== this.#looked) return;
       const told = this.#found(token, report);
-      // What the team wants to be open is no prize for a thief.
-      if (report.ways.some(isMeant)) return;
+      // For a token that is still open this would only help a thief.
+      if (report.ways.length > 0) return;
       const xlm = await loot(token).catch(() => 0n);
       if (turn !== this.#looked || xlm === 0n) return;
       const most = `${thousands(Math.ceil(Number(xlm) / 1e7))} XLM`;
-      told.means +=
-        report.ways.length > 0
-          ? ` New units would sell for up to ${most} right now.`
-          : ` It should be more than ${most}, because new units would sell for that right now.`;
+      told.means += ` It should be more than ${most}, because new units would sell for that right now.`;
       guide.done('look', told);
     } catch (error) {
       if (turn !== this.#looked) return;

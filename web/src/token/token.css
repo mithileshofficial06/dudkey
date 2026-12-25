@@ -283,6 +283,38 @@ html {
   padding: 2em 2.1em;
 }
 
+.careful {
+  color: var(--red);
+}
+
+/* What speaks for a yes, and what against it. */
+.rules {
+  display: grid;
+  gap: 0.3em;
+  margin-top: 0.4em;
+}
+.rules li {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+}
+.rules li::before {
+  content: '';
+  flex: none;
+  width: 0.52em;
+  height: 0.52em;
+  margin: 0 0.12em;
+  background: var(--coral);
+  transform: rotate(45deg);
+}
+.rules .ok::before {
+  width: 0.8em;
+  height: 0.66em;
+  margin: 0 -0.02em;
+  background: #1f6b67;
+  clip-path: polygon(0 52%, 16% 34%, 38% 60%, 84% 0, 100% 14%, 40% 100%);
+  transform: none;
+}
 .keys li {
   display: grid;
   grid-template-columns: 5.6em 1fr;
@@ -300,11 +332,11 @@ html {
 .keys .small {
   margin-top: 0.15em;
 }
-.row ul:not(.keys, .leaks, .log) li {
+.row ul:not(.keys, .leaks, .log, .rules) li {
   padding-left: 1.1em;
   text-indent: -1.1em;
 }
-.row ul:not(.keys, .leaks, .log) li::before {
+.row ul:not(.keys, .leaks, .log, .rules) li::before {
   content: '';
   display: inline-block;
   width: 0.5em;
@@ -554,6 +586,17 @@ input[type='radio']:checked {
   .letterhead p:not(.serial) {
     display: none;
   }
+  .letterhead {
+    column-gap: 0.7em;
+  }
+  .house,
+  .serial b {
+    white-space: nowrap;
+  }
+  .serial b {
+    font-size: clamp(1.2em, 4.6vw, 1.9em);
+    letter-spacing: 0.05em;
+  }
   .row {
     display: block;
     padding: 0.9em 18px 1em;
@@ -573,7 +616,7 @@ input[type='radio']:checked {
     gap: 0.9em;
   }
   .leaks li {
-    grid-template-columns: 7.5em 1fr;
+    grid-template-columns: 9em 1fr;
     gap: 0 0.8em;
   }
   .leaks span:last-child {

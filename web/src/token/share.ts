@@ -3,6 +3,7 @@
 import { badge } from '../../../src/badge.ts';
 import type { Report } from '../../../src/report.ts';
 import { copied, el } from '../parts.ts';
+import { DAYS } from './decision.ts';
 import { row } from './register.ts';
 
 /** Each link names the network, so that nobody has to guess it later. */
@@ -24,7 +25,7 @@ export function shareRow(report: Report): HTMLElement {
     ),
     copied(
       'For a wallet or an exchange, as data',
-      `import { check } from '${at('../dudkey.js')}'\nconst { verdict, complete, ways, backing } = await check('${name}', { network: '${network}' })`,
+      `import { decide } from '${at('../dudkey.js')}'\nconst { yes, rules, report } = await decide('${name}', { network: '${network}', days: ${DAYS} })`,
     ),
     el(
       'p',

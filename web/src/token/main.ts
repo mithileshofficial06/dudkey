@@ -10,6 +10,7 @@ import { addressOf, asked, netOf } from '../nets.ts';
 import { $, away, el, waiting } from '../parts.ts';
 import { bet } from './backer.ts';
 import { actionFor } from './claim.ts';
+import { decisionRow } from './decision.ts';
 import { leaksRow, makeRow, searchRow } from './lobby.ts';
 import { type Job, finish, interrupted, order } from './locksmith.ts';
 import { type Look, paint, say, show } from './photo.ts';
@@ -104,6 +105,7 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
     keysRow(net, report, lookFor, suspects),
     potRow(net, report, actionFor(job)),
     turnRow(job),
+    decisionRow(net, token, report),
     shareRow(report),
     searchRow('Another'),
   );

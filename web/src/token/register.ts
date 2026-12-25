@@ -1,7 +1,7 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
 import { pretty } from '../../../src/amount.ts';
-import { promiseInWords } from '../../../src/census.ts';
+import { promiseInWords, thousands } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import type { Net } from '../../../src/network.ts';
 import { type Pot, potContract, stands } from '../../../src/pot.ts';
@@ -40,12 +40,21 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
     stamp(report),
     el('p', { className: 'code' }, codeOf(report)),
     small('Made by ', link, ` on ${report.network}`),
+    ...(report.namesake ? [careful(report, report.namesake.holders)] : []),
     small(
       `Anybody can call a token ${codeOf(report)}, so compare who made it. `,
       'This page says who can make more of it, not what it is worth.',
     ),
   );
 }
+
+/** Most people only look at the name. The other token is not linked, it may be no better. */
+const careful = (report: Report, holders: number) =>
+  el(
+    'p',
+    { className: 'lead careful' },
+    `This is not the ${codeOf(report)} with ${thousands(holders)} holders.`,
+  );
 
 export function supplyRow(report: Report): HTMLElement {
   const { supply, trustlines, promised } = report;
