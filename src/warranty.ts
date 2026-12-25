@@ -93,8 +93,10 @@ export async function readSale(net: Net, number: number): Promise<Sale | undefin
   return { seller, token, pot, buyer: buyer ?? undefined, until: Number(until), ...terms, time };
 }
 
-/** What the contract means by its numbers. */
+/** What the contract means by its numbers. The first one is from the token's contract. */
 const REFUSALS: Record<string, string> = {
+  10: 'This account does not own enough for that',
+  201: 'There must be something to sell, and some of its price has to stay back for a while',
   202: 'There is no such pot',
   203: 'The pot behind it is closed',
   204: 'The pot behind it ends before the warranty would',
@@ -105,9 +107,9 @@ const REFUSALS: Record<string, string> = {
   209: 'Nobody has bought it yet, or the warranty is not over',
 };
 
-/** Why a call was refused. Other contracts have numbers of their own, and words to go with them. */
+/** Why a call was refused, in our words if we have some and else in those of the network. */
 export const whyNot = ({ said }: Pick<Answer, 'said'>): string =>
-  REFUSALS[/contract (2\d\d)\b/.exec(said)?.[1] ?? ''] ?? said;
+  REFUSALS[/\(contract (\d+)\)/.exec(said)?.[1] ?? ''] ?? said;
 
 /** The pot that covers a warranty of so many seconds, with the most money in it. */
 export function potFor(pots: Pot[], supply: bigint, now: number, time: number): number | undefined {

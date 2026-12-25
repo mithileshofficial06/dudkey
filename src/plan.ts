@@ -30,7 +30,7 @@ export interface Done {
   transaction?: string | undefined;
 }
 
-const DAY = 24 * 60 * 60;
+export const DAY = 24 * 60 * 60;
 
 /** Ends that many days from now. A plan that asked for the same before keeps its end. */
 export function endOf(days: number, now: number, before?: Plan): number {

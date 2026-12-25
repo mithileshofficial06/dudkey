@@ -31,6 +31,15 @@ suite('the command line', () => {
     assert.equal(stdout, dudkey().stdout);
   });
 
+  test('knows a sale by its number', () => {
+    for (const words of [['buy', 'TRYME'], ['settle', '1x'], ['buy']]) {
+      const { status, stdout, stderr } = dudkey(...words);
+      assert.equal(status, 1);
+      assert.equal(stdout, '');
+      assert.match(stderr, /A sale has a number/);
+    }
+  });
+
   test('says how a token is written', () => {
     const { status, stdout, stderr } = dudkey('find', 'USDC');
     assert.equal(status, 1);

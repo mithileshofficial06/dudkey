@@ -9,7 +9,14 @@ import testnet from '../deployments/testnet.json' with { type: 'json' };
 import { Net, TESTNET } from '../src/network.ts';
 import { type Pot, type Proof, claimPot, openPot, refundPot } from '../src/pot.ts';
 import { contractOf } from '../src/token.ts';
-import { buyUnits, offerUnits, potFor, settleSale, withdrawUnits } from '../src/warranty.ts';
+import {
+  buyUnits,
+  offerUnits,
+  potFor,
+  settleSale,
+  whyNot,
+  withdrawUnits,
+} from '../src/warranty.ts';
 
 const code = (name: string) =>
   readFileSync(new URL(`../artifacts/dudkey_${name}.wasm`, import.meta.url));
@@ -104,6 +111,18 @@ suite('the warranty understands', () => {
     assert.deepEqual(await heard('warranty', settleSale(net, 4)), { asks: 'settle', number: 4 });
     const back = { asks: 'withdraw', number: 4 };
     assert.deepEqual(await heard('warranty', withdrawUnits(net, 4)), back);
+  });
+
+  test('that people want words and not numbers', async () => {
+    const reasons = (await contract.Spec.fromWasm(contracts.warranty.code)).errorCases();
+    assert.equal(reasons.length, 9);
+    for (const { value } of reasons) {
+      const words = whyNot({ said: `failing with contract error (contract ${value})` });
+      assert.doesNotMatch(words, /\d/);
+    }
+    // What somebody else refuses keeps its words.
+    assert.equal(whyNot({ said: 'refused (contract 110)' }), 'refused (contract 110)');
+    assert.equal(whyNot({ said: 'tx_bad_auth' }), 'tx_bad_auth');
   });
 
   test('which pot is good for a warranty', () => {

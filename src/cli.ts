@@ -2,8 +2,7 @@
 /** The command line. `npm run dudkey` shows what it can do. */
 
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
-import { stdin, stdout } from 'node:process';
-import { createInterface } from 'node:readline/promises';
+import { stdin } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { type Asset, Keypair, StrKey } from '@stellar/stellar-sdk';
@@ -21,13 +20,24 @@ import {
   workingSigners,
 } from './find.ts';
 import { type Answer, MAINNET, Net, type Party, TESTNET, own } from './network.ts';
-import { type Done, type Plan, endOf, optionsOf } from './plan.ts';
+import { DAY, type Done, type Plan, endOf, optionsOf } from './plan.ts';
 import { type Pot, claimPot, readPots, refundPot, stands, vouches } from './pot.ts';
 import { investigate } from './proof.ts';
 import { type Report, homeOf, inspect, toJson } from './report.ts';
 import { furnish } from './rooms.ts';
 import { canPay, canReceive, fillPot, ownsNothing, seal } from './seal.ts';
+import { ask, askKey } from './terminal.ts';
 import { issuerOf, parseAddress, parseToken } from './token.ts';
+import {
+  type Sale,
+  buyUnits,
+  offerUnits,
+  potFor,
+  readSale,
+  settleSale,
+  whyNot,
+  withdrawUnits,
+} from './warranty.ts';
 
 const HELP = `
   npm run dudkey find   CODE:ISSUER   who can still make more of a token
@@ -36,6 +46,10 @@ const HELP = `
   npm run dudkey pot    CODE:ISSUER   the pots of a token, and what they promise
   npm run dudkey claim  CODE:ISSUER   take the money, if you can show that a promise is false
   npm run dudkey refund CODE:ISSUER   send back what nobody won in time
+  npm run dudkey sell   CODE:ISSUER   sell some of a locked token with a warranty
+  npm run dudkey buy    NUMBER        buy what somebody sells under that number
+  npm run dudkey settle NUMBER        after a sale: pay out what stayed back. Before it: take
+                                      back what nobody has bought
   npm run dudkey new                  make a test token to try all this on
 
 find reads mainnet and testnet. Everything else works on testnet only.
@@ -44,13 +58,16 @@ Each question can be answered in advance. Put two dashes before the options:
   npm run dudkey -- seal CODE:ISSUER --pot 100 --days 365 --refund-to G...
 
   --pot XLM            seal, back: how much to put behind the promise
-  --days NUMBER        seal, back: how long it stays there
-  --most AMOUNT        seal, back: how many units there are, if our count may miss some
+  --days NUMBER        seal, back: how long it stays there. sell: how long the warranty is
+  --most AMOUNT        seal, back, buy: how many there are, if our count may miss some
   --refund-to ADDRESS  seal, back: who gets the pot if nobody wins it. After a seal this
                        account also gets the spare XLM of the issuer, at once
   --to ADDRESS         claim: who gets the money
+  --amount AMOUNT      sell: how much of the token
+  --price XLM          sell: for all of it
+  --keep XLM           sell: the part of the price that stays back until the warranty is over
   --spender ADDRESS    look for an allowance of this address, however old
-  --yes                seal, back: take the usual answers, and do not ask whether you mean it
+  --yes                take the usual answers, and do not ask whether you mean it
   --mainnet, --testnet find: look there, instead of where the token is known
   --json               find: answer in JSON, with the supply and the pots
 
@@ -65,6 +82,9 @@ const { values: flags, positionals } = parseArgs({
     most: { type: 'string' },
     'refund-to': { type: 'string' },
     to: { type: 'string' },
+    amount: { type: 'string' },
+    price: { type: 'string' },
+    keep: { type: 'string' },
     spender: { type: 'string', multiple: true, default: [] },
     yes: { type: 'boolean', default: false },
     mainnet: { type: 'boolean', default: false },
@@ -295,10 +315,7 @@ async function backToken(token: Asset): Promise<void> {
   if (counted === 0n) throw new Error(`\nNobody has any ${code} on testnet.`);
 
   say();
-  const given = keysFromScript()?.[0];
-  const key = given ?? (await askKey('Secret key of the account that pays:'));
-  if (!key) throw new Error('Without a key nobody can pay.');
-  const payer = own(key);
+  const payer = await whoPays('Secret key of the account that pays');
   const refundTo = await want(
     flags['refund-to'],
     'Who gets it back if nobody wins it?',
@@ -477,17 +494,126 @@ async function refundPots(token: Asset): Promise<void> {
   }
 }
 
+/** Sells some of a locked token. A part of the price stays back, in case it is not locked. */
+async function sellSome(token: Asset): Promise<void> {
+  const code = token.getCode();
+  const report = await inspect(testnet, token, flags.spender.map(parseAddress));
+  const { ways, pots, supply, time } = report;
+  listWays(report);
+  if (ways.length > 0) throw new Error('\nWhoever can use that would take what stays back.');
+
+  say();
+  const seller = await somebody('Secret key of the account that sells:');
+  const units = await want(flags.amount, `How many ${code} do you sell?`, something);
+  const price = await want(flags.price, 'For how much XLM in all?', something);
+  const kept = await want(
+    flags.keep,
+    'How much of that stays back until the warranty is over?',
+    (text) => {
+      if (something(text) > price) throw new Error('That is more than the price.');
+      return toUnits(text);
+    },
+    fromUnits(price),
+  );
+  const days = await want(flags.days, 'For how many days?', wholeNumber, '30');
+  const pot = potFor(pots, supply, time, days * DAY);
+  if (pot === undefined) {
+    throw new Error(`No pot of ${code} stays for so long. With "back" anybody can open one.`);
+  }
+
+  say(`\nYou sell ${pretty(units)} ${code} for ${pretty(price)} XLM. The buyer gets them at once.`);
+  say(`${pretty(kept)} XLM of the price stay with a contract for ${days} days from then on.`);
+  say(`If somebody shows in that time that more ${code} can be made, the buyer gets them back.`);
+  say(`If nobody does, they are yours. The proof has to be made at pot ${pot}, which ends on`);
+  say(`${day(pots[pot]!.ends)}. So nobody can buy after ${day(pots[pot]!.ends - days * DAY)}.\n`);
+  await sure(code);
+  const terms = { units, price, kept, time: days * DAY };
+  const offer = offerUnits(testnet, token, { seller: seller.address, pot, ...terms });
+  const { value, hash } = must(await testnet.call(seller, offer));
+  say(`Sale ${value}: ${testnet.link('tx', hash!)}\n`);
+  say(`To buy it                            npm run dudkey buy ${value}`);
+  say(`To take it back, while nobody has    npm run dudkey settle ${value}`);
+}
+
+/** Pays for what somebody sells, once we have looked at the token and at the pot behind it. */
+async function buySome(number: number): Promise<void> {
+  const { sale, token } = await saleWith(number);
+  if (sale.buyer) throw new Error('Somebody has bought it already.');
+  const code = token.getCode();
+  const report = await inspect(testnet, token, flags.spender.map(parseAddress));
+  const { ways, pots, supply, time } = report;
+  const pot = pots[sale.pot]!;
+  say(`${code}:${issuerOf(token)}\n`);
+  listWays(report);
+  if (ways.length > 0) throw new Error('\nMore of it can still be made. Nothing was paid.');
+  say();
+  describe(pot, sale.pot, token, supply, time);
+  const most = flags.most ? toUnits(flags.most.replaceAll(',', '')) : supply;
+  if (pot.most > most) {
+    const why = `It allows for ${pretty(pot.most)} ${code}, and we count ${pretty(supply)}`;
+    throw new Error(`\n${why}. If you know why, add --most ${fromUnits(pot.most)}`);
+  }
+
+  say();
+  const buyer = await whoPays('Secret key of the account that buys');
+  say(`You pay ${pretty(sale.price)} XLM and get ${pretty(sale.units)} ${code} at once.`);
+  say(`${pretty(sale.kept)} XLM of that stay with a contract until ${minute(time + sale.time)}.`);
+  say(`If somebody shows before then that more ${code} can be made, you get them back.`);
+  say('If nobody does, they go to the seller.\n');
+  await sure(code);
+  const buy = buyUnits(testnet, number, buyer.address, most);
+  say(`Bought: ${testnet.link('tx', must(await testnet.call(buyer, buy)).hash!)}\n`);
+  say(`To pay out what stayed back  npm run dudkey settle ${number}`);
+}
+
+/** Ends a sale: with the money for whoever it belongs to, or before that with the units. */
+async function settle(number: number): Promise<void> {
+  const { sale, token } = await saleWith(number);
+  const { seller, buyer, units, kept, until } = sale;
+  if (!buyer) {
+    say(`Nobody has bought these ${pretty(units)} ${token.getCode()}.`);
+    const owner = await somebody('Secret key of the seller, who can take them back:');
+    if (owner.address !== seller) throw new Error(`They belong to ${seller}`);
+    const { hash } = must(await testnet.call(owner, withdrawUnits(testnet, number)));
+    return say(`They are back: ${testnet.link('tx', hash!)}`);
+  }
+  const answer = await testnet.call(await passerBy(), settleSale(testnet, number));
+  if (/contract 209\b/.test(answer.said)) {
+    throw new Error(`Nobody has shown the promise false. The warranty ends on ${minute(until)}.`);
+  }
+  const { value: held, hash } = must(answer);
+  const [what, who, to] = held ? ['held', 'seller', seller] : ['was broken', 'buyer', buyer];
+  say(`The promise ${what}, so the ${who} gets the ${pretty(kept)} XLM that stayed back.`);
+  say(`  ${who.padEnd(12)}${to}`);
+  say(`  ${'paid'.padEnd(12)}${testnet.link('tx', hash!)}`);
+}
+
+/** A sale that is not over, and the token that it is about. */
+async function saleWith(number: number): Promise<{ sale: Sale; token: Asset }> {
+  const sale = await readSale(testnet, number);
+  if (!sale) throw new Error(`There is no sale ${number}, or it is over.`);
+  // Only classic tokens have pots, and their contracts are part of the network. So this is true.
+  return { sale, token: parseToken(String(await testnet.read(sale.token, 'name'))) };
+}
+
+function must(answer: Answer): Answer {
+  if (!answer.ok) throw new Error(whyNot(answer));
+  return answer;
+}
+
 async function makeToken(): Promise<void> {
   say('Making a test token, with the leftovers that real tokens collect. Half a minute.\n');
-  const { token, master, partner } = await furnish(testnet, await passerBy(), 'TRYME');
+  const { token, master, partner, holder } = await furnish(testnet, await passerBy(), 'TRYME');
   const name = `${token.getCode()}:${issuerOf(token)}`;
   say(`${testnet.link('asset', name.replace(':', '-'))}\n`);
   say(`The issuer's key           ${master.secret()}`);
   say(`An old partner's key       ${partner.secret()}`);
+  say(`The key of who owns it all ${holder.secret()}`);
   say(`Somebody to send money to  ${partner.publicKey()}\n`);
   say(`npm run dudkey find ${name}`);
   say(`npm run dudkey seal ${name}`);
   say(`npm run dudkey claim ${name}`);
+  say(`npm run dudkey sell ${name}`);
 }
 
 // ---- What this computer keeps ----
@@ -525,11 +651,28 @@ async function keep(file: URL, content: object, again: boolean): Promise<void> {
 
 // ---- Networks, addresses and keys ----
 
+/** The account of a key that a script has, or that somebody types in. */
+async function somebody(question: string): Promise<Party> {
+  const key = keysFromScript()?.[0] ?? (await askKey(question));
+  if (!key) throw new Error('This does not work without a key.');
+  return own(key);
+}
+
+/** The same for somebody who only needs XLM. Whoever has no account gets a new one. */
+async function whoPays(question: string): Promise<Party> {
+  const whole = `${question}, or nothing for a new one with test XLM:`;
+  const key = keysFromScript()?.[0] ?? (flags.yes ? undefined : await askKey(whole));
+  if (key) return own(key);
+  const newcomer = await passerBy();
+  say(`A new account with test XLM pays. Its key: ${newcomer.keys[0]!.secret()}\n`);
+  return newcomer;
+}
+
 /** A new account with free test XLM, to pay for a transaction that anybody may send. */
 async function passerBy(): Promise<Party> {
-  const somebody = own(Keypair.random());
-  await testnet.fund(somebody.address);
-  return somebody;
+  const newcomer = own(Keypair.random());
+  await testnet.fund(newcomer.address);
+  return newcomer;
 }
 
 function address(text: string): string {
@@ -541,6 +684,13 @@ function address(text: string): string {
 async function existing(text: string): Promise<string> {
   if (!(await testnet.account(address(text)))) throw new Error(`There is no account ${text}`);
   return text;
+}
+
+/** An amount above zero. */
+function something(text: string): bigint {
+  const amount = toUnits(text.replaceAll(',', ''));
+  if (amount === 0n) throw new Error('That is nothing.');
+  return amount;
 }
 
 function wholeNumber(text: string): number {
@@ -575,61 +725,39 @@ async function want<T>(
   }
 }
 
-async function ask(question: string): Promise<string> {
-  if (!stdin.isTTY) throw new Error(`Nobody is here to answer: ${question}`);
-  const lines = createInterface({ input: stdin, output: stdout });
-  const answer = await lines.question(`${question} `);
-  lines.close();
-  return answer.trim();
-}
-
-/** Asks for a secret key without showing it. Nothing at all is an answer too. */
-async function askKey(question: string): Promise<Keypair | undefined> {
-  if (!stdin.isTTY) throw new Error('Nobody is here to type a key. Put it in DUDKEY_KEYS.');
-  for (;;) {
-    const typed = (await hidden(question)).trim();
-    if (!typed) return undefined;
-    if (StrKey.isValidEd25519SecretSeed(typed)) return Keypair.fromSecret(typed);
-    say('  A secret key starts with S and has 56 letters and digits.');
-  }
-}
-
-function hidden(question: string): Promise<string> {
-  stdout.write(`${question} `);
-  stdin.setRawMode(true).setEncoding('utf8').resume();
-  return new Promise((done) => {
-    let typed = '';
-    const hear = (text: string) => {
-      for (const letter of text) {
-        if (letter === '\u0003') process.exit(130); // Ctrl+C
-        if (letter === '\r' || letter === '\n') {
-          stdin.off('data', hear).setRawMode(false).pause();
-          stdout.write('\n');
-          return done(typed);
-        }
-        typed = letter === '\b' || letter === '\u007f' ? typed.slice(0, -1) : typed + letter;
-      }
-    };
-    stdin.on('data', hear);
-  });
-}
-
 // ---- Start ----
 
-const COMMANDS: Record<string, (token: Asset) => Promise<void>> = {
-  find: showWays,
-  seal: sealToken,
-  back: backToken,
-  pot: showPots,
-  claim: claimPots,
-  refund: refundPots,
+type Command = (about: string) => Promise<void>;
+
+const ofToken =
+  (command: (token: Asset) => Promise<void>): Command =>
+  (text) =>
+    command(parseToken(text));
+
+const ofSale =
+  (command: (sale: number) => Promise<void>): Command =>
+  (text) => {
+    if (!/^\d{1,9}$/.test(text)) throw new Error('A sale has a number, which "sell" gives it.');
+    return command(Number(text));
+  };
+
+const COMMANDS: Record<string, Command> = {
+  find: ofToken(showWays),
+  seal: ofToken(sealToken),
+  back: ofToken(backToken),
+  pot: ofToken(showPots),
+  claim: ofToken(claimPots),
+  refund: ofToken(refundPots),
+  sell: ofToken(sellSome),
+  buy: ofSale(buySome),
+  settle: ofSale(settle),
 };
 
 try {
   const [name = 'help', text] = positionals;
   const command = COMMANDS[name];
   if (name === 'new' && !flags.help) await makeToken();
-  else if (command && !flags.help) await command(parseToken(text ?? ''));
+  else if (command && !flags.help) await command(text ?? '');
   else {
     say(HELP);
     if (name !== 'help' && !flags.help) process.exitCode = 1;
