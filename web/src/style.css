@@ -318,7 +318,7 @@ main {
   position: absolute;
   left: 0.42em;
   bottom: 0.62em;
-  max-width: 3em;
+  width: min-content;
   padding: 0.12em 0.28em 0.06em;
   text-align: center;
   border: 0.09em solid;
@@ -326,9 +326,9 @@ main {
   outline-offset: 0.09em;
   color: #b3311c;
   font:
-    400 1.72em / 0.98 'League Gothic',
+    400 1.56em / 0.98 'League Gothic',
     sans-serif;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   transform: rotate(-7deg);
   mix-blend-mode: multiply;
@@ -529,8 +529,9 @@ button.thing {
 }
 .thing .name {
   display: block;
-  min-height: 4.7em;
-  padding: 0.42em 0.6em 0.4em;
+  /* The last line is kept free for the proof, so that nothing moves when it comes. */
+  min-height: 5.75em;
+  padding: 0.42em 0.6em 1.6em;
   background: linear-gradient(#f3e9d3, #e6d9bd);
   color: var(--ink);
   font-size: 0.8em;
@@ -566,12 +567,12 @@ button.thing {
 .works .fate {
   color: #fff6e4;
 }
-/* Beside the name, for a proof on the ledger. */
+/* Below the words, for a proof on the ledger. */
 .rail > div > a {
   position: absolute;
-  right: 0.75em;
-  bottom: 3.42em;
-  font-size: 0.76em;
+  left: 0.6em;
+  bottom: 0.34em;
+  font-size: 0.8em;
   line-height: 1.24;
   color: var(--deep);
 }
@@ -1049,20 +1050,28 @@ button.thing:focus-visible .name {
     column-gap: 1.55em;
     padding: 0.32em 0;
   }
+  .rows dt {
+    font-size: 0.62em;
+    padding-top: 0.36em;
+  }
   .foot {
     min-height: 0;
     padding-top: 0.5em;
   }
   .thing .name {
-    min-height: 3.9em;
-    padding: 0.35em 0.4em 0.3em;
+    min-height: 5.1em;
+    padding: 0.35em 0.4em 1.5em;
     font-size: 0.66em;
     line-height: 1.16;
   }
   .rail > div > a {
-    font-size: 0.68em;
-    right: 0.5em;
-    bottom: 0.25em;
+    font-size: 0.66em;
+    left: 0.4em;
+    bottom: 0.3em;
+  }
+  /* Six in a row leave no room for reasons. The slip has them. */
+  .why {
+    display: none;
   }
   .signs {
     display: none;
@@ -1095,7 +1104,7 @@ button.thing:focus-visible .name {
   }
   /* What finds no room on the billboard goes on below the summary. */
   .paper > .sheet {
-    margin: 1.1em 0 0 1.1em;
+    margin: 1.1em 0 0 calc(var(--margin) + 0.75em);
     font-size: 0.94em;
   }
   .paper > .sheet h3 {

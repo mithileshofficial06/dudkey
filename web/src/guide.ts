@@ -37,6 +37,8 @@ export interface Work {
   say(now: string, wait?: string, seconds?: number): void;
   /** Ticks something off on the list. `words` can say better what it was. */
   tick(at: number, link?: string, words?: string): void;
+  /** There is more to wait for than it seemed at first. */
+  longer(seconds: number): void;
   /** Something else that the visitor can do, because it takes long. */
   offer(way: Way): void;
 }
@@ -162,6 +164,7 @@ export class Guide {
           Object.assign(part, { done: true, link, words: words ?? part.words });
           this.#live.textContent = `${part.words}: done`;
         }),
+      longer: (seconds) => change(() => (state.seconds += seconds)),
       offer: (way) => change(() => state.ways.push(way)),
     };
   }

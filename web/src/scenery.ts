@@ -80,12 +80,17 @@ const HOOKS = Array.from({ length: 18 }, (_, i) => ({
 const CLOCK = { x: -1.4, z: 2.35, y: 2.945 };
 /** How far to the right the arrow of the road sign reaches, and the pole beside it. */
 const ARROW = -6.1;
-/** Where the enamel signs hang, from the left side of a room. `most` keeps off the lamp. */
+/**
+ * Where the enamel signs hang, from the left side of a room, and how far they may reach to
+ * either side. The one of the door keeps off the lamp, the one of the meter off the machine.
+ */
 const TAGS = {
-  door: { x: 0.925, z: 2.5, y: -0.05, most: 0.82 },
-  window: { x: 3.2, z: 2.5, y: -0.05 },
-  meter: { x: 0.02, z: 1.92, y: -1.85 },
+  door: { x: 0.925, z: 2.5, y: -0.05, left: 9, right: 0.82 },
+  window: { x: 3.2, z: 2.5, y: -0.05, left: 9, right: 9 },
+  meter: { x: 0.02, z: 1.92, y: -1.85, left: 0.2, right: 9 },
 };
+/** Pixels between a sign and the edge of the page. */
+const MARGIN = 6;
 
 export interface Result {
   works: boolean;
@@ -95,7 +100,7 @@ export interface Result {
 /** An enamel sign on the wall that says how things are. */
 interface Tag {
   sign: HTMLElement;
-  place: { x: number; z: number; y: number; most?: number };
+  place: { x: number; z: number; y: number; left: number; right: number };
   wide: number;
 }
 
@@ -516,9 +521,13 @@ export class Scenery {
     for (const { sign, place, wide } of this.#tags.values()) {
       const { x, y, scale } = this.stage.toPage(place.x, place.z, place.y);
       const size = Math.max(0.8, scale / 118);
-      // A long one grows to the left.
-      const left = place.most ? Math.max(wide / 2, wide - (place.most * scale) / size) : wide / 2;
-      const where = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${size.toFixed(3)}) translate(${(-left).toFixed(1)}px, -50%)`;
+      const long = wide * size;
+      let from = x - long / 2;
+      from = Math.min(Math.max(from, x - place.left * scale), x + place.right * scale - long);
+      // As long as its place is in the picture, all of it is.
+      if (x > 0 && x < this.stage.width)
+        from = Math.max(MARGIN, Math.min(from, this.stage.width - MARGIN - long));
+      const where = `translate(${from.toFixed(1)}px, ${y.toFixed(1)}px) scale(${size.toFixed(3)}) translateY(-50%)`;
       if (sign.style.transform !== where) sign.style.transform = where;
     }
   }

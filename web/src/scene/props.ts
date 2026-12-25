@@ -1,7 +1,7 @@
 /** Keys, fobs, a letter, a coin and a bell. One unit is the length of a key. */
 
 import * as THREE from 'three';
-import { BAKED, NOISE } from './glsl.ts';
+import { BAKED, NOISE, UNIT } from './glsl.ts';
 import type { Switches } from './paint.ts';
 
 export type ThingKind = 'key' | 'letter' | 'coin';
@@ -40,14 +40,16 @@ export function prop(
     },
     defines: text ? { TEXT: 1 } : {},
     vertexShader: /* glsl */ `
+      ${UNIT}
       varying vec3 vFacing, vPlace;
       void main() {
         vPlace = position;
-        vFacing = normalize(mat3(modelMatrix) * normal);
+        vFacing = unit(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       ${NOISE}
+      ${UNIT}
       ${BAKED}
       uniform vec3 uColour, uInk;
       uniform float uRough, uMetal, uWorn, uHot;
@@ -57,13 +59,13 @@ export function prop(
       #endif
       varying vec3 vFacing, vPlace;
       void main() {
-        vec3 n = normalize(vFacing);
+        vec3 n = unit(vFacing);
         vec3 way = vec3(0.0, 0.0, -1.0);
         vec3 paint = uColour;
         float rough = uRough;
         #ifdef TEXT
           vec2 at = (vPlace.xy - uBox.xy) / (uBox.zw - uBox.xy);
-          float written = texture2D(uText, at).a * step(0.7, abs(normalize(vFacing).z));
+          float written = texture2D(uText, at).a * step(0.7, abs(n.z));
           if (vPlace.z < 0.0) written = 0.0;
           paint = mix(paint, uInk, written);
           rough = mix(rough, 0.7, written);

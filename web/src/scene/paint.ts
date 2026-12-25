@@ -1,7 +1,7 @@
 /** How every surface of the motel is drawn: its paint times the light that was baked on it. */
 
 import * as THREE from 'three';
-import { BAKED, NOISE } from './glsl.ts';
+import { BAKED, NOISE, UNIT } from './glsl.ts';
 
 export interface SceneFile {
   /** What the white of each light picture stands for. */
@@ -44,13 +44,14 @@ export function lights(
 export type Switches = ReturnType<typeof lights>;
 
 const VERTEX = /* glsl */ `
+${UNIT}
 varying vec2 vLight;
 varying vec3 vWorld, vFacing;
 void main() {
   vLight = uv;
   vec4 world = modelMatrix * vec4(position, 1.0);
   vWorld = world.xyz;
-  vFacing = normalize(mat3(modelMatrix) * normal);
+  vFacing = unit(mat3(modelMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
@@ -73,7 +74,7 @@ void main() {
   vec3 paint = uColour * (1.0 + uGrain * (rub * 0.26 + stain * 0.16));
 
   vec3 mirrored = reflect(way, facing);
-  float edge = pow(1.0 - max(dot(-way, facing), 0.0), 5.0);
+  float edge = pow(1.0 - clamp(dot(-way, facing), 0.0, 1.0), 5.0);
   vec3 shine = mix(vec3(0.04), uColour, uMetal);
   shine += (max(vec3(1.0 - uRough), shine) - shine) * edge;
   // Corners that get no light show no reflections either.
@@ -124,9 +125,10 @@ export function glow(
   return new THREE.ShaderMaterial({
     defines: clock ? { RUNS: 1 } : {},
     vertexShader: /* glsl */ `
+      ${UNIT}
       varying vec3 vWorld, vFacing;
       void main() {
-        vFacing = normalize(mat3(modelMatrix) * normal);
+        vFacing = unit(mat3(modelMatrix) * normal);
         vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,

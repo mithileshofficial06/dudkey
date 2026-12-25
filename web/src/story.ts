@@ -221,7 +221,7 @@ export class Story {
   async #checkIn(): Promise<void> {
     if (this.#guide.phase('check-in') === 'working') return;
     this.#scenery?.ring();
-    const work = this.#guide.work('check-in', '', NEXT_PAGE, 30, [
+    const work = this.#guide.work('check-in', '', NEXT_PAGE, 45, [
       'A purse with free test money',
       'Two tokens, a million units each',
       'Keys for a colleague and a partner',
@@ -393,6 +393,8 @@ export class Story {
     if (door.waiting++ === 0) {
       door.trouble = undefined;
       door.work = this.#guide.work(door.step, thing.now, NEXT_PAGE, 9);
+    } else {
+      door.work?.longer(4);
     }
     // All of them are sent at once. Only the coin waits for the partner: two cannot take one pot.
     const before = thing.item === 'coin' ? door.answers.get('partner') : undefined;
@@ -421,7 +423,8 @@ export class Story {
       door.outcomes.set(item, outcome);
       const { works, link, made, potTaken } = outcome;
       hook.className = works ? 'works' : 'dud';
-      fate.textContent = works ? `It works: ${pretty(made)} more` : `Refused. ${thing.dud}`;
+      const why = el('span', { className: 'why' }, thing.dud);
+      fate.replaceChildren(...(works ? [`It works: ${pretty(made)} more`] : ['Refused. ', why]));
       if (link) hook.append(away(link, 'proof'));
       button.ariaLabel = `${name}: ${fate.textContent}`;
       if (potTaken) this.#scenery?.tag(`${room} window`, 'Taken', true);
@@ -562,7 +565,7 @@ export class Story {
       'look',
       'We read who can still make more of it.',
       'This is the real network. Nothing is sent.',
-      4,
+      12,
     );
     try {
       const { look } = await network();

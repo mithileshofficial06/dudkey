@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import glyphs from '../../../src/letters.json' with { type: 'json' };
+import { UNIT } from './glsl.ts';
 import type { Stage } from './stage.ts';
 
 type Step = [string, ...number[]];
@@ -95,20 +96,22 @@ export class Wires {
     this.#ink = new THREE.ShaderMaterial({
       uniforms: { uNight: stage.motel.night, uAround, uWhite, uAroundLight },
       vertexShader: /* glsl */ `
+        ${UNIT}
         varying vec3 vFacing;
         varying float vUp;
         void main() {
-          vFacing = normalize(mat3(modelMatrix) * normal);
+          vFacing = unit(mat3(modelMatrix) * normal);
           vUp = position.y;
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: /* glsl */ `
+        ${UNIT}
         uniform float uNight;
         varying vec3 vFacing;
         varying float vUp;
         void main() {
           // Black board against the evening sky. The lights of the motel catch its lower edges.
-          vec3 n = normalize(vFacing);
+          vec3 n = unit(vFacing);
           vec3 colour = vec3(0.012, 0.018, 0.020);
           colour += vec3(0.95, 0.42, 0.20) * max(-n.y, 0.0) * 0.55;
           colour += vec3(0.30, 0.45, 0.46) * max(n.y, 0.0) * 0.35;

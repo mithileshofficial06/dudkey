@@ -23,6 +23,13 @@ float cloud(vec2 p) {
   return sum;
 }`;
 
+/**
+ * The direction of something. A triangle without an area has none. Dividing by nothing would
+ * leave a hole there, and the glow would spread it over half of the picture.
+ */
+export const UNIT = /* glsl */ `
+vec3 unit(vec3 v) { return v / max(length(v), 1e-6); }`;
+
 /** The baked light comes in pictures. Their white stands for more than one. */
 export const BAKED = /* glsl */ `
 uniform sampler2D uSkyLight, uLampLight, uRoomLight, uAround;
@@ -43,6 +50,6 @@ vec3 bakedLight(vec2 at) {
 }
 /** What a mirror shows that hangs in front of the motel. */
 vec3 around(vec3 way, float rough) {
-  vec2 at = vec2(0.5 + atan(way.x, -way.z) / 6.2831853, 0.5 + asin(clamp(way.y, -1.0, 1.0)) / 3.1415927);
+  vec2 at = vec2(0.5 + atan(way.x, -way.z + 1e-6) / 6.2831853, 0.5 + asin(clamp(way.y, -1.0, 1.0)) / 3.1415927);
   return unpack(textureLod(uAround, at, rough * 7.0).rgb, uWhite.w) * uAroundLight;
 }`;
