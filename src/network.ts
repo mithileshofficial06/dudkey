@@ -239,6 +239,13 @@ export class Net {
     return (await this.ask((server) => server.getLatestLedger())).sequence;
   }
 
+  /** Whether a transaction is on the ledger, no matter who sent it and what became of it. */
+  async landed(transaction: Transaction): Promise<boolean> {
+    const hash = toHex(transaction.hash());
+    const { status } = await this.ask((server) => server.getTransaction(hash));
+    return status !== rpc.Api.GetTransactionStatus.NOT_FOUND;
+  }
+
   /** The page for a transaction, account, token or contract in a public explorer. */
   link(kind: 'tx' | 'account' | 'asset' | 'contract', id: string): string {
     return `${this.network.explorer}/${kind}/${id}`;
@@ -287,7 +294,8 @@ export class Net {
     // It cannot land any more once its time is over.
     let deadline = Number(transaction.timeBounds!.maxTime) * 1000;
     let missing = 'the transaction was dropped';
-    let lost = false;
+    // Some places send what they sign. Then the network refuses it here, and it worked all the same.
+    let lost = ask !== undefined;
     for (;;) {
       const sent = await this.ask((server) =>
         server.sendTransaction(transaction).catch((error) => {
@@ -299,7 +307,7 @@ export class Net {
       if (sent.status === 'ERROR') {
         const said = word(sent.errorResult?.result);
         if (!lost) return { ok: false, said };
-        // It may have arrived the first time, and only the answer got lost.
+        // It may have arrived before, and only the answer got lost.
         missing = said;
         deadline = Date.now();
         break;

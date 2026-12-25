@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { type TestContext, suite, test } from 'node:test';
 import { Asset, Keypair, Operation, SorobanDataBuilder, rpc } from '@stellar/stellar-sdk';
 import { sameFor } from '../src/attacks.ts';
-import { Net, TESTNET, invoke, own, val } from '../src/network.ts';
+import { Net, type Party, TESTNET, invoke, own, val } from '../src/network.ts';
 
 /** What the testnet's server says when everybody asks at once. */
 const FULL = { code: -32004, message: 'preflight queue full; retry later' };
@@ -51,8 +51,12 @@ suite('when the answer to a transaction gets lost', () => {
   const refused = { status: 'ERROR', errorResult: { result: 'tx_bad_seq' } };
 
   /** Sends one, while the server gives these answers to it and to the question what became of it. */
-  const send = async (t: TestContext, answers: (object | Error)[], fate: string) => {
-    const key = Keypair.random();
+  const send = async (
+    t: TestContext,
+    answers: (object | Error)[],
+    fate: string,
+    from: Party = own(Keypair.random()),
+  ) => {
     const net = Object.assign(new Net(TESTNET), { pause: 1 });
     t.mock.method(net, 'account', async () => ({ seq_num: '7' }));
     t.mock.timers.enable({ apis: ['Date'] });
@@ -65,7 +69,7 @@ suite('when the answer to a transaction gets lost', () => {
       if (answer instanceof Error) throw answer;
       return answer;
     });
-    return net.send(own(key), [Operation.bumpSequence({ bumpTo: '0' })]);
+    return net.send(from, [Operation.bumpSequence({ bumpTo: '0' })]);
   };
 
   test('it is sent again, and one that had arrived is found', async (t) => {
@@ -77,6 +81,12 @@ suite('when the answer to a transaction gets lost', () => {
   test('one that never arrived counts as refused', async (t) => {
     const answer = await send(t, [new TypeError('fetch failed'), refused], NOT_FOUND);
     assert.deepEqual(answer, { ok: false, said: 'tx_bad_seq' });
+  });
+
+  test('one that was sent where it was signed is found', async (t) => {
+    const wallet = { address: Keypair.random().publicKey(), keys: [], ask: async () => {} };
+    const { ok } = await send(t, [refused], SUCCESS, wallet);
+    assert.ok(ok);
   });
 
   test('a clear refusal is not looked up', async (t) => {
