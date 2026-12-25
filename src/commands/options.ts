@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 
 export const HELP = `
   npm run dudkey find   CODE:ISSUER   who can still make more of a token
-  npm run dudkey check  CODE:ISSUER   yes or no, for whoever has to decide about a token
+  npm run dudkey decide CODE:ISSUER   yes or no, for whoever lists a token or lends against it
   npm run dudkey seal   CODE:ISSUER   lock the issuer for good, with money behind it
   npm run dudkey back   CODE:ISSUER   put your own money on a token that is locked already
   npm run dudkey pot    CODE:ISSUER   the pots of a token, and what they promise
@@ -16,16 +16,16 @@ export const HELP = `
                                       back what nobody has bought
   npm run dudkey new                  make a test token to try all this on
 
-find and check read mainnet and testnet. Everything else works on testnet only.
+find and decide read mainnet and testnet. Everything else works on testnet only.
 
 Each question can be answered in advance. Put two dashes before the options:
   npm run dudkey -- seal CODE:ISSUER --pot 100 --days 365 --refund-to G...
 
-  --pot XLM            seal, back: how much to put behind the promise. check: how much has to
+  --pot XLM            seal, back: how much to put behind the promise. decide: how much has to
                        be there. Without it, more than new units would sell for right now
   --days NUMBER        seal, back: how long it stays there. sell: how long the warranty is.
-                       check: how long the money has to stay, 30 if you do not say
-  --most AMOUNT        seal, back, buy, check: how many there are, if our count may miss some
+                       decide: how long the money has to stay, 30 if you do not say
+  --most AMOUNT        seal, back, buy, decide: how many there are, if our count may miss some
   --refund-to ADDRESS  seal, back: who gets the pot if nobody wins it. After a seal this
                        account also gets the spare XLM of the issuer, at once
   --to ADDRESS         claim: who gets the money
@@ -33,12 +33,12 @@ Each question can be answered in advance. Put two dashes before the options:
   --price XLM          sell: for all of it
   --keep XLM           sell: the part of the price that stays back until the warranty is over
   --spender ADDRESS    look for an allowance of this address, however old
-  --same-name          check: this is the right one, although a larger one has the same name
+  --same-name          decide: this is the right one, although a larger one has the same name
   --yes                take the usual answers, and do not ask whether you mean it
-  --mainnet, --testnet find, check: look there, instead of where the token is known
-  --json               find, check: answer in JSON, with the supply and the pots
+  --mainnet, --testnet find, decide: look there, instead of where the token is known
+  --json               find, decide: answer in JSON, with the supply and the pots
 
-check ends with 0 for yes, 2 for no, and 1 if it could not look.
+decide ends with 0 for yes, 2 for no, and 1 if it could not look.
 Keys are asked for and not shown. A script can hand them over in DUDKEY_KEYS.
 `;
 

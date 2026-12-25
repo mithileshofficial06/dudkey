@@ -1,9 +1,9 @@
-/** find, check and pot: they read, and change nothing. */
+/** find, decide and pot: they read, and change nothing. */
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits, whole } from '../amount.ts';
 import { promiseInWords } from '../census.ts';
-import { decide } from '../decide.ts';
+import { decideAbout } from '../decide.ts';
 import { supplyOf } from '../find.ts';
 import { lootOf } from '../market.ts';
 import { readPots } from '../pot.ts';
@@ -49,7 +49,7 @@ function sayMoney({ backing, breaches, pots, ways }: Report): void {
 const times = (number: number) => (number === 1 ? 'once' : `${number} times`);
 
 /** Yes or no. A script sees the answer in how this ends: 0 is yes, 2 is no. */
-export async function checkToken(token: Asset): Promise<void> {
+export async function decideToken(token: Asset): Promise<void> {
   const { pot, days = '30', most } = flags;
   const demand = {
     days: wholeNumber(days),
@@ -58,11 +58,8 @@ export async function checkToken(token: Asset): Promise<void> {
     sameName: flags['same-name'],
   };
   const net = await netOf(token);
-  const [report, loot] = await Promise.all([
-    inspect(net, token, flags.spender.map(parseAddress)),
-    pot === undefined ? lootOf(net, token) : undefined,
-  ]);
-  const { yes, rules } = decide(report, { ...demand, ...(loot !== undefined && { loot }) });
+  const spenders = flags.spender.map(parseAddress);
+  const { yes, rules, loot, report } = await decideAbout(net, token, demand, spenders);
   process.exitCode = yes ? 0 : 2;
   if (flags.json) {
     const known = loot === undefined ? {} : { loot: fromUnits(loot) };

@@ -1,17 +1,19 @@
 /**
  * What this page knows about a token, for the code of others:
  *
- *   import { check } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js'
+ *   import { check, decide } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js'
  *   const { verdict, complete, ways, backing } = await check('CODE-ISSUER')
+ *   const { yes, rules } = await decide('CODE-ISSUER')
  */
 
 import { badge } from '../../src/badge.ts';
+import { type Decision, type Demand, decideAbout } from '../../src/decide.ts';
 import type { Network } from '../../src/network.ts';
 import { type Report, inspect, toJson } from '../../src/report.ts';
 import { parseToken } from '../../src/token.ts';
 import { netOf } from './nets.ts';
 
-export type { Report };
+export type { Decision, Report };
 export { badge, toJson };
 
 export interface Options {
@@ -31,4 +33,16 @@ export async function check(
 ): Promise<Report> {
   const asset = parseToken(token);
   return inspect(await netOf(asset, network), asset, spenders);
+}
+
+/**
+ * Yes or no, for whoever lists a token or lends against it, and why. The money has to stay for
+ * `days` from now. The pots have to hold `xlm`, or else more than new units would sell for.
+ */
+export async function decide(
+  token: string,
+  { network, spenders, days = 30, ...demand }: Options & Partial<Omit<Demand, 'loot'>> = {},
+): Promise<Decision & { report: Report }> {
+  const asset = parseToken(token);
+  return decideAbout(await netOf(asset, network), asset, { days, ...demand }, spenders);
 }

@@ -151,7 +151,7 @@ and have no way left:
 
 Most of them are hardly traded, so a small pot does. AQUA is one of the seven: it takes 975,097 XLM.
 Markets against other tokens, exchanges that are made of contracts, and those outside the ledger
-come on top. So this is the least that a pot should hold, and `check` asks for it.
+come on top. So this is the least that a pot should hold, and `decide` asks for it.
 
 ## Who it is for
 
@@ -223,7 +223,7 @@ issuer signs once, in a wallet. The same from the command line:
 
 ```sh
 npm run dudkey find CODE:ISSUER     # who can still make more, mainnet or testnet
-npm run dudkey check CODE:ISSUER    # yes or no, for whoever has to decide about a token
+npm run dudkey decide CODE:ISSUER   # yes or no, for whoever lists a token or lends against it
 npm run dudkey new                  # a test token with leftovers, to try the rest on
 npm run dudkey seal CODE:ISSUER     # lock it for good, with money behind it
 npm run dudkey back CODE:ISSUER     # put your own money on one that is locked already
@@ -280,11 +280,11 @@ const { version, network, verdict, complete, ways, backing } = await check('CODE
 Amounts are whole numbers of the smallest unit, so 10,000,000 is one XLM. `version` goes up when
 one of these words changes its meaning.
 
-**Decide with it.** An exchange has a list of tokens and one question for each. `check` answers
+**Decide with it.** An exchange has a list of tokens and one question for each. `decide` answers
 it with yes or no, and says why. This is what it said about AQUA on 25 December 2026:
 
 ```
-$ npm run dudkey check AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
+$ npm run dudkey decide AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
 
   yes  No way to make more was found.
   yes  We could look everywhere.
@@ -297,7 +297,12 @@ No. This is about how many there are, not about what they are worth.
 It ends with 0 for yes and with 2 for no, so a script can ask before it lists anything. `--pot 1000`
 names a sum that is enough, `--days 90` how long it has to stay, and `--pot 0` asks about the lock
 alone. AQUA passes that one. The rules are ours, in [one short file](src/decide.ts). Whoever thinks
-that one of them is wrong can see which.
+that one of them is wrong can see which. The same in any page:
+
+```js
+import { decide } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
+const { yes, rules } = await decide('CODE-ISSUER', { days: 90 });
+```
 
 **Rely on it.** A contract needs [this file](artifacts/dudkey_pot.wasm) to know what a pot looks
 like, and one call to know what it says:

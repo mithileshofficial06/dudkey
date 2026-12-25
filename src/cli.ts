@@ -3,7 +3,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { claimPots, refundPots } from './commands/claim.ts';
-import { checkToken, showPots, showWays } from './commands/look.ts';
+import { decideToken, showPots, showWays } from './commands/look.ts';
 import { makeToken } from './commands/new.ts';
 import { HELP, flags, positionals } from './commands/options.ts';
 import { backToken, sealToken } from './commands/seal.ts';
@@ -26,7 +26,7 @@ const ofSale =
 
 const COMMANDS: Record<string, Command> = {
   find: ofToken(showWays),
-  check: ofToken(checkToken),
+  decide: ofToken(decideToken),
   seal: ofToken(sealToken),
   back: ofToken(backToken),
   pot: ofToken(showPots),

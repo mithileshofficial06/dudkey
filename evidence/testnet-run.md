@@ -54,7 +54,7 @@ the contract refused.
 
 ## What an exchange is told
 
-[The rule](../src/decide.ts) that `npm run dudkey check` uses, for money that has to stay for 30 days:
+[The rule](../src/decide.ts) that `npm run dudkey decide` uses, for money that has to stay for 30 days:
 
 - BYBOOK: **no**. One way to make more is open. No money says so.
 - SEALED: **yes**. No way to make more was found. We could look everywhere. 100 XLM say so, and stay for 30 days at least. Nobody offers XLM for new ones right now.

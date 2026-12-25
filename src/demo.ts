@@ -15,9 +15,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from './attacks.ts';
-import { decide } from './decide.ts';
+import { decideAbout } from './decide.ts';
 import { find, inWords } from './find.ts';
-import { lootOf } from './market.ts';
 import {
   type Answer,
   Net,
@@ -31,7 +30,6 @@ import {
 } from './network.ts';
 import { DAY } from './plan.ts';
 import { deployPot, isWiped, openPot, potContract, readPots, refundPot } from './pot.ts';
-import { inspect } from './report.ts';
 import {
   type Room,
   SUPPLY,
@@ -396,9 +394,7 @@ mustNot('OPENED, money back twice', await giveBack(), /contract 108/);
 say('\nAn exchange asks whether to list them. The money has to stay for 30 days at least:');
 const decisions: { name: string; yes: boolean; why: string }[] = [];
 for (const name of ['BYBOOK', 'SEALED', 'BACKED']) {
-  const { token } = shops[name]!;
-  const [report, loot] = await Promise.all([inspect(net, token), lootOf(net, token)]);
-  const { yes, rules } = decide(report, { days: 30, loot });
+  const { yes, rules } = await decideAbout(net, shops[name]!.token, { days: 30 });
   const why = rules.flatMap((rule) => (rule.ok === yes ? [rule.why] : [])).join('. ');
   decisions.push({ name, yes, why });
   say(`  ${name}  ${yes ? 'yes' : 'no '}  ${why}`);
@@ -478,7 +474,7 @@ the contract refused.
 
 ## What an exchange is told
 
-[The rule](../src/decide.ts) that \`npm run dudkey check\` uses, for money that has to stay for 30 days:
+[The rule](../src/decide.ts) that \`npm run dudkey decide\` uses, for money that has to stay for 30 days:
 
 ${decisions.map(({ name, yes, why }) => `- ${name}: **${yes ? 'yes' : 'no'}**. ${why}.`).join('\n')}
 

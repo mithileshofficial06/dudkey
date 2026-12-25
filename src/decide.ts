@@ -7,11 +7,14 @@
  * them they would decide in another way.
  */
 
+import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, whole } from './amount.ts';
 import { thousands } from './census.ts';
+import { lootOf } from './market.ts';
+import type { Net } from './network.ts';
 import { DAY } from './plan.ts';
 import { type Pot, mostFor, vouches } from './pot.ts';
-import type { Report } from './report.ts';
+import { type Report, inspect } from './report.ts';
 
 export interface Demand {
   /** For so many days from now the money has to stay. */
@@ -33,7 +36,27 @@ export interface Rule {
   why: string;
 }
 
-export function decide(report: Report, demand: Demand): { yes: boolean; rules: Rule[] } {
+export interface Decision {
+  yes: boolean;
+  rules: Rule[];
+}
+
+/** Looks at everything that the rules need, and decides. `spenders` may have an old allowance. */
+export async function decideAbout(
+  net: Net,
+  token: Asset,
+  demand: Omit<Demand, 'loot'>,
+  spenders: string[] = [],
+): Promise<Decision & { loot?: bigint; report: Report }> {
+  const [report, loot] = await Promise.all([
+    inspect(net, token, spenders),
+    demand.xlm === undefined ? lootOf(net, token) : undefined,
+  ]);
+  const seen = loot === undefined ? {} : { loot };
+  return { ...decide(report, { ...demand, ...seen }), ...seen, report };
+}
+
+export function decide(report: Report, demand: Demand): Decision {
   const { token, supply, time, pots, namesake } = report;
   const { days, xlm, loot, most = mostFor(supply), sameName = false } = demand;
   const good = pots.filter((pot) => vouches(pot, supply, time) && pot.most <= most);
