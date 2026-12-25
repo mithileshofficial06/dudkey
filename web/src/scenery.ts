@@ -209,6 +209,16 @@ class Camera {
   }
 }
 
+/** Who comes, and with what. */
+export interface Guest {
+  sound: Sound;
+  /** Nothing should move. */
+  calm: boolean;
+  phone: boolean;
+  /** Tells when the guest goes on without a motel. */
+  signal: AbortSignal;
+}
+
 export class Scenery {
   readonly stage: Stage;
   readonly #motel: Motel;
@@ -220,6 +230,8 @@ export class Scenery {
   readonly #tags = new Map<string, Tag>();
   readonly #tagged = el('div', { className: 'tags', ariaHidden: 'true' });
   #here: Stop = 'sign';
+  /** Whether anybody has been anywhere yet. */
+  #visited = false;
   readonly #sound: Sound;
   #calm = false;
   /** Where the pointer is, from -1 on the left of the page to 1 on the right. */
@@ -239,16 +251,15 @@ export class Scenery {
 
   static async open(
     canvas: HTMLCanvasElement,
-    sound: Sound,
-    calm: boolean,
+    { sound, calm, phone, signal }: Guest,
     progress: (part: number) => void,
   ) {
     const fonts = ['League Gothic', 'Dudkey Engraved', 'Dudkey Engraved Wide'];
-    const phone = matchMedia('(pointer: coarse)').matches;
     const [motel] = await Promise.all([
-      loadMotel(`${import.meta.env.BASE_URL}scene/`, phone, progress),
+      loadMotel(phone, progress),
       ...fonts.map((name) => document.fonts.load(`20px "${name}"`)),
     ]);
+    signal.throwIfAborted();
     const scenery = new Scenery(canvas, motel, sound, calm);
     await scenery.stage.prepare();
     return scenery;
@@ -332,6 +343,12 @@ export class Scenery {
     void this.#fetchMoney().catch(() => {});
     this.#board.say(BOARD);
     this.#board.move(1);
+    // As soon as the page's own headline is gone, a breath of wind shows that this one hangs.
+    void this.#player
+      .play(0.6, () => {})
+      .then(() => {
+        if (this.#here === 'sign') this.#wires.sign.shake(0.9);
+      });
     await this.#player.play(1.5, (t) => this.#sign('name', undefined, flicker(t)));
   }
 
@@ -555,8 +572,7 @@ export class Scenery {
   // ---- Coins ----
 
   async #fetchMoney(): Promise<void> {
-    const url = `${import.meta.env.BASE_URL}scene/coins.gz`;
-    this.#money = await Money.load(url, this.#motel.switches);
+    this.#money = await Money.load(this.#motel.switches);
   }
 
   /** Lets coins fall, and leaves them where they come to rest. */
@@ -658,6 +674,9 @@ export class Scenery {
   arrive(stop: Stop): void {
     this.#here = stop;
     for (const each of STOPS) this.#wires[each].hang(each === stop);
+    // The page has shown the first words before there was a motel, at the same place.
+    if (stop === 'sign' && !this.#visited) this.#wires.sign.settle();
+    this.#visited = true;
   }
 
   /** The page has a new size. */

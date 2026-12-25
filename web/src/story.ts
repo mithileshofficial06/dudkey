@@ -153,7 +153,8 @@ class Door {
 }
 
 export class Story {
-  readonly #scenery: Scenery | undefined;
+  /** Comes a little later than the words, or not at all. */
+  #scenery: Scenery | undefined;
   readonly #guide: Guide;
   #visit: Visit | undefined;
   readonly #doors: Partial<Record<RoomNumber, Door>> = {};
@@ -162,8 +163,7 @@ export class Story {
   #entries = 0;
   #looked = 0;
 
-  constructor(scenery: Scenery | undefined, go: (stop: Stop) => void) {
-    this.#scenery = scenery;
+  constructor(go: (stop: Stop) => void) {
     this.#guide = new Guide(go);
     const form = $('#look');
     this.#guide.on('check-in', () => void this.#checkIn());
@@ -183,7 +183,7 @@ export class Story {
         stop === 'office'
           ? phase !== 'working'
           : (first && phase === 'before') || (id === 'seal' && phase === 'after');
-      scenery?.aim(stop, far ? 'wide' : 'near');
+      this.#scenery?.aim(stop, far ? 'wide' : 'near');
     };
     this.#guide.draw();
     this.#conclude();
@@ -202,6 +202,12 @@ export class Story {
     document.addEventListener('click', ({ target }) => {
       if ((target as Element).closest('[data-early]')) void this.#early();
     });
+  }
+
+  /** The motel is there. */
+  furnish(scenery: Scenery): void {
+    this.#scenery = scenery;
+    this.#guide.draw();
   }
 
   /** The visitor has got to a stop. */

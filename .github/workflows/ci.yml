@@ -60,7 +60,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:web
-      - name: Three visitors go through all steps, with a mouse, a finger and a keyboard
+      - name: Visitors go through all steps, with a mouse, a finger, a keyboard, and on a bad line
         run: npm run test:page
       - if: failure()
         uses: actions/upload-artifact@v7

@@ -158,6 +158,13 @@ export class Wires {
     this.#place();
   }
 
+  /** They have been hanging there all the time. */
+  settle(): void {
+    for (const letter of this.#lines.flatMap(({ letters }) => letters)) {
+      Object.assign(letter, { up: 0, upSpeed: 0, angle: 0, speed: 0 });
+    }
+  }
+
   /** Something shook the wires. */
   shake(force: number): void {
     if (this.calm || !this.#hangs) return;

@@ -1,6 +1,7 @@
 /** Loads the motel that Blender built, and hands out its moving parts. */
 
 import * as THREE from 'three';
+import { GROUND_LIGHTS, LIGHTS, lightOf, takeFile } from './files.ts';
 import { type GroundLight, makeGround } from './ground.ts';
 import { loadModel } from './model.ts';
 import { gold } from './money.ts';
@@ -43,13 +44,8 @@ export const POT = { x: 3.1, z: 0.97, y: 0.54 };
 /** The middle of the dial of a meter. */
 const DIAL = { x: 0.02, z: 1.579, y: -1.965 };
 
-const LIGHTS = ['motel-sky', 'motel-lamps', 'motel-rooms', 'motel-open'] as const;
-const GROUND_LIGHTS = ['ground-sky', 'ground-lamps', 'ground-rooms', 'ground-open', 'ground-roof'];
-
-/** `small` loads the light in half the size, for phones. */
 export async function loadMotel(
-  base: string,
-  small: boolean,
+  phone: boolean,
   onProgress: (part: number) => void,
 ): Promise<Motel> {
   let done = 0;
@@ -58,12 +54,12 @@ export async function loadMotel(
     onProgress(++done / all);
     return value;
   };
-  const picture = (name: string) => loadPicture(`${base}${name}.webp`).then(step);
-  const light = (name: string) => picture(small ? `small/${name}` : name);
+  const picture = (name: string) => loadPicture(name).then(step);
+  const light = (name: string) => picture(lightOf(name, phone));
   const [file, model, around, wall, floor] = await Promise.all([
-    fetch(`${base}scene.json`).then((answer) => answer.json() as Promise<SceneFile>),
-    loadModel(`${base}motel.shape.gz`).then(step),
-    picture('around'),
+    takeFile('scene.json').then(async (file) => JSON.parse(await file.text()) as SceneFile),
+    loadModel('motel.shape.gz').then(step),
+    picture('around.webp'),
     Promise.all(LIGHTS.map(light)),
     Promise.all(GROUND_LIGHTS.map(light)),
   ]);
@@ -235,11 +231,9 @@ function shade(switches: Switches): THREE.ShaderMaterial {
   return paint;
 }
 
-async function loadPicture(url: string): Promise<THREE.Texture> {
-  const answer = await fetch(url);
-  if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
+async function loadPicture(name: string): Promise<THREE.Texture> {
   // These are numbers, not colours. The shader unpacks them. So nobody may improve them.
-  const bitmap = await createImageBitmap(await answer.blob(), {
+  const bitmap = await createImageBitmap(await takeFile(name), {
     colorSpaceConversion: 'none',
     premultiplyAlpha: 'none',
   });

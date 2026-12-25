@@ -11,6 +11,8 @@
   --rail: 26.5vh;
   --edge: clamp(14px, 3.4vw, 64px);
   --foot: clamp(12px, 2.8vh, 34px);
+  /* The middle of the free sky on the first picture. */
+  --sky: max(75vw - 11.8vh, 50vw + 27.1vh);
   --paper: #f1e4c6;
   --rule: rgb(31 93 91 / 0.38);
   /* Coral and green, dark enough to be read on paper. */
@@ -936,48 +938,95 @@ button.thing:focus-visible .name {
   outline-color: var(--deep);
 }
 
-/* ---- Before the lights go on ---- */
+/* ---- Before the lights go on: the words at once, the motel behind them out of focus ---- */
 
 .curtain {
   position: fixed;
   inset: 0;
-  z-index: 5;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1em;
-  background: var(--ink);
+  overflow: hidden;
   transition:
     opacity 0.9s,
     visibility 0.9s;
 }
-.curtain p {
-  font:
-    400 3em / 1 'League Gothic',
-    sans-serif;
-  letter-spacing: 0.04em;
+.curtain::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--ink) url('./soft/wide.webp') center / max(100vw, 240vh) 100%;
+  /* The picture has only a few points. Larger than the page, or its edges would be dark. */
+  filter: blur(0.7vw);
+  scale: 1.04;
 }
-.curtain progress {
-  appearance: none;
-  width: 12em;
-  height: 3px;
-  border: 0;
-  background: #3a4547;
-}
-.curtain progress::-webkit-progress-bar {
-  background: #3a4547;
-}
-.curtain progress::-webkit-progress-value {
-  background: var(--neon);
-  transition: width 0.3s;
-}
-.curtain progress::-moz-progress-bar {
-  background: var(--neon);
-}
-.curtain.up {
+html:not(.arriving) .curtain {
   opacity: 0;
   visibility: hidden;
-  pointer-events: none;
+}
+.arrival {
+  position: absolute;
+  top: 50vh;
+  left: var(--sky);
+  translate: -50%;
+  display: grid;
+  justify-items: center;
+  gap: 0.7em;
+  padding: 0.8em 1.3em 0.95em;
+  background: linear-gradient(#f3e9d3, #e6d9bd);
+  color: var(--ink);
+  font-size: 0.86em;
+  box-shadow:
+    inset 0 0 0 2px #f3e9d3,
+    inset 0 0 0 3px rgb(27 36 38 / 0.55),
+    0 6px 14px rgb(0 0 0 / 0.35);
+}
+.arrival progress {
+  appearance: none;
+  width: 14em;
+  height: 4px;
+  border: 0;
+  background: #cbbd9d;
+}
+.arrival progress::-webkit-progress-bar {
+  background: #cbbd9d;
+}
+.arrival progress::-webkit-progress-value {
+  background: var(--coral-ink);
+  transition: width 0.3s;
+}
+.arrival progress::-moz-progress-bar {
+  background: var(--coral-ink);
+}
+.plate {
+  transition: opacity 0.6s;
+}
+.arriving .plate {
+  opacity: 0;
+  visibility: hidden;
+}
+.arriving .stop:not(#stop-sign) {
+  visibility: hidden;
+}
+/* It stands where the letters will hang from their wires. See `resize` in scenery.ts. */
+:is(.arriving, .arrived) #h-sign {
+  top: calc(23.3vh - 1.741em);
+  left: calc(var(--sky) + 0.02em);
+  translate: -50%;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  font:
+    400 min(12.3vh, 16.43vw - 11.03vh) / 1.043 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.032em;
+  text-align: center;
+  text-transform: uppercase;
+  color: #10181a;
+}
+:is(.arriving, .arrived) #h-sign span {
+  display: block;
+}
+.arrived #h-sign {
+  opacity: 0;
+  transition: opacity 0.5s;
 }
 .noscript {
   position: fixed;
@@ -998,6 +1047,19 @@ button.thing:focus-visible .name {
   }
 }
 
+/* Hardly wider than high, like a tablet: the signs have their drawing above the words. */
+@media (max-aspect-ratio: 3/2) {
+  .signs li {
+    grid-template-columns: 1fr;
+    justify-items: start;
+    align-content: start;
+    gap: 0.5em;
+  }
+  .signs svg {
+    width: 6em;
+  }
+}
+
 /* ---- Narrow pages: the motel above, then the keys, then the slip ---- */
 
 @media (max-aspect-ratio: 1/1) {
@@ -1009,6 +1071,9 @@ button.thing:focus-visible .name {
     --edge: 0px;
     --foot: 0px;
     --rail: clamp(84px, 16svh, 190px);
+    --sky: 50vw;
+    /* Where the floor plan ends. */
+    --plan: calc(var(--text) * 3.24 + 4px);
   }
   /* A real token has more to tell than ours. */
   #stop-103 {
@@ -1031,6 +1096,18 @@ button.thing:focus-visible .name {
     left: auto;
     right: 10px;
     min-width: 0;
+  }
+  .curtain::before {
+    background-image: url('./soft/tall.webp');
+    background-size: 100% 100%;
+  }
+  /* Between the headline and the slip. */
+  .arrival {
+    top: calc(var(--plan) + 33vw + max(0.5em, 5svh - 1.5em));
+  }
+  :is(.arriving, .arrived) #h-sign {
+    top: var(--plan);
+    font-size: 10.43vw;
   }
   .slip {
     --margin: 5.2em;

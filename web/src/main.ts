@@ -1,25 +1,50 @@
 import { recount } from './census.ts';
 import { FEWEST, Pace } from './pace.ts';
-import { type Scenery } from './scenery.ts';
+import { askForMotel } from './scene/files.ts';
+import type { Scenery } from './scenery.ts';
 import { Sound } from './sound.ts';
 import { Story } from './story.ts';
 import { type Stop, Walk } from './walk.ts';
 import { explainWords } from './words.ts';
 
+/** How long a visitor waits for the motel before we offer to go on without it, in ms. */
+const PATIENCE = 9_000;
+
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+const page = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sound = new Sound();
 
-const scenery = await build();
+// The words are there already, and everything that belongs to them works. Only then comes the
+// motel. It is a hundred times as large.
 /** Without a scene the page is one long read, and its links jump. */
 let go = (stop: Stop): void => void (location.hash = stop);
-if (!scenery) readOnly();
 explainWords();
-const story = new Story(scenery, (stop) => go(stop));
-if (scenery) await run(scenery);
+const story = new Story((stop) => go(stop));
 recount().catch(() => {}); // The numbers on the page are a little older then.
-$('#curtain').classList.add('up');
+
+/** A way that somebody wanted to go before there was a motel. */
+let wanted: HTMLElement | undefined;
+document.addEventListener('click', remember);
+const scenery = await build();
+document.removeEventListener('click', remember);
+if (scenery) await run(scenery);
+else readOnly();
+page.classList.remove('arriving');
+// The headline fades while its letters come into sight.
+if (scenery) page.classList.add('arrived');
+setTimeout(() => page.classList.remove('arrived'), 1_000);
 Object.assign(window, { ready: true });
+// First one sees where one is, then one goes.
+if (wanted) setTimeout((link: HTMLElement) => link.click(), scenery && !calm ? 900 : 0, wanted);
+
+function remember(event: Event): void {
+  const link = (event.target as Element).closest<HTMLElement>('main [data-go]');
+  if (!link) return;
+  event.preventDefault();
+  wanted = link;
+  $('#arrival').textContent = 'You go in as soon as the motel is here.';
+}
 
 /** Asked first, so that nobody loads a motel that their computer cannot draw. */
 function canDraw(): boolean {
@@ -31,18 +56,34 @@ function canDraw(): boolean {
 /** Without WebGL there is no motel. The page and everything it does still work. */
 async function build(): Promise<Scenery | undefined> {
   if (!canDraw()) return undefined;
+  const phone = matchMedia('(pointer: coarse)').matches;
+  const off = new AbortController();
+  askForMotel(phone, off.signal);
   const progress = $<HTMLProgressElement>('#progress');
-  try {
+  const without = $<HTMLButtonElement>('#without');
+  const offer = setTimeout(() => (without.hidden = false), PATIENCE);
+  const open = async () => {
     const { Scenery } = await import('./scenery.ts');
-    return await Scenery.open(
-      $<HTMLCanvasElement>('#scene'),
-      sound,
-      calm,
-      (part) => (progress.value = part),
-    );
+    const guest = { sound, calm, phone, signal: off.signal };
+    return Scenery.open($<HTMLCanvasElement>('#scene'), guest, (part) => {
+      progress.value = part;
+      // Everything is there. Unpacking it takes a second or two.
+      if (part === 1) without.hidden = true;
+    });
+  };
+  const leave = new Promise<undefined>((go) => {
+    without.addEventListener('click', () => {
+      off.abort();
+      go(undefined);
+    });
+  });
+  try {
+    return await Promise.race([open(), leave]);
   } catch (error) {
     console.warn('No scene:', error);
     return undefined;
+  } finally {
+    clearTimeout(offer);
   }
 }
 
@@ -54,8 +95,9 @@ function readOnly(): void {
   jump();
 }
 
-/** Resolves when the first picture is on the screen. Before that the curtain stays down. */
+/** Resolves when the first picture is on the screen. */
 async function run(scenery: Scenery): Promise<void> {
+  story.furnish(scenery);
   const walk = new Walk((stop) => {
     scenery.arrive(stop);
     story.arrive(stop);

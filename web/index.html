@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="arriving">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -26,10 +26,25 @@
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      href="./src/fonts/league-gothic.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
     <link rel="stylesheet" href="./src/style.css" />
   </head>
   <body>
     <canvas id="scene" aria-hidden="true"></canvas>
+    <!-- Until the motel is there: out of focus, and how far it is. -->
+    <div class="curtain">
+      <div class="arrival">
+        <p id="arrival" role="status">The motel is on its way.</p>
+        <progress id="progress" max="1" value="0">Loading</progress>
+        <button class="plain" id="without" type="button" hidden>Go on without it</button>
+      </div>
+    </div>
 
     <header class="plate">
       <nav class="plan" aria-label="Floor plan">
@@ -62,7 +77,9 @@
 
     <main>
       <section class="stop" id="stop-sign" data-stop="sign" aria-labelledby="h-sign">
-        <h1 class="hung" id="h-sign">No more will ever be made. Says who?</h1>
+        <h1 class="hung" id="h-sign">
+          <span>No more</span> <span>will ever be made.</span> <span>Says who?</span>
+        </h1>
         <div class="slip pitch" id="slip-sign">
           <div class="paper">
             <p class="lead">
@@ -299,11 +316,12 @@
 
     <div class="road" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
-    <div class="curtain" id="curtain">
-      <p>Dudkey Motel</p>
-      <progress id="progress" max="1" value="0">Loading</progress>
-    </div>
     <noscript>
+      <style>
+        .arrival {
+          display: none;
+        }
+      </style>
       <p class="noscript">
         This page makes real transactions, and that needs JavaScript. The code and a run with all
         its transactions are at

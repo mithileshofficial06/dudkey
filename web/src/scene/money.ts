@@ -4,7 +4,7 @@
  */
 
 import * as THREE from 'three';
-import { fetchPacked, reader } from './model.ts';
+import { reader, takePacked } from './model.ts';
 import { clamp } from './motion.ts';
 import { prop } from './props.ts';
 import type { Switches } from './paint.ts';
@@ -31,8 +31,8 @@ export class Money {
   readonly #paths = new Map<Fall, Int16Array>();
   readonly #switches: Switches;
 
-  static async load(url: string, switches: Switches): Promise<Money> {
-    return new Money(await fetchPacked(url), switches);
+  static async load(switches: Switches): Promise<Money> {
+    return new Money(await takePacked('coins.gz'), switches);
   }
 
   private constructor(bytes: Uint8Array, switches: Switches) {

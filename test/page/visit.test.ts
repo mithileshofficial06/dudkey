@@ -14,7 +14,13 @@
 import assert from 'node:assert/strict';
 import { mkdirSync } from 'node:fs';
 import { after, before, suite, test } from 'node:test';
-import { type Browser, type BrowserContextOptions, type Page, chromium } from 'playwright-core';
+import {
+  type Browser,
+  type BrowserContextOptions,
+  type Page,
+  type Route,
+  chromium,
+} from 'playwright-core';
 import { type PreviewServer, preview } from 'vite';
 import run from '../../evidence/testnet-run.json' with { type: 'json' };
 import { supplyOf } from '../../src/find.ts';
@@ -47,6 +53,10 @@ interface Guest {
   options: BrowserContextOptions;
   /** Without 3D the page is one long read. */
   flat?: boolean;
+  /** What becomes of the files of the motel on a bad line. */
+  line?: (route: Route) => Promise<void>;
+  /** What the guest does before the motel is there. */
+  early?: (page: Page) => Promise<void>;
 }
 
 let server: PreviewServer | undefined;
@@ -68,7 +78,7 @@ async function visit(name: string, guest: Guest, stay: (page: Page) => Promise<v
     browser = await chromium.launch({
       channel: process.env.CHANNEL ?? 'chrome',
       // Computers without a graphics card draw the motel with their processor.
-      args: guest.flat ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader'],
+      args: guest === KEYBOARD ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader'],
     });
     const context = await browser.newContext(guest.options);
     page = await context.newPage();
@@ -76,7 +86,10 @@ async function visit(name: string, guest: Guest, stay: (page: Page) => Promise<v
     page.on('pageerror', (error) => trouble.push(String(error)));
     page.on('console', (message) => {
       const { url } = message.location();
-      const cutOff = !LIVE && URL.canParse(url) && NETWORKS.includes(new URL(url).host);
+      const cutOff =
+        !LIVE &&
+        URL.canParse(url) &&
+        (NETWORKS.includes(new URL(url).host) || (guest.line && url.includes('/scene/')));
       if (message.type() === 'error' && !cutOff) trouble.push(message.text());
     });
     if (!LIVE) {
@@ -85,7 +98,9 @@ async function visit(name: string, guest: Guest, stay: (page: Page) => Promise<v
         (route) => route.abort('internetdisconnected'),
       );
     }
+    if (guest.line) await context.route('**/scene/**', guest.line);
     await page.goto(address);
+    await guest.early?.(page);
     await page.waitForFunction(() => 'ready' in window);
     const flat = await page.evaluate(() => document.documentElement.classList.contains('flat'));
     assert.equal(flat, guest.flat ?? false, 'whether there is a motel in 3D');
@@ -202,6 +217,51 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
       }),
     );
   }
+});
+
+suite('a visit on a bad line', { skip: LIVE }, () => {
+  test('whoever is faster than the motel goes in as soon as it is there', () => {
+    let arrive = () => {};
+    const motel = new Promise<void>((there) => (arrive = there));
+    let lost = false;
+    const guest: Guest = {
+      ...LAPTOP,
+      async line(route) {
+        await motel;
+        // One file gets lost. The page has to ask again.
+        const first = !lost && route.request().url().endsWith('motel-sky.webp');
+        if (first) lost = true;
+        await (first ? route.abort('connectionreset') : route.continue());
+      },
+      async early(page) {
+        const { height } = (await page.locator('#h-sign').boundingBox())!;
+        assert.ok(height > 100, 'the headline is there before the motel');
+        await press(page, LAPTOP, '#slip-sign', 'Check in and try it');
+        await page.getByText('You go in as soon as the motel is here.').waitFor();
+        arrive();
+      },
+    };
+    return visit('faster than the motel', guest, async (page) => {
+      await page.locator('#stop-office:not([inert])').waitFor();
+      assert.equal(new URL(page.url()).hash, '#office');
+      assert.ok(lost);
+    });
+  });
+
+  test('nobody has to wait for the motel', () => {
+    const guest: Guest = {
+      ...LAPTOP,
+      flat: true,
+      // None of the files ever comes.
+      line: () => new Promise(() => {}),
+      early: (page) => page.getByRole('button', { name: 'Go on without it' }).click(),
+    };
+    return visit('without the motel', guest, async (page) => {
+      await press(page, guest, '#slip-sign', 'Check in and try it');
+      await press(page, guest, '#slip-office', STEPS[0]!.button);
+      await page.locator('#slip-office[data-phase="failed"]').waitFor();
+    });
+  });
 });
 
 suite('a visit on testnet', { skip: !LIVE }, () => {

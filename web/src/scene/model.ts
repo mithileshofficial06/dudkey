@@ -1,6 +1,7 @@
 /** Reads the shapes that web/scene/pack.py wrote. */
 
 import * as THREE from 'three';
+import { takeFile } from './files.ts';
 
 interface About {
   /** The paints. A vertex names one by its number. */
@@ -21,13 +22,11 @@ export interface Model {
   meshes: Map<string, THREE.Mesh>;
 }
 
-export const loadModel = async (url: string): Promise<Model> => read(await fetchPacked(url));
+export const loadModel = async (name: string): Promise<Model> => read(await takePacked(name));
 
-/** Fetches a file that was packed with gzip. */
-export async function fetchPacked(url: string): Promise<Uint8Array> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`${url}: ${response.status}`);
-  const packed = new Uint8Array(await response.arrayBuffer());
+/** Takes a file that was packed with gzip. */
+export async function takePacked(name: string): Promise<Uint8Array> {
+  const packed = new Uint8Array(await (await takeFile(name)).arrayBuffer());
   // Some servers unpack it on the way.
   const open = packed[0] !== 0x1f || packed[1] !== 0x8b;
   return open ? packed : await unpack(packed);
