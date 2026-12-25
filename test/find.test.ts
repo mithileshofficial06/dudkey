@@ -3,6 +3,7 @@ import { suite, test } from 'node:test';
 import { type Findings, find, fullWeight, inWords, tiedUp, workingSigners } from '../src/find.ts';
 import { type AccountEntry, MAINNET, Net, TESTNET } from '../src/network.ts';
 import { parseToken } from '../src/token.ts';
+import { Pretend } from './pretend.ts';
 import { recorded } from './recorded.ts';
 
 suite('tokens as they were on the real networks', () => {
@@ -57,6 +58,41 @@ suite('tokens as they were on the real networks', () => {
     ]);
     // The network still remembers the day this issuer was made, so nothing is hidden.
     assert.equal(complete, true);
+  });
+});
+
+suite('what the scanner cannot know', () => {
+  const HALF_A_YEAR_AGO = 1_000_000;
+  const look = (room: Pretend) => room.run(() => find(room.net, room.token));
+
+  test('an allowance from last month may hide, unless the issuer is only days old', async () => {
+    const room = new Pretend();
+    assert.equal((await look(room)).complete, true);
+    room.young = false;
+    assert.equal((await look(room)).complete, false);
+  });
+
+  test('all allowances are dead when the lock is older than any of them', async () => {
+    const room = new Pretend();
+    room.young = false;
+    room.signers.clear();
+    assert.equal((await look(room)).complete, false);
+    room.touched = HALF_A_YEAR_AGO;
+    assert.equal((await look(room)).complete, true);
+  });
+
+  test('a key that still counts can allow something without touching its account', async () => {
+    const room = new Pretend();
+    room.young = false;
+    room.touched = HALF_A_YEAR_AGO;
+    assert.equal((await look(room)).complete, false);
+  });
+
+  test('Horizon is asked again until it has caught up', async () => {
+    const room = new Pretend();
+    room.signers.clear();
+    room.ghosts = new Map([['66', '1']]);
+    assert.deepEqual((await look(room)).ways, []);
   });
 });
 

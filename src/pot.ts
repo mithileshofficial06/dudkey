@@ -82,12 +82,17 @@ export function refundPot(net: Net, token: Asset, number: number): xdr.Operation
 export async function readPots(net: Net, token: Asset): Promise<Pot[]> {
   const contract = val.address(contractOf(net, token));
   const count = Number(await net.read(potContract(net), 'count', contract));
-  return Promise.all(
-    Array.from({ length: count }, async (_, number) => {
+  const numbers = Array.from({ length: count }, (_, number) => number);
+  const pots: Pot[] = [];
+  // Anybody can open pots, so there may be many. A few at a time keep the server happy.
+  while (numbers.length > 0) {
+    const batch = numbers.splice(0, 20).map(async (number) => {
       const stored = await net.read(potContract(net), 'pot', contract, val.u32(number));
       return potFrom(stored as StoredPot);
-    }),
-  );
+    });
+    pots.push(...(await Promise.all(batch)));
+  }
+  return pots;
 }
 
 interface StoredPot {

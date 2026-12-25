@@ -33,6 +33,12 @@ export class Pretend {
   balance = 1500_000_000n;
   supply = '1000';
   gone = false;
+  /** Whether the issuer was made only days ago. */
+  young = true;
+  /** The ledger in which the issuer's account last changed. */
+  touched = 4_999_000;
+  /** Offers that Horizon still shows, once, although they are gone. */
+  ghosts: Map<string, string> | undefined;
   admin = this.issuer;
   hasContract = true;
   readonly offers = new Map<string, string>();
@@ -54,9 +60,14 @@ export class Pretend {
   /** Answers for Horizon while `task` runs. */
   async run<T>(task: () => Promise<T>): Promise<T> {
     const real = globalThis.fetch;
-    const headers = { 'latest-ledger': '5000000' };
-    globalThis.fetch = async (input) =>
-      Response.json({ _embedded: { records: this.#horizon(String(input)) } }, { headers });
+    globalThis.fetch = async (input) => {
+      const url = String(input);
+      const ghosts = url.includes('/offers') ? this.ghosts : undefined;
+      if (ghosts) this.ghosts = undefined;
+      const records = this.#horizon(url, ghosts);
+      const headers = { 'latest-ledger': ghosts ? '4999999' : '5000000' };
+      return Response.json({ _embedded: { records } }, { headers });
+    };
     try {
       return await task();
     } finally {
@@ -64,10 +75,14 @@ export class Pretend {
     }
   }
 
-  #horizon(url: string): unknown[] {
+  #horizon(url: string, offers = this.offers): unknown[] {
     const token = { asset_code: 'ROOM', asset_issuer: this.issuer };
+    if (url.includes('/operations')) {
+      const id = String((this.young ? 4_998_000n : 1_000_000n) << 32n);
+      return [{ id, type: 'create_account', account: this.issuer }];
+    }
     if (url.includes('/offers')) {
-      return [...this.offers].map(([id, amount]) => ({
+      return [...offers].map(([id, amount]) => ({
         id,
         selling: token,
         buying: { asset_type: 'native' },
@@ -146,7 +161,7 @@ export class Pretend {
     });
     return {
       latestLedger: 5_000_000,
-      entries: entries.map((entry) => ({ val: entry, lastModifiedLedgerSeq: 4_999_000 })),
+      entries: entries.map((entry) => ({ val: entry, lastModifiedLedgerSeq: this.touched })),
     };
   }
 

@@ -11,7 +11,7 @@
  */
 
 import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
-import { fromUnits } from './amount.ts';
+import { fromUnits, pretty } from './amount.ts';
 import { HALF_XLM, type Way, find, inWords, supplyOf, tiedUp } from './find.ts';
 import type { Answer, Net, Party } from './network.ts';
 import { type Terms, openPot, readPots } from './pot.ts';
@@ -41,7 +41,8 @@ export interface SealOptions {
   refundTo: string;
   /**
    * The deposit. The issuer pays it, so it must hold enough XLM. Without `most`
-   * the promise is: never more than what exists once the old keys are off.
+   * the promise is: never more than what we count once the old keys are off. Where
+   * the count may miss something, `most` is needed.
    */
   pot?: Pick<Terms, 'xlm' | 'ends'> & Partial<Pick<Terms, 'most'>>;
   /** Addresses that may have an allowance older than the network remembers. */
@@ -66,7 +67,12 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
   let { pot } = options;
   if (pot && resumed && (await isOpen(net, token, { ...pot, refundTo }))) pot = undefined;
-  if (pot) await canPay(net, issuer, found.ways, pot.xlm);
+  if (pot) {
+    if (pot.most !== undefined) await promise(net, token, pot.most);
+    else if (found.hasContract && !found.young)
+      throw new Error('Contracts may own more than anybody counts. Say how many units there are');
+    await canPay(net, issuer, found.ways, pot.xlm);
+  }
 
   if (!resumed) {
     const offers = found.ways.filter((way) => way.way === 'offer');
@@ -101,7 +107,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
     // The pot looks at the token through the token's own contract.
     if (!hasContract) mustWork('contract', await net.call(after, deployContract(token)));
     // The last thing this key signs is a reward for anyone who can use it again.
-    const most = pot.most ?? (await supplyOf(net, token, await net.ledger()));
+    const most = await promise(net, token, pot.most);
     const terms = { ...pot, most, funder: issuer, refundTo };
     const answer = mustWork('pot', await net.call(after, openPot(net, token, terms)));
     yield { step: 'pot', most, answer };
@@ -122,6 +128,14 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const left = await find(net, token, spenders);
   yield { step: 'check', ways: left.ways };
   if (left.ways.length > 0) throw new Error(`Still open: ${left.ways.map(inWords).join(', ')}`);
+}
+
+/** What the pot will say. Whoever promises less than there is loses the money at once. */
+async function promise(net: Net, token: Asset, most?: bigint): Promise<bigint> {
+  const counted = await supplyOf(net, token, await net.ledger());
+  if (most === undefined) return counted;
+  if (most >= counted) return most;
+  throw new Error(`There are ${pretty(counted)} already, more than the promised ${pretty(most)}`);
 }
 
 /** Stops before anything has changed, if there is not enough XLM to finish. */

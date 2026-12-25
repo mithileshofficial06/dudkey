@@ -147,7 +147,12 @@ CI builds the contract on every push and stops if the code on testnet is not exa
 - The proofs `admin` and `holders` need no signature. Somebody who sees such a claim may be
   faster.
 - The contract can add up what accounts and contracts hold, but not what lies in the
-  network's own pools and claimable balances.
+  network's own pools and claimable balances. One claim has room for 199 holders. If a token
+  has many more, this proof only shows a large excess.
+- The public count of a token leaves out what a contract owns once nobody has touched it for
+  months. A promise below the real number would lose the pot, so `seal` asks the team for the
+  number where this can be.
+- `seal` locks an account, and with it every token of that account. It says which ones.
 - The network keeps no list of allowances. `find` sees those of the last week. Older ones are
   ruled out for issuers on mainnet that were locked before the census, and for issuers
   younger than a week. Otherwise it says that one could be missing.

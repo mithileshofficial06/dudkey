@@ -103,6 +103,22 @@ suite('the seal', () => {
     assert.equal(room.pots.length, 1);
   });
 
+  test('an old token can own more than we count, so the team says how many', async () => {
+    const room = used();
+    room.young = false;
+    await assert.rejects(run(room), /Say how many units there are/);
+    assert.deepEqual(room.landed, []);
+    await run(room, { pot: { xlm: REWARD, ends: 1_800_000_000, most: 15_000_000_000n } });
+    assert.equal(room.pots[0]!.most, 15_000_000_000n);
+  });
+
+  test('no contract can own an old token that has none', async () => {
+    const room = used();
+    room.young = room.hasContract = false;
+    await run(room);
+    assert.equal(room.pots[0]!.most, 10_000_000_000n);
+  });
+
   test('works without a pot', async () => {
     const room = used();
     await run(room, { pot: undefined });
@@ -123,6 +139,19 @@ suite('when a seal is interrupted', () => {
     });
   }
 
+  test('a promise that somebody broke meanwhile is not made', async () => {
+    const room = used();
+    const fresh = Keypair.random();
+    const pot = { xlm: REWARD, ends: 1_800_000_000, most: 10_000_000_000n };
+    room.meanwhile = () => {
+      if (room.landed.length === 0) room.supply = '1000.0000001';
+    };
+    await assert.rejects(run(room, { fresh, pot }), /1,000.0000001 already, more than the prom/);
+    assert.equal(room.pots.length, 0);
+    await run(room, { fresh, keys: [], pot: { ...pot, most: 10_000_000_001n } });
+    assert.equal(room.pots.length, 1);
+  });
+
   test('a refused step stops it, and the new key can try again', async () => {
     const room = used();
     const fresh = Keypair.random();
@@ -136,11 +165,16 @@ suite('when a seal is interrupted', () => {
 });
 
 suite('what the seal refuses before it changes anything', () => {
-  const refuses = (what: string, words: RegExp, change: (room: Pretend) => void) =>
+  const refuses = (
+    what: string,
+    words: RegExp,
+    change: (room: Pretend) => void,
+    options: Partial<SealOptions> = {},
+  ) =>
     test(what, async () => {
       const room = used();
       change(room);
-      await assert.rejects(run(room), words);
+      await assert.rejects(run(room, options), words);
       assert.deepEqual(room.landed, []);
     });
 
@@ -157,4 +191,12 @@ suite('what the seal refuses before it changes anything', () => {
   refuses('a key that does not count', /swap: tx_bad_auth/, (room) => {
     room.signers.delete(room.issuer);
   });
+  refuses(
+    'a promise that is false already',
+    /1,000 already, more than the promised 999/,
+    () => {},
+    {
+      pot: { xlm: REWARD, ends: 1_800_000_000, most: 9_990_000_000n },
+    },
+  );
 });

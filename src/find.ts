@@ -67,15 +67,21 @@ export interface Findings {
   allowancesSince: number;
   /** Whether the token's contract is on the ledger. Anybody may put it there. */
   hasContract: boolean;
+  /** Whether the network still remembers everything since the issuer was made. */
+  young: boolean;
 }
 
 /** `spenders` are addresses that may have an allowance from long ago. */
 export async function find(net: Net, token: Asset, spenders: string[] = []): Promise<Findings> {
   const issuer = issuerOf(token);
-  const [{ account, contract, ledger }, offers, recent] = await Promise.all([
-    readIssuer(net, token),
-    readOffers(net, token),
+  const { account, contract, ledger } = await readIssuer(net, token);
+  const [offers, recent] = await Promise.all([
+    readOffers(net, token, ledger),
     recentSpenders(net, token),
+  ]);
+  const [allowances, young] = await Promise.all([
+    readAllowances(net, token, [...recent.spenders, ...spenders]),
+    isYounger(net, issuer, recent.since),
   ]);
 
   const ways: Way[] = [];
@@ -85,22 +91,20 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
   if (contract?.admin && contract.admin !== issuer) {
     ways.push({ way: 'admin', who: contract.admin });
   }
-  ways.push(...offers);
-  ways.push(...(await readAllowances(net, token, [...recent.spenders, ...spenders])));
+  ways.push(...offers, ...allowances);
 
-  const changed = account?.changed ?? ledger;
-  // An account that nobody touched for so long was locked before that, or never
-  // used. All it ever allowed is dead by now.
-  const quiet = ledger - changed > LONGEST_ALLOWANCE;
-  const counted =
-    net.network.name === 'mainnet' && signers.length === 0 && changed <= CENSUS_LEDGER;
-  const complete = quiet || counted || (await isYounger(net, issuer, recent.since));
+  // A lock is older than the last change of its account. If that is long ago, all
+  // that was ever allowed is dead by now, or we saw at the census that it was.
+  const locked = account && signers.length === 0 ? account.changed : ledger;
+  const quiet = ledger - locked > LONGEST_ALLOWANCE;
+  const counted = net.network.name === 'mainnet' && locked <= CENSUS_LEDGER;
   return {
     ledger,
     ways,
-    complete,
+    complete: young || quiet || counted,
     allowancesSince: recent.since,
     hasContract: contract !== undefined,
+    young,
   };
 }
 
@@ -171,12 +175,13 @@ async function readIssuer(net: Net, token: Asset) {
   return { account, contract, ledger: latestLedger };
 }
 
-async function readOffers(net: Net, token: Asset): Promise<Way[]> {
+/** Horizon knows the offers. It is a little behind, so this waits for the ledger `since`. */
+async function readOffers(net: Net, token: Asset, since: number): Promise<Way[]> {
   const ways: Way[] = [];
   let url: string | undefined =
     `${net.network.horizon}/accounts/${token.getIssuer()}/offers?limit=200`;
   while (url) {
-    const page: OfferPage = await getJson(url);
+    const page: OfferPage = await getJson(url, since);
     const records = page._embedded.records;
     for (const { id, selling, buying, amount, price } of records) {
       if (selling.asset_code !== token.getCode() || selling.asset_issuer !== token.getIssuer()) {
@@ -283,8 +288,12 @@ async function readAllowances(net: Net, token: Asset, spenders: string[]): Promi
 }
 
 /**
- * How many units exist, wherever they are. The public statistics are a few
- * seconds behind, so this waits until they include the ledger `since`.
+ * How many units exist, as far as anybody counts them. The public statistics are a
+ * few seconds behind, so this waits until they include the ledger `since`.
+ *
+ * What a contract owns leaves these statistics when nobody touches it for months,
+ * and comes back when somebody does. A token without a contract, or a young one,
+ * cannot have that problem.
  */
 export async function supplyOf(net: Net, token: Asset, since = 0): Promise<bigint> {
   const query = `asset_code=${token.getCode()}&asset_issuer=${token.getIssuer()}`;
@@ -302,7 +311,18 @@ export async function supplyOf(net: Net, token: Asset, since = 0): Promise<bigin
   ].reduce((sum, amount) => sum + toUnits(amount), 0n);
 }
 
-/** The accounts that hold most of a token, largest first, with their units. */
+/** The other tokens of the same issuer. Whoever locks one of them locks them all. */
+export async function siblings(net: Net, token: Asset): Promise<string[]> {
+  const query = `asset_issuer=${token.getIssuer()}&limit=200`;
+  const page: AssetPage = await getJson(`${net.network.horizon}/assets?${query}`);
+  const codes = page._embedded.records.map(({ asset_code }) => asset_code);
+  return codes.filter((code) => code !== token.getCode());
+}
+
+/**
+ * The accounts that hold most of a token, largest first, with their units. A
+ * transaction can read 200 accounts and balances, so a claim has room for 199.
+ */
 export async function topHolders(net: Net, token: Asset, most = 190) {
   const holders: { holder: string; units: bigint }[] = [];
   let url: string | undefined =
@@ -360,6 +380,7 @@ type OfferPage = Page<{
 }>;
 type AccountPage = Page<{ account_id: string; balances: (NamedAsset & { balance: string })[] }>;
 type AssetPage = Page<{
+  asset_code: string;
   balances: Record<'authorized' | 'authorized_to_maintain_liabilities' | 'unauthorized', string>;
   claimable_balances_amount: string;
   liquidity_pools_amount: string;

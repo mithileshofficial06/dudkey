@@ -7,7 +7,16 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { type Asset, Keypair, StrKey } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
-import { type Findings, find, fullWeight, inWords, topHolders, workingSigners } from './find.ts';
+import {
+  type Findings,
+  find,
+  fullWeight,
+  inWords,
+  siblings,
+  supplyOf,
+  topHolders,
+  workingSigners,
+} from './find.ts';
 import { type Answer, MAINNET, Net, type Party, TESTNET, own } from './network.ts';
 import { type Pot, type Proof, claimPot, readPots, refundPot } from './pot.ts';
 import { furnish } from './rooms.ts';
@@ -29,6 +38,7 @@ Each question can be answered in advance. Put two dashes before the options:
 
   --pot XLM            seal: how much to put behind the promise
   --days NUMBER        seal: how long it stays there
+  --most AMOUNT        seal: how many units there are, if our count may miss some
   --refund-to ADDRESS  seal: who gets the spare XLM now, and the pot if nobody wins it
   --to ADDRESS         claim: who gets the money
   --spender ADDRESS    look for an allowance of this address, however old
@@ -44,6 +54,7 @@ const { values: flags, positionals } = parseArgs({
   options: {
     pot: { type: 'string' },
     days: { type: 'string' },
+    most: { type: 'string' },
     'refund-to': { type: 'string' },
     to: { type: 'string' },
     spender: { type: 'string', multiple: true, default: [] },
@@ -91,16 +102,22 @@ function listWays({ ways, complete, allowancesSince }: Findings): void {
 
 async function sealToken(token: Asset): Promise<void> {
   const issuer = issuerOf(token);
+  const code = token.getCode();
   const account = await testnet.account(issuer);
   if (!account) throw new Error('There is no such issuer on testnet. Mainnet has to wait.');
   const spenders = flags.spender.map(address);
   const found = await find(testnet, token, spenders);
   listWays(found);
   if (found.ways.every(({ way }) => way !== 'sign')) throw new Error('It is locked already.');
+  const others = await siblings(testnet, token);
+  if (others.length > 0) {
+    say(`\nThe same issuer made ${others.join(', ')}. This locks them too, but what may still`);
+    say('make more of them stays open, and no pot stands behind them.');
+  }
 
   // The key that locks the account lies in a file until it is done. If anything
   // goes wrong on the way, the same command goes on from there.
-  const file = new URL(`${token.getCode()}-${issuer}.key`, KEPT);
+  const file = new URL(`${code}-${issuer}.key`, KEPT);
   const kept = await readFile(file, 'utf8').catch(() => undefined);
   const fresh = kept ? Keypair.fromSecret(kept.trim()) : Keypair.random();
   const signers = workingSigners(account);
@@ -129,14 +146,18 @@ async function sealToken(token: Asset): Promise<void> {
   );
   const days = await want(flags.days, 'For how many days?', wholeNumber, '365');
   const ends = Math.floor(Date.now() / 1000) + days * 24 * 60 * 60;
+  const counted = await supplyOf(testnet, token);
+  const most = await howMany(token, found, counted);
 
   say(`\nThis turns off every key of ${issuer} for good.`);
-  say(`It promises that nobody will ever make another ${token.getCode()}. Whoever does it`);
-  say(`all the same takes ${pretty(xlm)} XLM. What nobody won by ${day(ends)} can go back.`);
+  say(
+    `It promises that there will never be more than ${pretty(most ?? counted)} ${code}. Whoever makes`,
+  );
+  say(`more all the same takes ${pretty(xlm)} XLM. What nobody won by ${day(ends)} can go back.`);
   say('Nobody can undo this, not even you.\n');
   if (!flags.yes) {
-    const answer = await ask(`Type ${token.getCode()} to go on:`);
-    if (answer !== token.getCode()) throw new Error('Nothing was changed.');
+    const answer = await ask(`Type ${code} to go on:`);
+    if (answer !== code) throw new Error('Nothing was changed.');
   }
 
   if (!kept) {
@@ -149,7 +170,7 @@ async function sealToken(token: Asset): Promise<void> {
     keys,
     fresh,
     refundTo,
-    pot: { xlm, ends },
+    pot: { xlm, ends, ...(most !== undefined && { most }) },
     spenders,
   })) {
     if (step.step === 'swap') line('old keys off, a new one on', step.answer);
@@ -167,6 +188,23 @@ async function sealToken(token: Asset): Promise<void> {
     }
     if (step.step === 'check') listWays({ ...found, ways: step.ways });
   }
+}
+
+/** Asks how many units there are, where the public count may miss some. */
+async function howMany(token: Asset, { hasContract, young }: Findings, counted: bigint) {
+  const code = token.getCode();
+  if (flags.most === undefined) {
+    if (young || !hasContract) return undefined;
+    say(
+      `\nThe public count is ${pretty(counted)} ${code}. It leaves out what a contract owns once`,
+    );
+    say('nobody has touched it for months. If you promise less than there is, you lose the pot.');
+  }
+  return want(flags.most, `How many ${code} are there in all?`, (text) => {
+    const units = toUnits(text.replaceAll(',', ''));
+    if (units < counted) throw new Error(`There are ${pretty(counted)} at least.`);
+    return units;
+  });
 }
 
 /** Asks for keys until they weigh enough. The network refuses more keys than it needs. */
