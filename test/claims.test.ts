@@ -9,12 +9,14 @@ import run from '../evidence/testnet-run.json' with { type: 'json' };
 import { ATTACKS } from '../src/attacks.ts';
 import { summary, thousands as count } from '../src/census.ts';
 
+const file = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const text = (path: string) =>
-  readFileSync(new URL(path, import.meta.url), 'utf8')
+  file(path)
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
 const page = text('../web/index.html');
 const readme = text('../README.md');
+const security = text('../SECURITY.md');
 
 suite('the census', () => {
   const by = (way: string) =>
@@ -61,9 +63,7 @@ suite('the run on testnet', () => {
   test('used the contracts that we name', () => {
     assert.equal(run.pot, testnet.pot);
     assert.equal(run.desk.contract, testnet.desk.contract);
-    assert.ok(
-      readFileSync(new URL('../web/index.html', import.meta.url), 'utf8').includes(run.pot),
-    );
+    assert.ok(file('../web/index.html').includes(run.pot));
   });
 
   test('tried every attack, and none worked on the sealed token', () => {
@@ -74,11 +74,26 @@ suite('the run on testnet', () => {
         id,
       );
     assert.ok(answers.every(({ SEALED }) => SEALED.ok === false));
+    assert.ok(security.includes(`${answers.length} on a sealed token, and none works`));
   });
 
   test('shows what the usual lock leaves open', () => {
     const leaks = ATTACKS.filter(({ leaks }) => leaks).map(({ id }) => id);
     const worked = answers.filter((answer) => 'BYBOOK' in answer && answer.BYBOOK?.ok);
     assert.deepEqual(worked.map(({ id }) => id).sort(), leaks.sort());
+  });
+});
+
+suite('what was tried on the contracts', () => {
+  const lines = (path: string, start: RegExp) =>
+    file(path)
+      .split('\n')
+      .filter((line) => start.test(line)).length;
+
+  test('is counted right on the page about security', () => {
+    const tests = (name: string) => lines(`../contracts/${name}/src/test.rs`, /^\s*#\[test\]/);
+    assert.ok(security.includes(`${tests('pot')} for [the pot]`));
+    assert.ok(security.includes(`${tests('desk')} for [the desk]`));
+    assert.ok(security.includes(`points at ${lines('../.github/scanner.txt', /^[a-z]/)} places`));
   });
 });
