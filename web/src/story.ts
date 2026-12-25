@@ -7,8 +7,13 @@ import type { Look } from './scene/props.ts';
 import type { Scenery } from './scenery.ts';
 import type { Entry, Item, Outcome, RoomNumber, Stay } from './stay.ts';
 
-/** The network part is large. It loads while the visitor looks at the sign. */
-const network = import('./stay.ts');
+/** The part that talks to the network. It is large, so nothing else waits for it. */
+const network = () =>
+  import('./stay.ts').catch((cause: unknown) => {
+    throw new Error('A part of this page did not arrive', { cause });
+  });
+// It loads while the visitor looks at the sign. If that fails, whoever needs it asks again.
+network().catch(() => {});
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
@@ -124,13 +129,14 @@ export class Story {
     log.replaceChildren(waiting('Filling a purse from the testnet tap'));
     $('#register').replaceChildren();
 
-    const { Stay } = await network;
-    const stay = new Stay((entry) => {
-      this.#register(entry);
-      $('#checkin-log .waits')?.before(line(entry.what, entry));
-      this.#scenery?.addKey();
-    });
+    let stay: Stay;
     try {
+      const { Stay } = await network();
+      stay = new Stay((entry) => {
+        this.#register(entry);
+        $('#checkin-log .waits')?.before(line(entry.what, entry));
+        this.#scenery?.addKey();
+      });
       await stay.checkIn((next) => {
         const pending = $('#checkin-log .waits');
         if (pending) pending.firstElementChild!.textContent = next;
@@ -316,8 +322,8 @@ export class Story {
     $('#stop-103').classList.add('looked');
     this.#clear();
     found.replaceChildren(el('p', { className: 'waits' }, el('span', {}, 'Reading the ledger')));
-    const { look } = await network;
     try {
+      const { look } = await network();
       const { code, issuer, findings } = await look(text.trim());
       if (turn !== this.#looked) return;
       this.#show(code, issuer, findings);
