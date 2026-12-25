@@ -1,0 +1,79 @@
+/** Takes a pot whose promise is false, and sends one back whose time is over. */
+
+import { inWords } from '../../../src/find.ts';
+import type { Answer, Party } from '../../../src/network.ts';
+import { type Pot, claimPot, refundPot } from '../../../src/pot.ts';
+import { investigate } from '../../../src/proof.ts';
+import { stands } from '../../../src/report.ts';
+import { must } from '../../../src/rooms.ts';
+import { issuerOf } from '../../../src/token.ts';
+import { newcomer } from '../nets.ts';
+import { el } from '../parts.ts';
+import type { Job } from './locksmith.ts';
+import { askIn } from './signing.ts';
+import * as wallet from './wallet.ts';
+
+/** What somebody can do with a pot now. Nothing, as long as its promise holds. */
+export function actionFor(job: Job) {
+  return (pot: Pot, number: number): Node | undefined => {
+    if (pot.state !== 'open') return undefined;
+    const { ways, supply } = job.report;
+    if (ways.length > 0 || supply > pot.most) return take(job, pot, number);
+    return stands(pot) ? undefined : giveBack(job, number);
+  };
+}
+
+function take(job: Job, pot: Pot, number: number): HTMLElement {
+  const { net, token } = job;
+  const words = 'Is one of these keys yours? Show it to the contract, and the money is yours.';
+  return button(job, words, 'Take it with my wallet', async (place) => {
+    const address = await wallet.connect(net);
+    // The money needs an account to go to.
+    if (!(await net.account(address))) await net.fund(address);
+    const { ways, proofFor } = await investigate(net, token, address);
+    const proof = proofFor(pot);
+    if (!proof) {
+      const offer = ways.find(({ way }) => way === 'offer');
+      const hint = offer ? `. But ${inWords(offer)}. Take some, then try again` : '';
+      throw new Error(`This wallet has no key to ${token.getCode()}${hint}`);
+    }
+    const ask = askIn(place, net, 'One transaction: it makes one unit, and the pot pays you.');
+    const sender = async (): Promise<Party> => {
+      if (proof.by === 'issuer') return { address: issuerOf(token), keys: [], ask };
+      if (proof.by === 'allowance') return { address, keys: [], ask };
+      return newcomer(net); // Nobody has to sign for what everybody can see.
+    };
+    return net.call(await sender(), claimPot(net, token, number, address, proof));
+  });
+}
+
+function giveBack(job: Job, number: number): HTMLElement {
+  const { net, token } = job;
+  return button(job, 'Anybody can send it home now.', 'Send it back', async () =>
+    net.call(await newcomer(net), refundPot(net, token, number)),
+  );
+}
+
+/** One thing to do, and what became of it. */
+function button(
+  { again }: Job,
+  words: string,
+  name: string,
+  act: (place: HTMLElement) => Promise<Answer>,
+): HTMLElement {
+  const said = el('p', { className: 'small', role: 'status' });
+  const place = el('div', { className: 'place' });
+  const press = el('button', { className: 'arrow quiet', type: 'button' }, name);
+  press.onclick = async () => {
+    press.disabled = true;
+    said.textContent = 'One moment.';
+    try {
+      must('Refused', await act(place));
+      again();
+    } catch (error) {
+      said.textContent = `${(error as Error).message}.`;
+      press.disabled = false;
+    }
+  };
+  return el('div', {}, el('p', { className: 'choices' }, words, press), place, said);
+}

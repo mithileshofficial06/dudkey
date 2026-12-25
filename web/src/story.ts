@@ -1,5 +1,6 @@
 /** The visit: what the page says, what it sends to the network, and what the motel shows of it. */
 
+import type { Asset } from '@stellar/stellar-sdk';
 import { pretty } from '../../src/amount.ts';
 import type { Findings, Way } from '../../src/find.ts';
 import type { Step } from '../../src/seal.ts';
@@ -241,7 +242,7 @@ export class Story {
       $('#answer-102').replaceChildren(
         el('b', {}, 'Six tries, no way in. '),
         'The 100 XLM stay in the window for whoever finds a seventh. ',
-        away(this.#stay!.potLink, 'See the pot'),
+        away(pageOf(this.#stay!.suites['102']!.room.token), 'See the page of SEALED'),
       );
       $('#to-103').hidden = false;
     }
@@ -323,16 +324,17 @@ export class Story {
     found.replaceChildren(el('p', { className: 'waits' }, el('span', {}, 'Reading the ledger')));
     try {
       const { look } = await network();
-      const { code, issuer, findings } = await look(text);
+      const { token, findings } = await look(text);
       if (turn !== this.#looked) return;
-      this.#show(code, issuer, findings);
+      this.#show(token, findings);
     } catch (error) {
       if (turn === this.#looked) found.replaceChildren(...sorry(error, '').childNodes);
     }
   }
 
-  #show(code: string, issuer: string, findings: Findings): void {
+  #show(token: Asset, findings: Findings): void {
     const { ways, complete } = findings;
+    const code = token.getCode();
     const rail = el('div', { className: 'rail', id: 'rail-103' });
     const shown = ways.slice(0, 4);
     const things = shown.map((way) => {
@@ -359,7 +361,7 @@ export class Story {
         { className: 'small' },
         ...(ways.length > shown.length ? [`And ${ways.length - shown.length} more. `] : []),
         `Read at ledger ${findings.ledger.toLocaleString('en')}. ${doubt} `,
-        away(`https://stellar.expert/explorer/public/asset/${code}-${issuer}`, 'The token'),
+        away(pageOf(token), `The page of ${code}`),
       ),
     );
     shown.forEach((way, i) => this.#scenery?.hang(`103 ${i}`, lookOf(way), things[i]!));
@@ -378,6 +380,9 @@ export class Story {
 }
 
 const count = (ways: number) => (ways === 1 ? 'One way' : `${ways} ways`);
+
+/** The page that says all about a token. */
+const pageOf = (token: Asset) => `./token/?${token.getCode()}-${token.getIssuer()}`;
 
 /** What the locksmith does next. */
 const NEXT = {

@@ -1,0 +1,18 @@
+{
+  "width": 1440,
+  "height": 2160,
+  "pieces": {
+    "money": {
+      "left": 53.819,
+      "top": 58.009,
+      "width": 26.806,
+      "height": 12.361
+    },
+    "ajar": {
+      "left": 0.0,
+      "top": 43.704,
+      "width": 60.903,
+      "height": 56.296
+    }
+  }
+}

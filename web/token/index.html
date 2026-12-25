@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Who has a key to your token? Dudkey</title>
+    <meta
+      name="description"
+      content="One page for every token on Stellar: who can still make more of it, and how much money says that nobody can."
+    />
+    <meta name="theme-color" content="#14292b" />
+    <meta property="og:title" content="Who has a key to your token?" />
+    <meta
+      property="og:description"
+      content="One page for every token on Stellar: who can still make more of it, and how much money says that nobody can."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://mithileshofficial06.github.io/dudkey/card.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../src/token/token.css" />
+  </head>
+  <body>
+    <section class="photo" aria-labelledby="headline">
+      <div class="frame" id="frame" aria-hidden="true">
+        <img
+          class="room"
+          src="/token/room-small.webp"
+          srcset="/token/room-small.webp 720w, /token/room.webp 1440w"
+          sizes="(max-aspect-ratio: 1/1) 100vw, 45vw"
+          alt=""
+        />
+        <img class="ajar" src="/token/ajar.webp" alt="" />
+        <img class="money" src="/token/money.webp" alt="" />
+        <svg class="paint" viewBox="0 0 1440 2160"><text x="618" y="1432"></text></svg>
+        <img class="tube vacancy" src="/token/vacancy.webp" alt="" />
+        <img class="tube no" src="/token/no.webp" alt="" />
+      </div>
+      <h1 id="headline" aria-live="polite">Who has a key to your token?</h1>
+    </section>
+
+    <main class="paper">
+      <header class="letterhead">
+        <a class="house" href="../">Dudkey Motel</a>
+        <p>Register of keys</p>
+        <p class="serial" id="serial"></p>
+      </header>
+      <div id="register">
+        <noscript>
+          <p class="note">
+            This page reads the ledger while you wait, and that needs JavaScript. The same answers
+            come from the command line:
+            <a href="https://github.com/mithileshofficial06/dudkey"
+              >github.com/mithileshofficial06/dudkey</a
+            >
+          </p>
+        </noscript>
+      </div>
+    </main>
+    <script type="module" src="../src/token/main.ts"></script>
+  </body>
+</html>

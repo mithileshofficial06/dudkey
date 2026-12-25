@@ -1,0 +1,312 @@
+/** Seals a token on this page. Whoever holds the keys of the issuer signs once. */
+
+import { Asset, Keypair, Operation, StrKey } from '@stellar/stellar-sdk';
+import { fromUnits, pretty, toUnits } from '../../../src/amount.ts';
+import { siblings } from '../../../src/find.ts';
+import { type Net, own } from '../../../src/network.ts';
+import type { Report } from '../../../src/report.ts';
+import { must } from '../../../src/rooms.ts';
+import { type SealOptions, type Step, canReceive, missingXlm, seal } from '../../../src/seal.ts';
+import { issuerOf } from '../../../src/token.ts';
+import { newcomer, restorePot } from '../nets.ts';
+import { el, line, sorry, waiting } from '../parts.ts';
+import * as drawer from './drawer.ts';
+import { askIn } from './signing.ts';
+import * as wallet from './wallet.ts';
+
+export interface Job {
+  net: Net;
+  token: Asset;
+  report: Report;
+  /** Hears about each step, so that the picture can follow. */
+  tell: (step: Step['step']) => void;
+  /** Looks at the token again and starts over from there. */
+  again: () => void;
+}
+
+const DAY = 24 * 60 * 60;
+/** The tap of the testnet gives a little more than what is missing. */
+const SPARE = 10_000_000n;
+
+/** A seal that stopped after the old keys were off. Only the new key can finish it. */
+export function interrupted({ token, report }: Job): drawer.Plan | undefined {
+  const { plan } = drawer.look(token);
+  const sign = report.ways.find((way) => way.way === 'sign');
+  if (!plan || !sign) return undefined;
+  const fresh = Keypair.fromSecret(plan.fresh).publicKey();
+  return sign.signers.every(({ key }) => key === fresh) ? plan : undefined;
+}
+
+/** Goes on with a seal that was interrupted. Nobody has to sign any more. */
+export function finish(job: Job, plan: drawer.Plan): HTMLElement {
+  const { token, report } = job;
+  // Somebody may have made some more in the last moments before the old keys went off.
+  const unsure = plan.most ? BigInt(plan.most) < report.supply : mayMissSome(report);
+  const most = howMany(token, report.supply);
+  const said = el('ul', { className: 'log' });
+  const form = el(
+    'form',
+    { className: 'terms', noValidate: true },
+    el(
+      'p',
+      {},
+      'A seal was interrupted here. The old keys are off, and this browser has the new one.',
+    ),
+    ...(unsure
+      ? [el('p', {}, 'Look at the number again. If it is too low, you lose the pot.'), most.label]
+      : []),
+    said,
+    el('button', { className: 'arrow', type: 'submit' }, 'Finish it'),
+  );
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    try {
+      const wanted = unsure ? { ...plan, most: String(unitsIn(most.input)) } : plan;
+      drawer.put(token, { plan: wanted });
+      void work(job, wanted, { keys: [] }, form);
+    } catch (error) {
+      said.replaceChildren(sorry(error, ''));
+    }
+  };
+  return el('div', {}, form);
+}
+
+/** Contracts may own units that nobody has touched for so long that nobody counts them. */
+const mayMissSome = ({ hasContract, young }: Report) => hasContract && !young;
+
+const howMany = (token: Asset, units: bigint) =>
+  field(`How many ${token.getCode()} there are in all`, {
+    value: fromUnits(units),
+    inputMode: 'decimal',
+  });
+
+const unitsIn = ({ value }: HTMLInputElement) => toUnits(value.replaceAll(',', ''));
+
+/** Asks for the terms, then does the work. */
+export function order(job: Job): HTMLElement {
+  const { net, token, report } = job;
+  const code = token.getCode();
+  const issuer = issuerOf(token);
+  const { master, home, plan } = drawer.look(token);
+  const unsure = mayMissSome(report);
+
+  const xlm = field('XLM behind the promise', { value: '100', inputMode: 'decimal' });
+  const days = field('Days that it stays there', { value: '365', inputMode: 'numeric' });
+  const refund = field('Who gets it back if nobody wins it', {
+    value: plan?.refundTo ?? home ?? '',
+    placeholder: 'G...',
+  });
+  const most = howMany(token, plan?.most ? BigInt(plan.most) : report.supply);
+  const sure = field(`Type ${code} to go on`, {});
+  const byPage = el('input', { type: 'radio', name: 'who', checked: true });
+  const byWallet = el('input', { type: 'radio', name: 'who' });
+  const button = el('button', { className: 'arrow', type: 'submit' }, 'Lock it for good');
+  const others = el('p', { className: 'small', hidden: true });
+  const place = el('div', { className: 'place' });
+  const form = el(
+    'form',
+    { className: 'terms', noValidate: true },
+    el(
+      'p',
+      {},
+      'The issuer signs once. That turns every old key off and a new one on, which this page ',
+      'has just made. It clears out what is left over, puts the money in the pot and turns ',
+      'itself off. ',
+      el('b', {}, 'Nobody can undo this, not even you.'),
+    ),
+    others,
+    el('div', { className: 'pair' }, xlm.label, days.label),
+    refund.label,
+    ...(unsure
+      ? [
+          most.label,
+          el(
+            'p',
+            { className: 'small' },
+            'The public count leaves out what contracts own once nobody has touched it for ',
+            'months. If you promise less than there is, you lose the pot.',
+          ),
+        ]
+      : []),
+    ...(master
+      ? [
+          el(
+            'fieldset',
+            {},
+            el('legend', {}, 'Who signs'),
+            el('label', {}, byPage, 'This page. It made the token and has the key'),
+            el('label', {}, byWallet, 'My wallet. The page hands it a key to the token first'),
+          ),
+        ]
+      : []),
+    sure.label,
+    button,
+  );
+  void siblings(net, token)
+    .then((codes) => {
+      others.hidden = codes.length === 0;
+      others.textContent = `The same issuer made ${codes.join(', ')}. This locks them too.`;
+    })
+    .catch(() => {});
+
+  /** Reads the form. Nothing has happened yet when it says no. */
+  const terms = async (): Promise<drawer.Plan> => {
+    const refundTo = refund.input.value.trim();
+    const stays = Number(days.input.value);
+    if (sure.input.value.trim() !== code) throw new Error(`Type ${code} to go on`);
+    if (!Number.isInteger(stays) || stays < 1 || stays > 3650) {
+      throw new Error('The money has to stay for a number of days');
+    }
+    if (!StrKey.isValidEd25519PublicKey(refundTo)) {
+      throw new Error('The money needs an account to go back to');
+    }
+    await canReceive(net, issuer, refundTo);
+    return {
+      // A new key that was made for this token before may be in use already.
+      fresh: plan?.fresh ?? Keypair.random().secret(),
+      refundTo,
+      xlm: String(unitsIn(xlm.input)),
+      days: stays,
+      ...(unsure && { most: String(unitsIn(most.input)) }),
+    };
+  };
+
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    place.replaceChildren();
+    try {
+      const wanted = await terms();
+      const missing = await missingXlm(net, issuer, report.ways, BigInt(wanted.xlm));
+      if (missing > 0n) {
+        place.replaceChildren(tap(job, missing, () => form.requestSubmit()));
+        return;
+      }
+      const signs: Pick<SealOptions, 'keys' | 'ask'> = { keys: [] };
+      if (master && byPage.checked) signs.keys = [Keypair.fromSecret(master)];
+      else signs.ask = askIn(place, net, whatFor(report));
+      if (master && byWallet.checked) await handOver(job, Keypair.fromSecret(master));
+      // From here on the new key must not get lost, so it is kept before anybody signs.
+      drawer.put(token, { plan: wanted });
+      await work(job, wanted, signs, form);
+    } catch (error) {
+      place.replaceChildren(el('ul', { className: 'log' }, sorry(error, '')));
+    } finally {
+      button.disabled = false;
+    }
+  };
+  return el('div', {}, form, place);
+}
+
+/** Runs the seal, and writes down in place of `before` what happens. */
+async function work(
+  { net, token, tell, again }: Job,
+  plan: drawer.Plan,
+  signs: Pick<SealOptions, 'keys' | 'ask'>,
+  before: HTMLElement,
+): Promise<void> {
+  const log = el('ol', { className: 'log', ariaLive: 'polite' }, waiting('Looking for keys'));
+  const next = (what: string) => (log.querySelector('.waits > span')!.textContent = what);
+  const write = (what: string, { hash }: { hash?: string }) =>
+    log.lastElementChild!.before(
+      line(what, { ok: true, ...(hash && { link: net.link('tx', hash) }) }),
+    );
+  before.hidden = true;
+  before.after(log);
+  const stay = (event: Event) => event.preventDefault();
+  addEventListener('beforeunload', stay);
+  try {
+    await restorePot(
+      net,
+      () => newcomer(net),
+      () => next('Putting the pot contract back after a reset of testnet'),
+    );
+    const { fresh, refundTo, xlm, days, most } = plan;
+    const ends = Math.floor(Date.now() / 1000) + days * DAY;
+    const steps = seal(net, token, {
+      ...signs,
+      fresh: Keypair.fromSecret(fresh),
+      refundTo,
+      pot: { xlm: BigInt(xlm), ends, ...(most && { most: BigInt(most) }) },
+    });
+    for await (const step of steps) {
+      if (step.step === 'find') next(signs.ask ? 'Waiting for the issuer' : 'Changing the lock');
+      if (step.step === 'swap') {
+        const offers = step.closed.length > 0 ? ', offers cancelled' : '';
+        write(`Old keys off, one new key on${offers}`, step.answer);
+        next('Clearing out what is left');
+      }
+      if (step.step === 'clean') {
+        step.answers.forEach((answer, at) => {
+          const offer = step.closed[at]?.way === 'offer';
+          write(offer ? 'Offers cancelled' : 'Allowance taken back', answer);
+        });
+        next('Putting the money in the pot');
+      }
+      if (step.step === 'pot') {
+        write(`${pretty(BigInt(xlm))} XLM in the pot`, step.answer);
+        next('Turning the last key off');
+      }
+      if (step.step === 'lock') {
+        write('The new key turned itself off', step.answer);
+        next('Looking again');
+        // It opens nothing any more.
+        drawer.put(token, { plan: undefined });
+      }
+      if (step.step === 'check')
+        log.lastElementChild!.replaceWith(line('No key left', { ok: true }));
+      tell(step.step);
+    }
+  } catch (error) {
+    const button = el('button', { className: 'arrow', type: 'button', onclick: again }, 'Go on');
+    log.lastElementChild!.replaceWith(sorry(error, ''));
+    log.after(el('p', { className: 'choices' }, button));
+  } finally {
+    removeEventListener('beforeunload', stay);
+  }
+}
+
+/** The issuer pays for the pot. On testnet it can get the XLM from the tap. */
+function tap({ net, token }: Job, missing: bigint, then: () => void): HTMLElement {
+  const said = el(
+    'p',
+    {},
+    `The issuer needs ${fromUnits(missing)} more XLM for the pot and the fees.`,
+  );
+  const button = el('button', { className: 'arrow', type: 'button' }, 'Fill it from the tap');
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const giver = await newcomer(net);
+      const amount = fromUnits(missing + SPARE);
+      const to = { destination: issuerOf(token), asset: Asset.native(), amount };
+      must('The tap', await net.send(giver, [Operation.payment(to)]));
+      then();
+    } catch (error) {
+      said.textContent = `${(error as Error).message}.`;
+      button.disabled = false;
+    }
+  };
+  return el('div', {}, said, el('p', { className: 'choices' }, button));
+}
+
+/** Makes the visitor's wallet a signer of a test token, so that it can try the seal. */
+async function handOver({ net, token }: Job, master: Keypair): Promise<void> {
+  const address = await wallet.connect(net);
+  const account = await net.account(issuerOf(token));
+  if (account?.signers.some(({ key }) => key === address)) return;
+  const signer = { ed25519PublicKey: address, weight: 1 };
+  must('A key for the wallet', await net.send(own(master), [Operation.setOptions({ signer })]));
+}
+
+/** What the people who sign should know. */
+function whatFor({ ways }: Report): string {
+  const offers = ways.filter(({ way }) => way === 'offer').length;
+  const gone = offers > 0 ? `, cancels ${offers === 1 ? 'its offer' : `${offers} offers`}` : '';
+  return `One transaction for the issuer to sign. It turns off every key of the issuer${gone} and turns on a new one, which only this page has.`;
+}
+
+function field(text: string, props: Partial<HTMLInputElement>) {
+  const input = el('input', { type: 'text', autocomplete: 'off', spellcheck: false, ...props });
+  return { input, label: el('label', {}, text, input) };
+}

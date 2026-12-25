@@ -330,7 +330,7 @@ form label {
   height: var(--board-h);
   padding: 1.4em 1.8em 0.6em;
   display: grid;
-  grid-template-columns: 1.5fr 1.25fr 1.05fr;
+  grid-template-columns: 1.3fr 1.42fr 1.05fr;
   gap: 1.7em;
   color: #2a2320;
   pointer-events: auto;
@@ -585,15 +585,16 @@ form label {
   }
   .billboard {
     display: block;
-    padding: 0.7em 1em;
-    font-size: calc(var(--board-w) / 27);
+    padding: 0.55em 1em 0.3em;
+    font-size: calc(var(--board-w) / 27.5);
     overflow: hidden;
   }
   .billboard h3 {
     font-size: 1.9em;
+    margin-bottom: 0.15em;
   }
   .billboard p + p {
-    margin-top: 0.3em;
+    margin-top: 0.2em;
   }
   .billboard .small {
     display: none;

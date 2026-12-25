@@ -1,0 +1,287 @@
+/** The sheet on the right: what the ledger says about a token, row by row. */
+
+import { pretty } from '../../../src/amount.ts';
+import type { Way } from '../../../src/find.ts';
+import type { Net } from '../../../src/network.ts';
+import { type Pot, potContract } from '../../../src/pot.ts';
+import { type Report, stands } from '../../../src/report.ts';
+import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
+import { away, el, rounded, shorten } from '../parts.ts';
+import * as icons from './icons.ts';
+
+type Child = string | Node;
+
+/** Ledgers close every five seconds or so. */
+const LEDGERS_IN_A_DAY = 17_280;
+/** More lines than this do not help anybody. */
+const MANY = 6;
+
+export function row(label: string, ...content: Child[]): HTMLElement {
+  return el('section', { className: 'row' }, el('h2', {}, label), el('div', {}, ...content));
+}
+
+export const day = (time: number) =>
+  new Date(time * 1000).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+
+const codeOf = ({ token }: Report) => token.split(':')[0]!;
+const small = (...children: Child[]) => el('p', { className: 'small' }, ...children);
+
+export function tokenRow(net: Net, report: Report): HTMLElement {
+  const issuer = issuerOf(parseToken(report.token));
+  const link = away(net.link('asset', report.token.replace(':', '-')), shorten(issuer));
+  link.title = issuer;
+  return row(
+    'Token',
+    stamp(report),
+    el('p', { className: 'code' }, codeOf(report)),
+    small('Made by ', link, ` on ${report.network}`),
+  );
+}
+
+export function supplyRow(report: Report): HTMLElement {
+  const { supply, trustlines } = report;
+  return row(
+    'There are',
+    el('p', { className: 'amount' }, pretty(supply), ' ', el('span', {}, codeOf(report))),
+    small(
+      trustlines === 1
+        ? 'One account has a trustline for it.'
+        : `${trustlines.toLocaleString('en')} accounts have a trustline for it.`,
+    ),
+  );
+}
+
+/** `ask` looks again, for somebody who may have an old allowance. `asked` are those of before. */
+export function keysRow(
+  net: Net,
+  report: Report,
+  ask: (spender: string) => Promise<void>,
+  asked: string[],
+): HTMLElement {
+  const { ways, complete, allowancesSince, ledger } = report;
+  const items = ways.slice(0, MANY).map((way) => describe(net, report, way, ledger));
+  const rest = ways.length - items.length;
+  const content: Child[] = [];
+  if (items.length > 0) content.push(el('ul', { className: 'keys' }, ...items));
+  else {
+    content.push(
+      el('p', { className: 'lead' }, 'We found no key.'),
+      small(
+        'We looked at the signers, at who the token\u2019s contract obeys, at all open offers and at ',
+        complete ? 'every allowance.' : 'the allowances of the last days.',
+      ),
+    );
+  }
+  if (rest > 0) content.push(small(`And ${rest} more of the same kind.`));
+  for (const address of asked) {
+    if (ways.some((way) => way.way === 'allowance' && way.spender === address)) continue;
+    content.push(small(`${shorten(address)} has no allowance.`));
+  }
+  if (!complete) content.push(doubt(allowancesSince, ask));
+  return row('Keys out', ...content);
+}
+
+/** How many keys are out there, counting each signer. */
+export const keysOut = ({ ways }: Report) =>
+  ways.reduce((sum, way) => sum + (way.way === 'sign' ? way.signers.length : 1), 0);
+
+function stamp(report: Report): HTMLElement {
+  const out = keysOut(report);
+  const words = out === 0 ? 'No key found' : out === 1 ? '1 key out' : `${out} keys out`;
+  return el('p', { className: out === 0 ? 'stamp good' : 'stamp' }, words);
+}
+
+function describe(net: Net, report: Report, way: Way, ledger: number): HTMLElement {
+  const code = codeOf(report);
+  const locked = report.ways.every((one) => one.way !== 'sign');
+  const account = (address: string) => {
+    const kind = address.startsWith('C') ? 'contract' : 'account';
+    const link = away(net.link(kind, address), shorten(address));
+    link.title = address;
+    return link;
+  };
+  const item = (icon: Node, title: Child[], ...text: Child[]) =>
+    el('li', {}, icon, el('div', {}, el('p', { className: 'lead' }, ...title), small(...text)));
+
+  switch (way.way) {
+    case 'sign': {
+      const { signers } = way;
+      const [first] = signers as [(typeof signers)[number]];
+      const one = first.key === issuerOf(parseToken(report.token));
+      const title =
+        signers.length > 1
+          ? `${signers.length} signers count for the issuer`
+          : one
+            ? 'The issuer\u2019s own key works'
+            : 'One key still counts for the issuer';
+      const who = signers
+        .slice(0, MANY)
+        .flatMap(({ key, kind, weight }, at) => [
+          at === 0 ? 'Weight ' : ', ',
+          `${weight}: `,
+          kind === 'key' ? account(key) : kind,
+        ]);
+      const more = signers.length > MANY ? ` and ${signers.length - MANY} more` : '';
+      return item(
+        icons.key(first.key, 'round'),
+        [title],
+        `Whoever has ${signers.length > 1 ? 'enough of them' : 'it'} can make any amount of ${code}, at any time. `,
+        ...who,
+        `${more}.`,
+      );
+    }
+    case 'reopen':
+      return item(
+        icons.key(issuerOf(parseToken(report.token)), 'round'),
+        ['The deleted issuer can come back'],
+        'Its account is gone, but not for good. Whoever has the old key can pay for the account ',
+        'again, and then the key works as it did before.',
+      );
+    case 'admin':
+      return item(
+        icons.key(way.who, 'square'),
+        ['The contract obeys ', account(way.who)],
+        `The token\u2019s contract makes new ${code} when this one says so, and not the issuer. `,
+        way.who.startsWith('C') ? 'What it allows is up to its own code.' : 'It is an account.',
+      );
+    case 'offer': {
+      const price = `${way.price.replace(/\.?0+$/, '')} ${way.wants.split(':')[0]}`;
+      return item(
+        icons.coin(),
+        [`${rounded(way.amount)} more are for sale`],
+        locked ? 'This offer was open when the issuer was locked, and it still sells. ' : '',
+        `It makes new ${code} for whoever pays `,
+        away(`${net.network.explorer}/offer/${way.id}`, `${price} each`),
+        '.',
+      );
+    }
+    case 'allowance': {
+      const days = Math.max(1, Math.round((way.until - ledger) / LEDGERS_IN_A_DAY));
+      return item(
+        icons.key(way.spender, 'clover'),
+        [account(way.spender), ` may make ${rounded(way.amount)} more`],
+        'The issuer allowed it once. ',
+        locked ? 'The lock did not take that back. ' : '',
+        `It ends in about ${days === 1 ? 'a day' : `${days} days`}.`,
+      );
+    }
+  }
+}
+
+/** The network keeps no list of allowances, so somebody has to know whom to ask about. */
+function doubt(since: number, ask: (spender: string) => Promise<void>): HTMLElement {
+  const input = el('input', {
+    name: 'spender',
+    placeholder: 'G... or C...',
+    autocomplete: 'off',
+    spellcheck: false,
+  });
+  const button = el('button', { className: 'arrow quiet', type: 'submit' }, 'Look');
+  const said = el('p', { className: 'small', role: 'status' });
+  const form = el(
+    'form',
+    { className: 'doubt' },
+    el(
+      'label',
+      {},
+      `An allowance from before ledger ${since.toLocaleString('en')} is on no list. `,
+      'If somebody may have one, look for the address:',
+      el('span', { className: 'line' }, input, button),
+    ),
+    said,
+  );
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    said.textContent = 'One moment.';
+    try {
+      await ask(parseAddress(input.value));
+    } catch (error) {
+      said.textContent = `${(error as Error).message}.`;
+      button.disabled = false;
+    }
+  };
+  return form;
+}
+
+/** `act` puts a button below a pot, if somebody can do something with it now. */
+export function potRow(
+  net: Net,
+  report: Report,
+  act: (pot: Pot, number: number) => Node | undefined,
+): HTMLElement {
+  if (report.network === 'mainnet') {
+    return row(
+      'In the pot',
+      el('p', { className: 'lead' }, 'Nothing yet.'),
+      small('The pot is only on testnet, until somebody has audited the contract.'),
+    );
+  }
+  const pots = report.pots.map((pot, number) => ({ pot, number }));
+  if (pots.length === 0) {
+    return row(
+      'In the pot',
+      el('p', { className: 'lead' }, 'Nothing.'),
+      small('Nobody has bet any money that no more will be made.'),
+    );
+  }
+  const issuer = issuerOf(parseToken(report.token));
+  // What the issuer itself bet comes first, and money that is still there before the rest.
+  const rank = ({ funder, ...pot }: Pot) =>
+    (funder === issuer ? 0 : 2) + (stands({ funder, ...pot }) ? 0 : 1);
+  const sorted = pots.sort((a, b) => rank(a.pot) - rank(b.pot) || b.number - a.number);
+  const shown = sorted.slice(0, MANY).map(({ pot, number }) => {
+    const action = act(pot, number);
+    return el(
+      'div',
+      { className: 'pot' },
+      ...told(net, report, pot, pot.funder === issuer),
+      ...(action ? [action] : []),
+    );
+  });
+  const rest = pots.length - shown.length;
+  return row('In the pot', ...shown, ...(rest > 0 ? [small(`And ${rest} more pots.`)] : []));
+}
+
+function told(net: Net, report: Report, pot: Pot, own: boolean): Child[] {
+  const code = codeOf(report);
+  const amount = `${pretty(pot.xlm)} XLM`;
+  const promise = `never more than ${pretty(pot.most)} ${code}`;
+  const by = own ? 'The issuer bet it' : `${shorten(pot.funder)}, who is not the issuer, bet it`;
+  if (pot.broken) {
+    const { finder, how, at } = pot.broken;
+    const link = away(net.link('account', finder), shorten(finder));
+    return [
+      el('p', { className: 'amount taken' }, amount),
+      small(`Taken on ${day(at)} by `, link, `, ${HOW[how]}. The promise was: ${promise}.`),
+    ];
+  }
+  if (pot.state === 'refunded') {
+    return [
+      el('p', { className: 'amount taken' }, amount),
+      small(`Went back after ${day(pot.ends)}. Nobody had shown that there are more.`),
+    ];
+  }
+  const contract = away(net.link('contract', potContract(net)), 'the pot contract');
+  return [
+    el('p', { className: 'amount' }, amount),
+    stands(pot)
+      ? small(
+          `${by} on this: ${promise}. Whoever makes one more unit in front of `,
+          contract,
+          ` takes it all. It stays until ${day(pot.ends)} at least.`,
+        )
+      : small(`${by} on this: ${promise}. Since ${day(pot.ends)} it can go back at any time.`),
+  ];
+}
+
+const HOW = {
+  issuer: 'who still had a key of the issuer',
+  allowance: 'who still had an allowance',
+  admin: 'who showed that the contract obeys another one',
+  holders: 'who showed holders with more than that',
+};

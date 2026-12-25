@@ -23,7 +23,18 @@ export default defineConfig({
   // Works at any address, also below /dudkey/ on GitHub Pages.
   base: './',
   plugins: [census],
-  build: { outDir: '../dist', emptyOutDir: true, target: 'es2022', chunkSizeWarningLimit: 1500 },
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+    target: 'es2022',
+    chunkSizeWarningLimit: 1500,
+    rolldownOptions: {
+      input: {
+        motel: 'web/index.html',
+        token: 'web/token/index.html',
+      },
+    },
+  },
   server: { port: 5199, strictPort: true },
   preview: { port: 5198, strictPort: true },
 });

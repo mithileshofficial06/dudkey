@@ -5,11 +5,11 @@
  * the testnet, so no wallet is needed.
  */
 
-import { Keypair, Operation } from '@stellar/stellar-sdk';
+import { type Asset, Keypair, Operation } from '@stellar/stellar-sdk';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from '../../src/attacks.ts';
 import { type Findings, find, supplyOf } from '../../src/find.ts';
 import { type Answer, type Party, type Prepared, TESTNET, own, sleep } from '../../src/network.ts';
-import { type Pot, claimPot, openPot, potContract, readPots } from '../../src/pot.ts';
+import { type Pot, claimPot, openPot, readPots } from '../../src/pot.ts';
 import { type Room, SUPPLY, furnish, lockByTheBook, must } from '../../src/rooms.ts';
 import { type Step, seal } from '../../src/seal.ts';
 import { contractOf, issuerOf, parseToken } from '../../src/token.ts';
@@ -36,12 +36,9 @@ const TRIES: Record<Item, { name: string; open: string; empty: string }> = {
 };
 
 /** Looks at any token of the real network. Only reads. */
-export async function look(
-  text: string,
-): Promise<{ code: string; issuer: string; findings: Findings }> {
+export async function look(text: string): Promise<{ token: Asset; findings: Findings }> {
   const token = parseToken(text);
-  const findings = await find(await mainnet(), token);
-  return { code: token.getCode(), issuer: issuerOf(token), findings };
+  return { token, findings: await find(await mainnet(), token) };
 }
 
 export interface Entry {
@@ -187,10 +184,6 @@ export class Stay {
       made: suite.supply - before,
       potTaken: had === 'open' && suite.pot?.state === 'broken',
     };
-  }
-
-  get potLink(): string {
-    return this.net.link('contract', potContract(this.net));
   }
 
   #attempt(suite: Suite, attack: Attack, number: RoomNumber): Promise<Answer> {
