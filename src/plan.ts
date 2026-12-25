@@ -21,6 +21,13 @@ export interface Plan {
   most?: string;
   /** Addresses that may have an old allowance. */
   spenders: string[];
+  /** The transactions so far. */
+  done?: Done[];
+}
+
+export interface Done {
+  what: string;
+  transaction?: string | undefined;
 }
 
 const DAY = 24 * 60 * 60;

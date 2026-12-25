@@ -253,7 +253,7 @@ async function isFilled(
   throw new Error(
     `There is a pot already, and it says something else: ${pretty(xlm)} XLM until ` +
       `${new Date(ends * 1000).toISOString()}, never more than ${pretty(most)}, back to ` +
-      `${refundTo}. Ask for the same, or for no pot`,
+      `${refundTo}. To finish the lock, ask for the same`,
   );
 }
 

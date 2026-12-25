@@ -20,7 +20,7 @@ import {
   workingSigners,
 } from './find.ts';
 import { type Answer, MAINNET, Net, type Party, TESTNET, own } from './network.ts';
-import { type Plan, endOf, optionsOf } from './plan.ts';
+import { type Done, type Plan, endOf, optionsOf } from './plan.ts';
 import { type Pot, claimPot, readPots, refundPot, stands, vouches } from './pot.ts';
 import { investigate } from './proof.ts';
 import { type Report, homeOf, inspect, toJson } from './report.ts';
@@ -49,7 +49,7 @@ Each question can be answered in advance. Put two dashes before the options:
                        account also gets the spare XLM of the issuer, at once
   --to ADDRESS         claim: who gets the money
   --spender ADDRESS    look for an allowance of this address, however old
-  --yes                seal, back: do not ask whether you mean it
+  --yes                seal, back: take the usual answers, and do not ask whether you mean it
   --mainnet, --testnet find: look there, instead of where the token is known
   --json               find: answer in JSON, with the supply and the pots
 
@@ -125,10 +125,11 @@ function listWays({ ways, complete, allowancesSince }: Findings): void {
 /** The money that counts now, and what happened to such money before. */
 function sayMoney({ backing, breaches, pots, ways }: Report): void {
   const { issuer, others, until } = backing;
-  if (issuer > 0n) say(`\nIts issuer has ${pretty(issuer)} XLM on it that nobody can make more.`);
-  if (others > 0n) say(`\nOthers have ${pretty(others)} XLM on it that nobody can make more.`);
+  say();
+  if (issuer > 0n) say(`Its issuer has ${pretty(issuer)} XLM on it that nobody can make more.`);
+  if (others > 0n) say(`Others have ${pretty(others)} XLM on it that nobody can make more.`);
   if (until) say(`All of that stays until ${day(until)}. The first who can make one takes it.`);
-  else if (ways.length === 0) say('\nNobody has money on it.');
+  else if (ways.length === 0) say('Nobody has money on it.');
   if (breaches > 0) say(`Somebody has shown ${times(breaches)} that the issuer was wrong.`);
   if (pots.length > 0) say('All pots of the token: npm run dudkey pot CODE:ISSUER');
 }
@@ -159,8 +160,12 @@ async function sealToken(token: Asset): Promise<void> {
   const resumed = signers.every(({ key }) => key === Keypair.fromSecret(fresh).publicKey());
   const agreed = resumed ? before : undefined;
   say();
-  if (resumed) say('An earlier run was interrupted. This one goes on with the key it left.');
-  else await ownsNothing(testnet, issuer);
+  const done: Done[] = agreed?.done ?? [];
+  if (!resumed) await ownsNothing(testnet, issuer);
+  else {
+    say('An earlier run was interrupted. This one goes on with the key it left.');
+    for (const step of done) show(step);
+  }
   const [others, counted, { time }] = await Promise.all([
     siblings(testnet, token),
     supplyOf(testnet, token),
@@ -205,7 +210,7 @@ async function sealToken(token: Asset): Promise<void> {
   const promised = pretty(most ?? counted);
   say('\nThis is what you sign:\n');
   const term = (name: string, ...lines: string[]) =>
-    lines.forEach((line, at) => say(`  ${(at === 0 ? name : '').padEnd(12)}${line}`));
+    lines.forEach((line, at) => say(`  ${(at === 0 ? name : '').padEnd(13)}${line}`));
   term('network', 'testnet. This money is worth nothing');
   term('token', code, `made by ${issuer}`);
   term('turned off', `every key of that issuer, for good`);
@@ -243,24 +248,28 @@ async function sealToken(token: Asset): Promise<void> {
   await sure(code);
 
   // One line for each transaction, on the screen and in the file.
-  const done: Receipt[] = [];
-  const write = (what: string, { hash }: Answer) => {
+  const write = async (what: string, { hash }: Answer) => {
     done.push({ what, transaction: hash });
-    say(`  ${what.padEnd(48)}${hash ? testnet.link('tx', hash) : ''}`);
+    show(done.at(-1)!);
+    await keep(file, { ...plan, done }, true);
   };
-  await keep(file, plan, before !== undefined);
+  // The new key has to be safe before anybody signs. After an interruption it is, and then
+  // other terms are written down only once the seal has accepted them.
+  if (!resumed) await keep(file, plan, before !== undefined);
   for await (const step of seal(testnet, token, { ...optionsOf(plan), keys })) {
-    if (step.step === 'swap') write('old keys off, a new one on', step.answer);
+    if (step.step === 'swap') await write('old keys off, a new one on', step.answer);
     if (step.step === 'clean') {
-      step.answers.forEach((answer, at) =>
-        write(step.closed[at]?.way === 'offer' ? 'offers cancelled' : 'allowance ended', answer),
-      );
+      if (resumed) await keep(file, { ...plan, done }, true);
+      for (const [at, answer] of step.answers.entries()) {
+        const offers = step.closed[at]?.way === 'offer';
+        await write(offers ? 'offers cancelled' : 'allowance ended', answer);
+      }
     }
     if (step.step === 'pot') {
-      write(`${pretty(xlm)} XLM behind "never more than ${pretty(step.most)}"`, step.answer);
+      await write(`${pretty(xlm)} XLM behind "never more than ${pretty(step.most)}"`, step.answer);
     }
     if (step.step === 'lock') {
-      write('the last key off', step.answer);
+      await write('the last key off', step.answer);
       // The new key opens nothing any more. What was done stays known.
       await keep(fileFor(token, 'receipt'), { token: `${code}:${issuer}`, done }, true);
       await unlink(file);
@@ -270,6 +279,9 @@ async function sealToken(token: Asset): Promise<void> {
     if (step.step === 'check') listWays(step.findings);
   }
 }
+
+const show = ({ what, transaction }: Done) =>
+  say(`  ${what.padEnd(48)}${transaction ? testnet.link('tx', transaction) : ''}`);
 
 /** Money of somebody who is not the issuer, on a token that is locked already. */
 async function backToken(token: Asset): Promise<void> {
@@ -482,11 +494,6 @@ async function makeToken(): Promise<void> {
 /** Never committed. Holds the new keys of seals that are not finished. */
 const KEPT = new URL('../.dudkey/', import.meta.url);
 
-interface Receipt {
-  what: string;
-  transaction: string | undefined;
-}
-
 const fileFor = (token: Asset, kind: 'plan' | 'receipt') =>
   new URL(`testnet-${token.getCode()}-${issuerOf(token)}.${kind}.json`, KEPT);
 const nameOf = (file: URL) => fileURLToPath(file);
@@ -541,14 +548,16 @@ function keysFromScript(): Keypair[] | undefined {
 
 // ---- Questions ----
 
-/** Takes the answer from a flag, or asks until there is one that makes sense. */
+/** Takes the answer from a flag, or asks until there is one that makes sense. Whoever says yes
+ * to everything gets the usual answer. */
 async function want<T>(
   flag: string | undefined,
   question: string,
   parse: (text: string) => T | Promise<T>,
   usual?: string,
 ): Promise<T> {
-  if (flag !== undefined) return parse(flag);
+  const given = flag ?? (flags.yes ? usual : undefined);
+  if (given !== undefined) return parse(given);
   for (;;) {
     const text = (await ask(usual ? `${question} [${usual}]` : question)) || usual || '';
     try {
