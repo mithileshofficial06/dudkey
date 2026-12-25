@@ -24,6 +24,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { Asset, StellarToml, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { fromUnits, toUnits } from '../src/amount.ts';
 import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
 import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
 
@@ -314,7 +315,7 @@ const trusted = [...holders].filter(([, count]) => count >= MANY).map(([name]) =
 const withSite = trusted.filter((name) => sites.has(issuerIn(name)));
 const bySite = Map.groupBy(withSite, (name) => sites.get(issuerIn(name))!);
 /** Tokens whose own team says that there will never be more than so many, see SEP-1. */
-const promised = new Map<string, string>();
+const promises = new Map<string, { site: string; most: string }>();
 let answered = 0;
 await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
   const options = { timeout: 10_000, allowedRedirects: 3 };
@@ -324,10 +325,33 @@ await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
   for (const { code, issuer, fixed_number, max_number } of [file.CURRENCIES ?? []].flat()) {
     const name = `${code}:${issuer}`;
     const most = Number(fixed_number ?? max_number);
-    if (names.includes(name) && most > 0 && most < MOST_OF_ALL) promised.set(name, String(most));
+    if (!names.includes(name) || !(most > 0 && most < MOST_OF_ALL)) continue;
+    promises.set(name, { site, most: fromUnits(toUnits(most.toFixed(7))) });
   }
 });
-console.log(`${answered} of ${bySite.size} websites answered, ${promised.size} promises`);
+console.log(`${answered} of ${bySite.size} websites answered, ${promises.size} promises`);
+
+/** Both amounts are in tokens here, not in units. */
+const promised: {
+  token: string;
+  holders: number;
+  site: string;
+  most: string;
+  supply: string;
+  locked: boolean;
+}[] = [];
+await inParallel([...promises], 2, async ([name, { site, most }]) => {
+  const [code, issuer] = name.split(':') as [string, string];
+  const supply = fromUnits(await again(name, () => supplyOf(net, new Asset(code, issuer))));
+  promised.push({
+    token: name,
+    holders: holders.get(name)!,
+    site,
+    most,
+    supply,
+    locked: locked.has(issuer),
+  });
+});
 
 const result = {
   network: 'mainnet',
@@ -346,14 +370,7 @@ const result = {
   allowancesOfAnyKind: seen.allowances.size,
   leaking: leaking.sort((a, b) => b.holders - a.holders),
   websites: { holdersAtLeast: MANY, named: bySite.size, answered },
-  promised: [...promised]
-    .map(([token, most]) => ({
-      token,
-      holders: holders.get(token)!,
-      most,
-      locked: locked.has(issuerIn(token)),
-    }))
-    .sort((a, b) => b.holders - a.holders),
+  promised: promised.sort((a, b) => b.holders - a.holders),
 };
 const text = JSON.stringify(
   result,
