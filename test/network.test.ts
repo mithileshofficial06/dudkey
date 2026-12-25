@@ -56,6 +56,67 @@ suite('when a server refuses to answer', () => {
   });
 });
 
+suite('when one of the servers lags behind', () => {
+  const { SUCCESS, NOT_FOUND } = rpc.Api.GetTransactionStatus;
+  /** Answers from these ledgers, one after the other. The last one goes on for ever. */
+  const from = (ledgers: number[]) => async () => {
+    const latestLedger = ledgers.length > 1 ? ledgers.shift()! : ledgers[0]!;
+    return { latestLedger };
+  };
+  /** Somebody whose transactions all land in ledger 100. */
+  const sender = (t: TestContext) => {
+    const net = Object.assign(new Net(TESTNET), { pause: 1 });
+    t.mock.method(net, 'account', async () => ({ seq_num: '7' }));
+    const sent = { status: 'PENDING', latestLedger: 100 };
+    t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => sent);
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({
+      status: SUCCESS,
+      ledger: 100,
+    }));
+    const send = () => net.send(own(Keypair.random()), [Operation.bumpSequence({ bumpTo: '0' })]);
+    return { net, send };
+  };
+
+  test('any answer will do before our first transaction', async (t) => {
+    const { net } = sender(t);
+    assert.deepEqual(await net.ask(from([98, 100])), { latestLedger: 98 });
+  });
+
+  test('it is asked again until it knows our last one', async (t) => {
+    const { net, send } = sender(t);
+    assert.ok((await send()).ok);
+    assert.deepEqual(await net.ask(from([98, 99, 100, 101])), { latestLedger: 100 });
+    assert.equal(await net.ask(async () => 'no ledger in it'), 'no ledger in it');
+  });
+
+  test('its refusal does not count', async (t) => {
+    const { send } = sender(t);
+    assert.ok((await send()).ok);
+    // It would take a transaction with the number of the last one, and no other.
+    const refusal = { status: 'ERROR', errorResult: { result: 'tx_bad_seq' }, latestLedger: 99 };
+    const answers = [refusal, refusal, { status: 'PENDING', latestLedger: 100 }];
+    t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => answers.shift());
+    assert.ok((await send()).ok);
+    assert.equal(answers.length, 0);
+  });
+
+  test('but nobody waits for ever', async (t) => {
+    const { net, send } = sender(t);
+    await send();
+    assert.deepEqual(await net.ask(from([99])), { latestLedger: 99 });
+  });
+
+  test('an account that is new has to be known too', async (t) => {
+    const { net } = sender(t);
+    const fates = [{ status: NOT_FOUND }, { status: SUCCESS, ledger: 100 }];
+    const asked = t.mock.method(rpc.Server.prototype, 'getTransaction', async () => fates.shift());
+    t.mock.method(globalThis, 'fetch', async () => Response.json({ hash: 'ab' }));
+    await net.fund(Keypair.random().publicKey());
+    assert.deepEqual(asked.mock.calls[0]!.arguments, ['ab']);
+    assert.deepEqual(await net.ask(from([99, 100])), { latestLedger: 100 });
+  });
+});
+
 suite('when the answer to a transaction gets lost', () => {
   const { SUCCESS, NOT_FOUND } = rpc.Api.GetTransactionStatus;
   const refused = { status: 'ERROR', errorResult: { result: 'tx_bad_seq' } };
@@ -72,7 +133,7 @@ suite('when the answer to a transaction gets lost', () => {
     t.mock.timers.enable({ apis: ['Date'] });
     t.mock.method(rpc.Server.prototype, 'getTransaction', async () => {
       t.mock.timers.tick(11_000);
-      return { status: fate };
+      return { status: fate, ledger: 1 };
     });
     t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => {
       const answer = answers.shift();
@@ -111,6 +172,7 @@ suite('when others change the ledger first', () => {
   const error = [{ symbol: 'error' }, { error: { storage: 'exceeded_limit' } }];
   const overtaken = {
     status: FAILED,
+    ledger: 1,
     diagnosticEventsXdr: [{ event: { body: { v0: { topics: error, data: { string: said } } } } }],
   };
 
@@ -124,7 +186,7 @@ suite('when others change the ledger first', () => {
     t.mock.method(net, 'prepare', async () => ({ operation, trial }));
     t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => ({ status: 'PENDING' }));
     const asked = t.mock.method(rpc.Server.prototype, 'getTransaction', async () =>
-      times-- > 0 ? overtaken : { status: SUCCESS },
+      times-- > 0 ? overtaken : { status: SUCCESS, ledger: 1 },
     );
     const answer = await net.call(own(Keypair.random()), operation);
     return { ...answer, tries: asked.mock.callCount() };

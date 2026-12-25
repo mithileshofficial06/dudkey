@@ -248,7 +248,7 @@ async function spendersOn(server: rpc.Server, contract: string, issuer: string) 
       }
     }),
   );
-  return { spenders: found.flat(), since };
+  return { spenders: found.flat(), since, latestLedger };
 }
 
 /** An issuer cannot have allowed anything before it existed. */

@@ -141,6 +141,11 @@ export class Net {
   patience = 8;
   /** How many servers have refused to answer so far. */
   #turn = 0;
+  /**
+   * The ledger with our last transaction. Several servers can share one address, and not all
+   * of them are equally far. One that has not got there yet would tell us old news.
+   */
+  #since = 0;
   /** The last transaction of each account. An account can only have one under way. */
   readonly #lanes = new Map<string, Promise<unknown>>();
 
@@ -151,14 +156,16 @@ export class Net {
 
   /**
    * Asks something that may be asked twice. A server that is too busy is passed
-   * over, or asked again if it is the only one.
+   * over, or asked again if it is the only one. So is one that lags behind.
    */
   async ask<T>(question: (server: rpc.Server) => Promise<T>): Promise<T> {
     const { rpc: servers } = this.network;
     for (let attempt = 1; ; attempt++) {
       const turn = this.#turn;
       try {
-        return await question(this.server);
+        const answer = await question(this.server);
+        const { latestLedger = Infinity } = Object(answer) as { latestLedger?: number };
+        if (latestLedger >= this.#since || attempt >= this.patience) return answer;
       } catch (error) {
         if (attempt >= this.patience) {
           // The SDK throws what the server said, and that is not always an Error.
@@ -170,8 +177,8 @@ export class Net {
         if (turn === this.#turn) {
           this.server = new rpc.Server(servers[++this.#turn % servers.length]!);
         }
-        await sleep(this.pause * 2 ** (attempt - 1));
       }
+      await sleep(this.pause * 2 ** (attempt - 1));
     }
   }
 
@@ -240,8 +247,12 @@ export class Net {
     for (let attempt = 1; ; attempt++) {
       const url = `${this.network.friendbot}?addr=${address}`;
       const response = await fetch(url).catch(() => undefined);
+      if (response?.ok) {
+        const { hash } = await response.json().catch(() => ({}));
+        return hash && this.#arrival(hash);
+      }
       // It may have worked before, and only the answer got lost.
-      if (response?.ok || (attempt > 1 && (await this.account(address)))) return;
+      if (attempt > 1 && (await this.account(address))) return;
       if (attempt === 4) {
         const said = response ? `said ${response.status}` : 'gave no answer';
         throw new Error(`Friendbot ${said}. Try again in a minute`);
@@ -256,8 +267,7 @@ export class Net {
 
   /** Whether a transaction is on the ledger, no matter who sent it and what became of it. */
   async landed(transaction: Transaction): Promise<boolean> {
-    const hash = toHex(transaction.hash());
-    const { status } = await this.ask((server) => server.getTransaction(hash));
+    const { status } = await this.#fate(toHex(transaction.hash()));
     return status !== rpc.Api.GetTransactionStatus.NOT_FOUND;
   }
 
@@ -335,7 +345,7 @@ export class Net {
     const hash = toHex(transaction.hash());
     let sentAt = Date.now();
     for (;;) {
-      const found = await this.ask((server) => server.getTransaction(hash));
+      const found = await this.#fate(hash);
       if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
         const value = found.returnValue && scValToNative(found.returnValue);
         return { ok: true, hash, said: 'success', value };
@@ -350,6 +360,24 @@ export class Net {
         // Sending it twice does no harm, and what matters is what the ledger says.
         await this.server.sendTransaction(transaction).catch(() => {});
       }
+      await sleep(1000);
+    }
+  }
+
+  /** What became of a transaction. From here on, only answers that include it count. */
+  async #fate(hash: string): Promise<rpc.Api.GetTransactionResponse> {
+    const found = await this.ask((server) => server.getTransaction(hash));
+    if (found.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) {
+      this.#since = Math.max(this.#since, found.ledger);
+    }
+    return found;
+  }
+
+  /** Waits for a transaction that somebody else has put on the ledger. */
+  async #arrival(hash: string): Promise<void> {
+    for (let tries = 0; tries < 10; tries++) {
+      const { status } = await this.#fate(hash);
+      if (status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return;
       await sleep(1000);
     }
   }
