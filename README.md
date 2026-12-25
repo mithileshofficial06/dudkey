@@ -11,6 +11,7 @@ Nobody has to judge the claim: a contract watches it happen and pays.
 [The pot contract](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA)
 
 [![CI](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml)
+[![Demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
 
 [![The Dudkey motel at dusk. Letters on the wires say: You threw away the master key. Who else has one?](docs/motel.jpg)](https://mithileshofficial06.github.io/dudkey/)
 
@@ -93,7 +94,9 @@ it tries everything we know on each of them, with real transactions, and prints 
 
 The two that fail on OPENED fail for everybody. The three more on SEALED use a copy of the
 last key. The run stops with an error if any answer is not the expected one. This is
-[the last run we kept](evidence/testnet-run.md).
+[the last run we kept](evidence/testnet-run.md). GitHub
+[repeats it every day](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
+on a clean computer.
 
 The page does the same with your own hands: `npm run web`, or
 [live](https://mithileshofficial06.github.io/dudkey/).

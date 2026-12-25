@@ -1,0 +1,34 @@
+# The demo of the README on a computer that knows nothing about this project. It fails
+# if the network gives any answer that we did not expect.
+name: Demo
+
+on:
+  schedule:
+    - cron: '23 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo
+
+jobs:
+  testnet:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install
+      - run: npm run demo -- --save
+      - name: Show every transaction on the page of this run
+        run: |
+          sed 's/in \[testnet-run.json\](testnet-run.json)/in the file attached to this run/' \
+            evidence/testnet-run.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: testnet-run
+          path: evidence/
