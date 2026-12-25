@@ -6,6 +6,7 @@ import { suite, test } from 'node:test';
 import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
+import { toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
 import { summary, thousands as count } from '../src/census.ts';
 
@@ -19,31 +20,55 @@ const readme = text('../README.md');
 const security = text('../SECURITY.md');
 
 suite('the census', () => {
-  const by = (way: string) =>
-    census.leaking.filter(({ ways }) => ways.some((one) => one.way === way));
+  const { leaking, promised, bytesRead } = census;
   const { locked, selling, holders, entries, day } = summary(census);
+  const at = (atLeast: number) =>
+    census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === atLeast)!;
+  const says = (where: string, ...claims: string[]) =>
+    claims.forEach((claim) => assert.ok(where.includes(claim), claim));
 
   test('is told right on the page', () => {
-    assert.ok(page.includes(`${locked} tokens on the real network have a locked issuer`));
-    assert.ok(page.includes(`${selling} of them can still make new units`));
-    assert.ok(page.includes(`One of the ${selling} has ${holders} holders`));
-    assert.ok(page.includes(`All ${entries} million entries of the ledger, ${day} .`));
+    says(
+      page,
+      `${locked} tokens on the real network have a locked issuer`,
+      `${selling} of them can still make new units`,
+      `One of the ${selling} has ${holders} holders`,
+      `All ${entries} million entries of the ledger, ${day} .`,
+    );
   });
 
   test('is told right in the README', () => {
-    const [all] = census.tokens;
-    const hundred = census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === 100)!;
-    assert.ok(readme.includes(`${count(hundred.locked)} of them with a hundred holders or more`));
-    const obeyed = by('admin').filter(({ ways }) => ways.every(({ way }) => way !== 'offer'));
-    assert.ok(readme.includes(`Their issuer is locked | ${locked} |`));
-    assert.ok(readme.includes(`Their issuer was deleted | ${count(all!.gone)} |`));
-    assert.ok(
-      readme.includes(
-        `**${census.leaking.length}**: ${selling} through an offer, ` +
-          `${obeyed.length} because their contract obeys another one`,
-      ),
+    const others = leaking.filter(({ ways }) => ways.every(({ way }) => way === 'admin'));
+    const large = leaking.filter((one) => one.holders >= 100);
+    says(
+      readme,
+      `all ${entries} million entries, on ${day} (`,
+      `${Math.round(bytesRead / 1e9)} GB unpacked`,
+      `Their issuer is locked | ${locked} | ${count(at(100).locked)} |`,
+      `**${leaking.length}**: ${selling} through an offer, ` +
+        `${others.length} because their contract obeys another one, ` +
+        `0 through an allowance | ${large.length} |`,
+      `Their issuer was deleted | ${count(at(1).gone)} | ${count(at(100).gone)} |`,
+      `offer has ${holders} of them`,
+      `All ${count(at(1).tokens)} that somebody holds`,
     );
-    assert.ok(readme.includes(`offer has ${holders} of them`));
+    assert.equal(leaking.length, Number(selling) + others.length);
+  });
+
+  test('compares what teams promise with what there is', () => {
+    const made = (one: { most: string; supply: string }) =>
+      Number(toUnits(one.supply)) / Number(toUnits(one.most));
+    const open = promised.filter((one) => !one.locked);
+    const nearly = open.filter((one) => made(one) >= 0.9 && made(one) <= 1);
+    const [mobi] = promised.filter(({ token }) => token.startsWith('MOBI:GA6HCMBL'));
+    says(
+      readme,
+      `${promised.length} tokens with a hundred holders or more have such a promise`,
+      `of **${promised.filter((one) => made(one) > 1).length}** there are more already`,
+      `which ${count(mobi!.holders)} accounts hold`,
+      `It is one of ${open.length} tokens`,
+      `${nearly.length} of these are at nine tenths of their promise or beyond`,
+    );
   });
 });
 
