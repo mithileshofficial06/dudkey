@@ -81,7 +81,7 @@ export class Scenery {
   readonly #wires: Record<Stop, Wires>;
   readonly #shades: Record<Stop, { shade: Shade; lot: number }>;
   readonly #sound: Sound;
-  readonly #calm: boolean;
+  #calm = false;
   readonly #bell: ReturnType<typeof makeBell> & { box: HTMLElement; swing: number };
   readonly #hands: { hour: THREE.Object3D; minute: THREE.Object3D };
   #views = WIDE;
@@ -106,7 +106,6 @@ export class Scenery {
   private constructor(canvas: HTMLCanvasElement, motel: Motel, sound: Sound, calm: boolean) {
     this.#motel = motel;
     this.#sound = sound;
-    this.#calm = calm;
     this.stage = new Stage(canvas, motel);
     this.stage.exposure = 1.5;
     this.#rail = new Rail(this.stage, this.#player);
@@ -115,13 +114,11 @@ export class Scenery {
       Object.fromEntries(STOPS.map((stop) => [stop, make(stop)])) as Record<Stop, T>;
     this.#wires = each((stop) => new Wires(this.stage, HEADLINES[stop]));
     this.#shades = each((stop) => ({ shade: new Shade(this.stage, SHADE[stop] ?? 0), lot: 0 }));
-    for (const thing of [this.#player, this.#rail, ...Object.values(this.#wires)])
-      thing.calm = calm;
-
     for (const number of NUMBERS) this.#sign('no', number, 0);
     motel.coins['102'].visible = false;
     this.#sign('name', undefined, 0);
-    this.#board.say(calm ? BOARD : [], true);
+    this.#board.say([], true);
+    this.calm = calm;
 
     const box = document.getElementById('bell')!;
     this.#bell = { ...makeBell(motel.switches), box, swing: 0 };
@@ -131,6 +128,14 @@ export class Scenery {
     addEventListener('pointermove', ({ clientX, clientY, movementX }) => {
       for (const stop of STOPS) this.#wires[stop].brush(clientX, clientY, movementX);
     });
+  }
+
+  /** Everything stands still, for eyes or computers that cannot follow. */
+  set calm(calm: boolean) {
+    this.#calm = calm;
+    for (const thing of [this.#player, this.#rail, ...Object.values(this.#wires)])
+      thing.calm = calm;
+    if (calm) this.#board.say(BOARD, true);
   }
 
   /** The curtain goes up. */
@@ -268,6 +273,7 @@ export class Scenery {
   /** The page has a new size. */
   resize(width: number, height: number, ratio: number): void {
     const { stage } = this;
+    const { view: here } = stage;
     stage.resize(width, height, ratio);
     const aspect = width / height;
     const narrow = aspect < 1;
@@ -311,10 +317,11 @@ export class Scenery {
         );
       }
     }
+    stage.view = here;
   }
 
-  /** `at` is where the visitor is, from 0 at the sign to 5 at the road. */
-  frame(at: number, speed: number, time: number, step: number): void {
+  /** One step in time. `at` is where the visitor is, from 0 at the sign to 5 at the road. */
+  move(at: number, speed: number, time: number, step: number): void {
     const [here, next] = [STOPS[Math.floor(at)]!, STOPS[Math.ceil(at)]!];
     const [a, b, t] = [this.#views[here], this.#views[next], at % 1];
     this.stage.view = {
@@ -340,7 +347,29 @@ export class Scenery {
     this.#moveBell(step);
     this.#moveClock();
     this.#moveSigns(time);
+  }
+
+  draw(time: number): void {
     this.stage.draw(this.#calm ? 0 : time);
+  }
+
+  /** A number for what there is to see. Nothing changed as long as it stays the same. */
+  get look(): number {
+    let sum = 0;
+    const add = (value: number) => (sum = (Math.imul(sum, 31) + Math.round(value * 100)) | 0);
+    for (const scene of [this.#motel.scene, this.stage.overlay]) {
+      scene.updateMatrixWorld();
+      scene.traverseVisible((object) => {
+        object.matrixWorld.elements.forEach(add);
+        const { material } = object as THREE.Mesh;
+        if (!(material instanceof THREE.ShaderMaterial)) return;
+        for (const { value } of Object.values(material.uniforms)) {
+          if (typeof value === 'number') add(value);
+          else if (value?.isColor || value?.isVector3) value.toArray().forEach(add);
+        }
+      });
+    }
+    return sum;
   }
 
   /** Where the billboard is on the page, in CSS pixels. */
@@ -423,7 +452,7 @@ export class Scenery {
   /** The clock in the office shows the time where the visitor is. */
   #moveClock(): void {
     const now = new Date();
-    const minutes = now.getMinutes() + now.getSeconds() / 60;
+    const minutes = now.getMinutes();
     this.#hands.minute.rotation.z = (-minutes / 60) * Math.PI * 2;
     this.#hands.hour.rotation.z = (-(now.getHours() + minutes / 60) / 12) * Math.PI * 2;
   }

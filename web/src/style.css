@@ -767,6 +767,12 @@ form label {
   background: linear-gradient(#a9c4b4, #edcfa0 40%, #e58f5f);
   color: var(--ink);
 }
+.flat #stop-sign::before {
+  content: '';
+  display: block;
+  aspect-ratio: 1200 / 630;
+  background: url('/card.jpg') center / cover;
+}
 .flat #scene,
 .flat .road,
 .flat .plate .you,
@@ -792,8 +798,10 @@ form label {
 }
 .flat .stop {
   margin-bottom: 3em;
+  scroll-margin-top: 5em;
 }
-.flat .hung {
+/* The first headline is in the picture already. */
+.flat .stop:not(#stop-sign) .hung {
   position: static;
   width: auto;
   height: auto;
@@ -811,8 +819,18 @@ form label {
   padding: 1.4em;
   display: block;
 }
-.flat .rail {
+.flat .rail,
+.flat .desk {
   margin-top: 1em;
+}
+.flat .desk {
+  justify-content: flex-start;
+}
+.flat .bell {
+  width: auto;
+  height: auto;
+  padding: 0.7em 1.6em 0.6em;
+  background: var(--coral);
 }
 .flat .thing {
   height: auto;

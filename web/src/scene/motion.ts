@@ -36,7 +36,7 @@ export class Player {
 
   move(step: number): void {
     for (const task of [...this.#tasks]) {
-      task.left -= step;
+      task.left = this.calm ? 0 : task.left - step;
       task.draw(clamp(1 - task.left / task.whole));
       if (task.left <= 0) {
         this.#tasks.splice(this.#tasks.indexOf(task), 1);

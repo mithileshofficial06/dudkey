@@ -180,19 +180,18 @@ export class Wires {
 
   move(time: number, step: number): void {
     if (!this.#group.visible) return;
-    const wind = this.calm ? 0 : 1;
     let gone = !this.#hangs;
     for (const { letters } of this.#lines) {
       for (const letter of letters) {
-        const gust =
-          Math.sin(time * 0.7 + letter.at * 0.55) * Math.sin(time * 0.31 + letter.at * 0.21);
-        letter.speed += (-letter.angle * 26 + gust * 0.55 * wind) * step;
-        letter.speed *= Math.exp(-1.5 * step);
-        letter.angle += letter.speed * step;
         const place = this.#hangs ? 0 : AWAY * 1.1;
         if (this.calm) {
-          letter.up = place;
+          Object.assign(letter, { angle: 0, speed: 0, up: place, upSpeed: 0 });
         } else {
+          const gust =
+            Math.sin(time * 0.7 + letter.at * 0.55) * Math.sin(time * 0.31 + letter.at * 0.21);
+          letter.speed += (-letter.angle * 26 + gust * 0.55) * step;
+          letter.speed *= Math.exp(-1.5 * step);
+          letter.angle += letter.speed * step;
           const [pull, brake] = this.#hangs ? [120, 15] : [60, 15];
           letter.upSpeed += ((place - letter.up) * pull - letter.upSpeed * brake) * step;
           letter.up += letter.upSpeed * step;

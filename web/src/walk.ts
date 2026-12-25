@@ -35,6 +35,11 @@ export class Walk {
     return STOPS[Math.round(this.#goal)]!;
   }
 
+  /** Whether the visitor is where the page is. */
+  get rests(): boolean {
+    return this.at === this.#goal;
+  }
+
   /** How fast the visitor walks, in stops per second. */
   get speed(): number {
     return this.#speed;

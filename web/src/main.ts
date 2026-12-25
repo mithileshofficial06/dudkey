@@ -1,3 +1,4 @@
+import { FEWEST, Pace } from './pace.ts';
 import { type Scenery } from './scenery.ts';
 import { Sound } from './sound.ts';
 import { Story } from './story.ts';
@@ -9,7 +10,7 @@ const sound = new Sound();
 
 const scenery = await build();
 if (scenery) run(scenery);
-else document.documentElement.classList.add('flat');
+else readOnly();
 new Story(scenery);
 $('#curtain').classList.add('up');
 Object.assign(window, { ready: true });
@@ -31,6 +32,14 @@ async function build(): Promise<Scenery | undefined> {
   }
 }
 
+/** One long page to read. The links of the floor plan jump instead of walking. */
+function readOnly(): void {
+  document.documentElement.classList.add('flat');
+  const jump = () => document.getElementById(`stop-${location.hash.slice(1)}`)?.scrollIntoView();
+  addEventListener('hashchange', jump);
+  jump();
+}
+
 function run(scenery: Scenery): void {
   const walk = new Walk((stop) => scenery.arrive(stop));
   walk.calm = calm;
@@ -38,13 +47,12 @@ function run(scenery: Scenery): void {
   const road = $('#stop-road');
   const asides = [$('.sheet.own'), $('.sheet.limits')];
 
-  // Sharp on good screens, but never slow: fewer pixels when a frame takes too long.
-  let ratio = Math.min(devicePixelRatio, 2);
+  const pace = new Pace();
   const fit = () => {
     // A phone has room for one thing on the billboard. The rest stands on the road.
     if (innerWidth < innerHeight) $('#stop-road .words').prepend(...asides);
     else billboard.append(...asides);
-    scenery.resize(innerWidth, innerHeight, ratio);
+    scenery.resize(innerWidth, innerHeight, pace.ratio);
     walk.stay();
     placeBillboard();
   };
@@ -58,24 +66,36 @@ function run(scenery: Scenery): void {
   };
 
   let last = 0;
-  let slow = 0;
   const frame = (now: number) => {
     requestAnimationFrame(frame);
-    const passed = (now - last) / 1000;
-    // 60 pictures a second are enough, whatever the screen can do.
-    if (passed < 1 / 75) return;
+    const passed = now - last;
+    // 60 pictures a second are enough, whatever the screen can do. And where
+    // nothing moves, two will do.
+    if (passed < (pace.still && walk.rests ? 500 : 1000 / 75)) return;
     last = now;
-    const step = Math.min(passed, 1 / 20);
+    const step = Math.min(passed / 1000, 1 / 20);
     walk.move(step);
-    scenery.frame(walk.at, walk.speed, now / 1000, step);
+    scenery.move(walk.at, walk.speed, now / 1000, step);
     if (walk.at > 3.5) placeBillboard();
+    if (pace.still) return sketch();
+    scenery.draw(now / 1000);
 
-    slow = passed > 1 / 38 && passed < 0.5 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 40 && ratio > 0.6) {
-      ratio *= 0.8;
-      slow = 0;
-      scenery.resize(innerWidth, innerHeight, ratio);
+    if (pace.tooSlow(passed)) {
+      if (pace.still) scenery.calm = walk.calm = true;
+      else scenery.resize(innerWidth, innerHeight, pace.ratio);
     }
+  };
+
+  /** Without motion there is time: a rough picture of whatever is new, then a sharp one. */
+  let seen = 0;
+  let sharp = false;
+  const sketch = () => {
+    const { look } = scenery;
+    if (look === seen && sharp) return;
+    sharp = look === seen;
+    seen = look;
+    scenery.resize(innerWidth, innerHeight, sharp ? 1 : FEWEST);
+    scenery.draw(0);
   };
 
   addEventListener('resize', fit);

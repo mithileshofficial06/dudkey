@@ -124,12 +124,16 @@ export class Rail {
       rod.scale.set(box.width + 24, 1, 1);
     }
     for (const hung of this.#things.values()) {
-      const wind = this.calm ? 0 : Math.sin(time * 0.9 + hung.button.offsetLeft * 0.01) * 0.12;
-      hung.speed += (-hung.angle * 38 + wind) * step;
-      hung.speed *= Math.exp(-1.9 * step);
-      hung.angle += hung.speed * step;
       const wanted = hung.button.matches(':hover, :focus-visible') && !hung.pose ? 1 : 0;
-      hung.lift += (wanted - hung.lift) * Math.min(1, step * 12);
+      if (this.calm) {
+        Object.assign(hung, { angle: 0, speed: 0, lift: wanted });
+      } else {
+        const wind = Math.sin(time * 0.9 + hung.button.offsetLeft * 0.01) * 0.12;
+        hung.speed += (-hung.angle * 38 + wind) * step;
+        hung.speed *= Math.exp(-1.9 * step);
+        hung.angle += hung.speed * step;
+        hung.lift += (wanted - hung.lift) * Math.min(1, step * 12);
+      }
       this.#hold(hung);
     }
   }
