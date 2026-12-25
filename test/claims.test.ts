@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { suite, test } from 'node:test';
 import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
+import crowd from '../evidence/holders.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
 import { ATTACKS } from '../src/attacks.ts';
 import { isPassed, summary, thousands as count } from '../src/census.ts';
@@ -19,7 +20,7 @@ const readme = text('../README.md');
 const security = text('../SECURITY.md');
 
 suite('the census', () => {
-  const { leaking, promised, bytesRead } = census;
+  const { leaking, promised, largest, websites, bytesRead } = census;
   const { locked, selling, holders, entries, day } = summary(census);
   const at = (atLeast: number) =>
     census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === atLeast)!;
@@ -39,8 +40,10 @@ suite('the census', () => {
   test('is told right in the README', () => {
     const others = leaking.filter(({ ways }) => ways.every(({ way }) => way === 'admin'));
     const large = leaking.filter((one) => one.holders >= 100);
+    const aqua = largest.find(({ token }) => token.startsWith('AQUA:GBNZILST'))!;
     says(
       readme,
+      `${count(aqua.holders)} accounts hold a token called AQUA`,
       `all ${entries} million entries, on ${day} (`,
       `${Math.round(bytesRead / 1e9)} GB unpacked`,
       `Their issuer is locked | ${locked} | ${count(at(100).locked)} |`,
@@ -60,10 +63,11 @@ suite('the census', () => {
     const broken = open.filter(isPassed);
     says(
       readme,
-      `${promised.length} tokens with a hundred holders or more have such a promise`,
+      `They name ${count(websites.websites)} websites, and ${websites.answered} of these answered`,
+      `${promised.length} tokens have such a promise`,
       `of **${promised.filter(isPassed).length}** there are more already`,
-      `${open.length} such tokens promise an end while their issuer can go on`,
-      `But ${broken.length} of them have more already`,
+      `${open.length} tokens with a hundred holders or more promise an end while their issuer can go on`,
+      `${broken.length} of them have more already`,
       `${open.length - broken.length} have kept their word so far`,
     );
   });
@@ -86,6 +90,35 @@ suite('the run on testnet', () => {
     assert.equal(run.pot, testnet.pot);
     assert.equal(run.warranty.contract, testnet.warranty.contract);
     assert.ok(file('../web/index.html').includes(run.pot));
+    for (const contract of [run.pot, run.warranty.contract]) {
+      assert.ok(readme.includes(`explorer/testnet/contract/${contract}`));
+      assert.ok(readme.includes(`\`${contract}\``));
+    }
+  });
+
+  test('has every transaction that the README points at', () => {
+    const kept = new Map([
+      ...run.warranty.trades.map(({ what, hash }): [string, string] => [hash, what]),
+      ...run.attacks.flatMap(({ id, answers }) =>
+        Object.values(answers).flatMap(({ ok, hash }): [string, string][] =>
+          ok && hash ? [[hash, id]] : [],
+        ),
+      ),
+      [crowd.claim, `claim with ${crowd.holders} holders`],
+    ]);
+    const shown = [...readme.matchAll(/testnet\/tx\/([0-9a-f]{64})/g)].map(([, hash]) =>
+      kept.get(hash!),
+    );
+    assert.deepEqual(shown, [
+      'claim-master',
+      'claim-allowance',
+      'claim-admin',
+      'claim-holders',
+      'claim with 199 holders',
+      ...Array(3).fill('BYBOOK: the promise was broken, so the buyer gets 40 XLM back'),
+      'SEALED: the promise held, so the seller gets the other 40 XLM',
+    ]);
+    assert.equal(crowd.pot, testnet.pot);
   });
 
   test('tried every attack, and none worked on the sealed token', () => {
@@ -116,6 +149,12 @@ suite('what was tried on the contracts', () => {
     const tests = (name: string) => lines(`../contracts/${name}/src/test.rs`, /^\s*#\[test\]/);
     assert.ok(security.includes(`${tests('pot')} for [the pot]`));
     assert.ok(security.includes(`${tests('warranty')} for [the warranty]`));
+    for (const name of ['pot', 'warranty']) {
+      assert.match(
+        readme,
+        new RegExp(`contracts/${name}\\]\\([^)]+\\) \\|[^|]*with ${tests(name)} tests`),
+      );
+    }
     assert.ok(security.includes(`points at ${lines('../.github/scanner.txt', /^[a-z]/)} places`));
   });
 });

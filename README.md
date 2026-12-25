@@ -2,14 +2,22 @@
 
 **You threw away the master key of your token. Who else has one?**
 
-Dudkey locks the issuer of a Stellar token for good. Then it leaves money behind for anyone
-who can still make more. Whoever makes one more unit, 0.0000001 of a token, takes it all.
-Nobody has to judge the claim: a contract watches it happen and pays.
+Dudkey puts money on the promise that no more of a token will ever be made. The first who makes
+one more unit, 0.0000001 of a token, takes it all. Nobody has to judge the claim: a contract
+watches it happen and pays.
+
+1. **Find** every way in which more of a token can still be made, on mainnet and testnet.
+2. **Seal** its issuer for good, even if somebody has copied a key.
+3. **The pot** holds the money. A team fills it as it locks its token. If the lock is an old one,
+   anybody else can: an exchange, a lending pool, the holders.
+4. **The warranty** sells such a token and keeps a part of the price back for a while. One proof at
+   the pot is enough, and every buyer gets that part back.
 
 **[Try it in your browser](https://mithileshofficial06.github.io/dudkey/)** (testnet, no wallet) ·
 [Look up any token](https://mithileshofficial06.github.io/dudkey/token/) ·
 [A full run with every transaction](evidence/testnet-run.md) ·
-[The pot contract](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA)
+[The pot contract](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA) ·
+[The warranty](https://stellar.expert/explorer/testnet/contract/CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW)
 
 [![CI](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml)
 [![Demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
@@ -19,45 +27,59 @@ Nobody has to judge the claim: a contract watches it happen and pays.
 
 ## The problem
 
-A team says "our supply is fixed". Stellar has
-[a standard field](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md)
-for this promise, in a file on the team's website. Nothing stands behind that line. We compared
-these files with the ledger: 608 tokens with a hundred holders or more have such a promise,
-and of **303** there are more already. Most of these borrow names like XRP and USDT. Their line
-looks like everybody else's.
+128,641 accounts hold a token called AQUA. Its website says:
+["There will only ever be 100 billion AQUA tokens in existence."](https://aqua.network/.well-known/stellar.toml)
+Its issuer is locked, and
+[we found no way to make more](https://mithileshofficial06.github.io/dudkey/token/?AQUA-GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA).
+That is as good as such a promise gets. Two things are missing all the same:
 
-So teams go further. They take the other signers away and turn the master key off, and explorers
-show a locked issuer. But a lock only stops new signatures. What was handed out before goes on
-working:
+- **Nobody pays if it turns out wrong.** We could have missed something, and nobody finds a copied
+  key by looking. In 2024 somebody used a minter key of GALA that had
+  [not been used for about six months](https://halborn.com/blog/post/explained-the-gala-games-hack-may-2024),
+  and made 5 billion tokens.
+- **A contract cannot look.** An exchange or a lending pool on the ledger should know whether more
+  can be made before it takes a token. None of the
+  [202 functions that Stellar gives a contract](https://github.com/stellar/rs-soroban-env/blob/v30.0.1/soroban-env-common/env.json)
+  reads the signers of an account, its offers, or how much of a classic token there is.
+
+A pot helps with both. It is money that everybody who can make more would take, and a contract
+reads it in one call.
+
+### What a lock forgets
+
+To lock a token, teams take the other signers of its issuer away and turn the master key off. Then
+explorers show a locked issuer. But this only stops new signatures. What was handed out before
+goes on working:
 
 - an **allowance**: an old partner can make units for up to 180 days,
 - an **open offer** of the issuer: it makes units for whoever buys,
 - **another admin** of the token's contract: that one can mint,
 - a **deleted issuer**: its old key can open the account again.
 
-We read the whole mainnet ledger to see how common this is, all 135 million entries, on
+We read the whole mainnet ledger to see how common this is, all 138 million entries, on
 25 December 2026 ([result](data/mainnet-census.json), [script](scripts/census.ts),
-[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51788111175)):
+[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51814957482)):
 
 | On mainnet                     | Tokens that somebody holds                                                                       | With 100 holders or more |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------ |
-| Their issuer is locked         | 120,041                                                                                          | 2,953                    |
+| Their issuer is locked         | 120,047                                                                                          | 2,953                    |
 | **and more can still be made** | **48**: 32 through an offer, 16 because their contract obeys another one, 0 through an allowance | 6                        |
 | Their issuer was deleted       | 15,001                                                                                           | 3,155                    |
 
 So leftovers are rare, and some are there on purpose: an offer can be the original sale, and
 BLND obeys Blend's own contract. But the holders cannot tell. The largest token with an old
-offer has 2,499 of them, and 8.4 billion more of it are for sale.
+offer has 2,498 of them, and 8.4 billion more of it are for sale.
 
-No scan finds a copied key. In 2024 somebody used a minter key of GALA that had
-[not been used for about six months](https://halborn.com/blog/post/explained-the-gala-games-hack-may-2024),
-and made 5 billion tokens.
+### What a promise is worth
 
-And a contract cannot scan at all. A person can look up who signs for an issuer. A contract that
-is about to take a token cannot: none of the
-[202 functions that Stellar gives it](https://github.com/stellar/rs-soroban-env/blob/v30.0.1/soroban-env-common/env.json)
-reads the signers of an account, its offers, or how much of a classic token there is. What it can
-read is a pot, in one call. That is why there is money in it: everybody who could take it would.
+Stellar has [a standard file](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md)
+in which a team can promise how many there will be. Nothing stands behind it. We compared these
+files with the ledger, for all tokens with a hundred holders or more. They name 4,520 websites,
+and 726 of these answered. 615 tokens have such a promise, and of **303** there are more already.
+Most of these borrow names like XRP and USDT. Their line looks like everybody else's.
+
+Such a file can say that the number never changes, or that it is never passed. The ledger knows
+neither. What it shows is whether anybody can still make more, and that is what a pot is about.
 
 ## How it works
 
@@ -71,33 +93,66 @@ anything back. The new key ends the allowances and offers that are left, fills t
 turns itself off. The spare XLM goes home in the same transaction.
 
 **The pot** pays the first who proves the promise false. A Stellar contract cannot read how
-many units of a classic token exist. So it asks for one of four things that it can see:
+many units of a classic token exist. So it asks for one of four things that it can see, and each
+of them has won pots on testnet:
 
-| Proof       | What has to happen in front of the contract                                  |
-| ----------- | ---------------------------------------------------------------------------- |
-| `issuer`    | Somebody signs for the locked issuer, and one new unit arrives at an address |
-| `allowance` | Somebody spends from the issuer, and one new unit arrives                    |
-| `admin`     | The token's contract names an admin other than the issuer                    |
-| `holders`   | The balances of the listed holders add up to more than was promised          |
+| Proof       | What has to happen in front of the contract                           | Seen on testnet                                                                                                                                                                                                                                                          |
+| ----------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/e54427b6097d707996d0b33901b6e1ddb134b4a48156c202310001daa06868d3)                                                                                                                                       |
+| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/22e0ce6adf99e61d687cf32ec3d8b96bf2b22bec879c08747d9582c7274f7518)                                                                                                                                      |
+| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/38ab34a5ab7fffd24eac03751d1db1ee16f142ac259b3342dab0ab44de6ef6ce)                                                                                                                                           |
+| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/e416149dd5a40e55a1fa049af5c582ee1cfb1341ed7ae7e7400b18f0588566cb), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
 
-Each of the four has won pots [on testnet](evidence/testnet-run.md). If nobody can show one, the
-money goes back after the end date. The contract has no owner, no upgrade and no pause. An
-honest team pays for the wait, and about 0.15 XLM in fees.
+If nobody can show one, the money goes back after the end date. The contract has no owner, no
+upgrade and no pause.
+
+It matters who has paid. The money of an issuer is its own word. The money of somebody else says
+that they have looked too, and believe it. The page, the badge and `find` keep the two apart.
+
+**The warranty** relies on a pot, no matter whose money is in it. In [the last run](evidence/testnet-run.md) three people bought
+BYBOOK, a token that was locked the usual way. Each paid 50 XLM and had the units at once. 10 XLM
+went to the seller, and 40 stayed with the contract. Then an old partner came with an allowance
+and took the pot. That one proof was enough for all three: they got their 40 XLM back
+([one](https://stellar.expert/explorer/testnet/tx/5cf1a0e84b963ec43e0596ae2e6dec8c3556038fee99a1343b503b6292fbf57e),
+[two](https://stellar.expert/explorer/testnet/tx/1736c0038d76c9e227ed6994e4575ce53fce3b0bfd9fcce36fcbed23d50ece2a),
+[three](https://stellar.expert/explorer/testnet/tx/bd6e8b2099c467e9476adbaba291cf435f507c3a1d2535874cb896ec541b928e)). The promise of
+SEALED held, so there
+[the seller got the rest](https://stellar.expert/explorer/testnet/tx/5b6902adbc9065824f76c89be25002c3b03096ac3c85a8a6f8455bd11db4886d).
+
+### What it costs
+
+| On testnet                                        | Fee                                |
+| ------------------------------------------------- | ---------------------------------- |
+| Lock an issuer and fill the pot, all transactions | 0.15 XLM                           |
+| Put your own money on a token that is locked      | 0.15 XLM                           |
+| Take a pot                                        | 0.03 XLM, or 0.06 with 199 holders |
+| Try to take one, and be refused                   | 0.002 XLM                          |
+| Sell with a warranty, buy, and settle             | 0.12, 0.01 and 0.001 XLM           |
+
+An exchange that puts 1,000 XLM on a token for 90 days gets 1,000 XLM back if nobody shows it
+wrong. So it pays with the wait, and with 0.15 XLM.
 
 ## Who it is for
 
-**Teams that are about to lock a token with a fixed supply, and want to be believed.** Many get
-that far: 2,953 tokens with a hundred holders or more have a locked issuer. The pot has to come
-before the last key is off, so it is for those who have not locked yet. 430 such tokens promise an
-end while their issuer can go on. But 300 of them have more already, so nobody can help these. 130
-have kept their word so far. They come first, and then whoever makes the next one.
+**Whoever has to say yes or no to somebody else's token.** An exchange that lists it, a pool that
+lends against it, an app that shows it. They have to look at the lock anyway. A pot turns that into
+something others can rely on: whoever proves them wrong gets paid for it. 2,953 tokens with a
+hundred holders or more have a locked issuer. A pot can stand behind each of them, and nobody has
+to ask its team.
 
-**Contracts that take such a token.** An exchange or a lending pool reads the pot, and does not
-have to trust a scanner or us. [The warranty](contracts/warranty/src/lib.rs) shows how.
+**Teams that are about to lock theirs.** The seal does it in the right order, and leaves their own
+money behind. 436 tokens with a hundred holders or more promise an end while their issuer can go
+on. 300 of them have more already. 136 have kept their word so far, and
+could still be sealed.
 
-**Everybody who has to believe them.** Anybody can copy a line on a website. With a pot, a lie
-costs the money that is in it. Holders and wallets see who promised what, how much money says so,
-and whether somebody has shown it false.
+**Whoever sells a locked token to people who do not know them.** With a warranty the buyer does
+not have to believe them. A part of the price waits until the time is over.
+
+**Whoever holds one.** They see who has promised what, how much money says so, and whether
+somebody has shown it false.
+
+These are the people we have in mind. Nobody uses it yet. And until somebody has audited it, the
+pots are on testnet, where money is worth nothing.
 
 ## How to run
 
@@ -106,27 +161,38 @@ All you need is Node 22.18 or newer. The run makes its own accounts and gets tes
 ```sh
 git clone https://github.com/mithileshofficial06/dudkey
 cd dudkey
-npm install
+npm ci
 npm run demo
 ```
 
-In three to four minutes this makes three tokens on testnet, all with the same leftovers. Then
-it tries everything we know on each of them, with real transactions, and keeps all the links:
+In about five minutes this makes three tokens on testnet, all with the same leftovers. Then it
+tries everything we know on each of them, with real transactions, and keeps all the links:
 
-|                               | OPENED, not locked | BYBOOK, locked the usual way | SEALED                 |
-| ----------------------------- | ------------------ | ---------------------------- | ---------------------- |
-| Attacks that work             | 30 of 33           | **4 of 33**                  | **0 of 36**            |
-| The 100 XLM in the pot        |                    | taken with an old allowance  | still there            |
-| Who bought it with a warranty | nobody could       | has 40 of 50 XLM back        | has what they paid for |
+|                        | OPENED, not locked                 | BYBOOK, locked the usual way             | SEALED                                         |
+| ---------------------- | ---------------------------------- | ---------------------------------------- | ---------------------------------------------- |
+| Attacks that work      | 30 of 33                           | **4 of 33**                              | **0 of 36**                                    |
+| The 100 XLM in the pot |                                    | taken with an old allowance              | still there                                    |
+| Bought with a warranty | refused, because its pot is broken | three buyers get 40 of their 50 XLM back | the promise held, and the seller gets the rest |
 
-Three attacks fail even on OPENED. The three more on SEALED use a copy of the last key. The run
-stops with an error if any answer is not the expected one. This is
-[the last run we kept](evidence/testnet-run.md). GitHub
+Three attacks fail even on OPENED. The three more on SEALED use a copy of the last key. A fourth
+token, BACKED, was locked before it had a pot. There an exchange puts 50 XLM of its own on it, and
+that is enough for a warranty. The run stops with an error if any answer is not the expected one.
+This is [the last run we kept](evidence/testnet-run.md). GitHub
 [repeats it every day](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
 on a clean computer.
 
-The page does the same with your own hands: `npm run web`, or
+The page is there to do it with your own hands: `npm run web`, or
 [live](https://mithileshofficial06.github.io/dudkey/).
+
+|                                                  | On the page | `npm run demo` | From the command line |
+| ------------------------------------------------ | ----------- | -------------- | --------------------- |
+| Look at a real token                             | yes         |                | yes                   |
+| Break into a token that was locked the usual way | yes         | yes            |                       |
+| Seal a token                                     | yes         | yes            | yes                   |
+| Put your own money on a token that is locked     | yes         | yes            | yes                   |
+| Take a pot                                       | yes         | yes            | yes                   |
+| Every attack we know                             |             | yes            |                       |
+| Sell and buy with a warranty                     | not yet     | yes            | yes                   |
 
 ### Your own token
 
@@ -138,9 +204,13 @@ issuer signs once, in a wallet. The same from the command line:
 npm run dudkey find CODE:ISSUER     # every way to make more, mainnet or testnet
 npm run dudkey new                  # a test token with leftovers, to try the rest on
 npm run dudkey seal CODE:ISSUER     # lock it for good, with money behind it
+npm run dudkey back CODE:ISSUER     # put your own money on one that is locked already
 npm run dudkey pot CODE:ISSUER      # what was promised, by whom, for how long
 npm run dudkey claim CODE:ISSUER    # take the pot, if you can show it false
 npm run dudkey refund CODE:ISSUER   # send back what nobody won in time
+npm run dudkey sell CODE:ISSUER     # sell some of it with a warranty
+npm run dudkey buy NUMBER           # buy that, once we have looked at the token and its pot
+npm run dudkey settle NUMBER        # pay out what stayed back, to whoever it belongs to
 ```
 
 `seal` asks before it changes anything, and goes on where it stopped if it is interrupted.
@@ -156,11 +226,12 @@ own more than was promised. Then nobody has to sign anything: the pot pays whoev
 
 ## What others can build on it
 
-**Show it.** The badge of a token reads the ledger each time somebody looks at it. These two are
+**Show it.** The badge of a token reads the ledger each time somebody looks at it. These three are
 pictures from the last run:
 
-![No more SEALED can be made. 100 XLM say so, 25 Dec 2026](docs/badge-sealed.svg)
-![BYBOOK broke its promise. Somebody made more and took the pot, 25 Dec 2026](docs/badge-bybook.svg)
+![No key to SEALED found. Its issuer pays 100 XLM to whoever has one](docs/badge-sealed.svg)
+![No key to BACKED found. Somebody pays 50 XLM to whoever has one](docs/badge-backed.svg)
+![BYBOOK broke its promise. An old allowance still worked. The finder got 100 XLM](docs/badge-bybook.svg)
 
 ```html
 <iframe src="https://mithileshofficial06.github.io/dudkey/badge/?CODE-ISSUER"></iframe>
@@ -170,38 +241,55 @@ pictures from the last run:
 
 ```js
 import { check } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
-const { verdict, supply, ways, pots } = await check('CODE-ISSUER');
-// verdict is sealed, locked, leaking, open or broken
+const { version, network, verdict, complete, ways, backing } = await check('CODE-ISSUER');
 ```
 
-**Rely on it.** A contract needs one call to know what a pot is worth:
+| `verdict` | What it says                                                                       |
+| --------- | ---------------------------------------------------------------------------------- |
+| `sealed`  | We found no way to make more, and money of the issuer says the same                |
+| `backed`  | We found no way, and money of somebody else says the same                          |
+| `locked`  | We found no way. No money says so                                                  |
+| `unsure`  | We found no way, but could not look everywhere. Then `complete` is false           |
+| `leaking` | The issuer is locked, and more can be made all the same. `ways` says how           |
+| `open`    | The issuer can make more                                                           |
+| `broken`  | Somebody has taken a pot of the issuer with a proof, and it has not put up another |
+
+`backing` has the money of the issuer, that of others, and the day until which all of it stays.
+Amounts are whole numbers of the smallest unit, so 10,000,000 is one XLM. `version` goes up when
+one of these words changes its meaning.
+
+**Rely on it.** A contract needs [this file](artifacts/dudkey_pot.wasm) to know what a pot looks
+like, and one call to know what it says:
 
 ```rust
-let pot = pots.pot(&token, &number).unwrap();
+mod pot {
+    soroban_sdk::contractimport!(file = "dudkey_pot.wasm");
+}
+use pot::State;
+
+let pot = pot::Client::new(&env, &pots).pot(&token, &number).unwrap();
 assert!(pot.state == State::Open); // Nobody has shown the promise false,
-assert!(pot.ends >= until);        // the money has to stay long enough,
-assert!(pot.most <= most);         // and it does not allow for more units than you know of.
+assert!(pot.ends >= until);        // the money has to stay for as long as you need it,
+assert!(pot.most <= most);         // it does not allow for more units than you know of,
+assert!(pot.xlm >= enough);        // and there is enough of it.
 ```
 
-[The warranty](contracts/warranty/src/lib.rs) does that. It sells units of a locked token, and a
-part of the price stays with the contract for a while. If somebody breaks the promise meanwhile,
-the buyer gets it back. In the last run that happened
-[to a buyer of BYBOOK](https://stellar.expert/explorer/testnet/tx/5cf1a0e84b963ec43e0596ae2e6dec8c3556038fee99a1343b503b6292fbf57e).
-The promise of SEALED held, so
-[the seller got the money](https://stellar.expert/explorer/testnet/tx/5b6902adbc9065824f76c89be25002c3b03096ac3c85a8a6f8455bd11db4886d).
+[The warranty](contracts/warranty/src/lib.rs) does just that with the first three, in `good_pot`.
+The last one it leaves to the buyer.
 
 ## What works and what does not
 
-| What                               | How it stands                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Pot contract, seal, claims, refund | Work on testnet, contract `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA`                          |
-| Scanner, pages, badges             | Work for mainnet and testnet                                                                                  |
-| Signing with a wallet              | Tested with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself |
-| Signing elsewhere                  | The page takes a transaction that one or several people have signed in other places                           |
-| Count of mainnet                   | Every Sunday, on GitHub. The page shows the latest one                                                        |
-| Reset of testnet                   | The demo and the page put the contracts back when they need them                                              |
-| Audit                              | None. `seal` refuses mainnet until there is one                                                               |
-| Users                              | None yet                                                                                                      |
+| What                                | How it stands                                                                                                                                        |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seal, pot, claims, refund, warranty | Work on testnet, contracts `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` and `CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW` |
+| Scanner, pages, badges              | Work for mainnet and testnet                                                                                                                         |
+| Warranty on the page                | Not there yet. From the command line it works                                                                                                        |
+| Signing with a wallet               | Tested with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself                                        |
+| Signing elsewhere                   | The page takes a transaction that one or several people have signed in other places                                                                  |
+| Count of mainnet                    | Every Sunday, on GitHub. The page shows the latest one                                                                                               |
+| Reset of testnet                    | The demo and the page put the contracts back when they need them                                                                                     |
+| Audit                               | None. `seal` refuses mainnet until there is one                                                                                                      |
+| Users                               | None yet                                                                                                                                             |
 
 ## Limits
 
@@ -212,8 +300,11 @@ The promise of SEALED held, so
   A team can also win its own pot. It gets its money back, and the pot says "broken" for good.
 - A sealed token is not a good token. Anybody can make one with a well-known name. So the badge
   says who made it, and nothing here says what a token is worth.
-- Anybody can open a pot, with any promise. Trust one only if the issuer itself paid it. The
-  page, the badge and `dudkey pot` make that difference.
+- Anybody can open a pot, with any promise. So look at what it says, until when, and whose money
+  it is. After its end it can still be won, until somebody sends the money back.
+- The warranty pays for a promise that somebody has proved false in time, and only what stayed
+  back. The seller takes a risk with it: somebody who has a key could buy first and break the pot
+  afterwards. Before anybody sells with it for real money, a lawyer has to look at it.
 - One claim has room for 199 holders. If a token has many more, the proof `holders` only shows a
   large excess. It cannot add up what lies in the network's own pools and claimable balances.
 - `seal` locks an account, and with it every token of that account. It says which ones.
@@ -236,7 +327,7 @@ Others in this hackathon look at the same weakness. We read their code or their 
 | Closes it on a live token         | Yes                                                                       | Takes the signers off                           | No, it makes new tokens that are closed from the start | Yes                                                         |
 | More units after that             | Up to a limit, or after a public wait                                     | If enough post-quantum keys agree               | Never                                                  | Never                                                       |
 | What speaks for it                | Proofs of the limit, and a search through every order of up to five moves | Tests and a recorded run                        | Evidence, and a comparison of four scanners            | Every attack we know, every day, and money for the next one |
-| Mainnet tokens it has read        | The 1,000 best rated                                                      | The 100 best rated                              | 11                                                     | All 399,867 that somebody holds                             |
+| Mainnet tokens it has read        | The 1,000 best rated                                                      | The 100 best rated                              | 11                                                     | All 399,877 that somebody holds                             |
 
 If more units have to come, use one of the first two. Dudkey is for the other case.
 
@@ -244,14 +335,19 @@ If more units have to come, use one of the first two. Dudkey is for the other ca
 to make more of a token, and a contract can ask it for the answer. That contract has to trust the
 key of a scanner. With a pot, it trusts that nobody leaves money lying around.
 
-**Money for whoever breaks a promise** is older than all of us.
+**Money for whoever shows a statement false** is older than all of us. On Ethereum,
 [OpenZeppelin's Bounty](https://github.com/OpenZeppelin/openzeppelin-contracts/blob/v1.12.0/contracts/Bounty.sol)
-paid for a broken contract on Ethereum. On Stellar,
-[Decoy](https://github.com/capinhoooo/decoy) pays whoever breaks a pool that is there as bait,
-[Fusebell](https://github.com/taqume/fusebell) pays for proof that the code of a wallet was
-hijacked, and [Lifeboat](https://github.com/dotandev/lifeboat) for a forged signature. What we have
-not found anywhere is money for proof that a real, classic token can still grow. The proof is one
-unit, made in front of the contract. It does no harm and needs no jury.
+paid for a broken contract. [Ante](https://github.com/antefinance/ante-community-tests) comes closest
+to the pot. Since 2021 anybody can put money on a statement there, also on
+[how many of a token there will be](https://github.com/antefinance/ante-community-tests/blob/main/contracts/examples/AnteWBTCSupplyTest.sol).
+Its contracts ask the token for the number. On Stellar a contract cannot ask a classic token for
+that, so the pot has somebody make one unit in front of it. This also shows a way in before
+anybody has used it for more.
+
+On Stellar, [Decoy](https://github.com/capinhoooo/decoy) pays whoever breaks a pool that is there
+as bait, [Fusebell](https://github.com/taqume/fusebell) pays for proof that the code of a wallet was
+hijacked, and [Lifeboat](https://github.com/dotandev/lifeboat) for a forged signature. We have not
+found anybody who pays for proof that a real, classic token can still grow.
 
 **Counts of mainnet** exist too. [Lapse](https://github.com/big14way/lapse) has counted what
 accounts allow others to spend, and [Every Balance](https://github.com/EliaquimTek/every-balance)
