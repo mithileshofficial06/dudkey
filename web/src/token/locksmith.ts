@@ -6,7 +6,14 @@ import { siblings } from '../../../src/find.ts';
 import { type Net, own } from '../../../src/network.ts';
 import type { Report } from '../../../src/report.ts';
 import { must } from '../../../src/rooms.ts';
-import { type SealOptions, type Step, canReceive, missingXlm, seal } from '../../../src/seal.ts';
+import {
+  type SealOptions,
+  type Step,
+  canReceive,
+  missingXlm,
+  ownsNothing,
+  seal,
+} from '../../../src/seal.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer, restorePot } from '../nets.ts';
 import { el, line, sorry, waiting } from '../parts.ts';
@@ -115,6 +122,16 @@ export function order(job: Job): HTMLElement {
       el('b', {}, 'Nobody can undo this, not even you.'),
     ),
     others,
+    ...(report.approves
+      ? [
+          el(
+            'p',
+            { className: 'small' },
+            `Nobody can hold ${code} before its issuer has said yes. After the lock nobody can `,
+            'say it any more, so there will never be a new holder.',
+          ),
+        ]
+      : []),
     el('div', { className: 'pair' }, xlm.label, days.label),
     refund.label,
     ...(unsure
@@ -161,6 +178,7 @@ export function order(job: Job): HTMLElement {
       throw new Error('The money needs an account to go back to');
     }
     await canReceive(net, issuer, refundTo);
+    await ownsNothing(net, issuer);
     return {
       // A new key that was made for this token before may be in use already.
       fresh: plan?.fresh ?? Keypair.random().secret(),

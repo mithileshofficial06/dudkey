@@ -172,6 +172,15 @@ suite('when a seal is interrupted', () => {
     assert.equal(room.pots.length, 1);
   });
 
+  test('it goes on even if the issuer got something meanwhile', async () => {
+    const room = used();
+    const fresh = Keypair.random();
+    await run(room, { fresh }, 'swap');
+    room.owns.set('USDC', '1200.0000000');
+    await run(room, { fresh, keys: [] });
+    assert.deepEqual(await waysInto(room), []);
+  });
+
   test('a refused step stops it, and the new key can try again', async () => {
     const room = used();
     const fresh = Keypair.random();
@@ -219,6 +228,10 @@ suite('what the seal refuses before it changes anything', () => {
     room.balance += 1n;
     await run(room);
     assert.deepEqual(await waysInto(room), []);
+  });
+  refuses('to lock in what the issuer owns', /or it is stuck for good: 1,200 USDC$/, (room) => {
+    room.owns.set('USDC', '1200.0000000');
+    room.owns.set('EURC', '0.0000000');
   });
   refuses('a pot whose contract is gone', /The pot contract is gone/, (room) => {
     room.wiped = true;

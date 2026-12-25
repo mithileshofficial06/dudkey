@@ -21,7 +21,7 @@ import { type Pot, claimPot, readPots, refundPot } from './pot.ts';
 import { investigate } from './proof.ts';
 import { homeOf, inspect, toJson } from './report.ts';
 import { furnish } from './rooms.ts';
-import { canPay, canReceive, seal } from './seal.ts';
+import { canPay, canReceive, ownsNothing, seal } from './seal.ts';
 import { issuerOf, parseAddress, parseToken } from './token.ts';
 
 const HELP = `
@@ -112,6 +112,10 @@ async function sealToken(token: Asset): Promise<void> {
     say(`\nThe same issuer made ${others.join(', ')}. This locks them too, but what may still`);
     say('make more of them stays open, and no pot stands behind them.');
   }
+  if (found.approves) {
+    say(`\nNobody can hold ${code} before its issuer has said yes. After the lock nobody can say`);
+    say('it any more, so there will never be a new holder.');
+  }
 
   // The key that locks the account lies in a file until it is done. If anything
   // goes wrong on the way, the same command goes on from there.
@@ -122,6 +126,7 @@ async function sealToken(token: Asset): Promise<void> {
   const resumed = signers.every(({ key }) => key === fresh.publicKey());
   say();
   if (resumed) say('An earlier run was interrupted. This one goes on with the key it left.');
+  else await ownsNothing(testnet, issuer);
   const keys = resumed ? [] : await keysFor(signers, fullWeight(account));
 
   const refundTo = await want(

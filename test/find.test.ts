@@ -114,6 +114,15 @@ suite('what the scanner cannot know', () => {
     assert.equal((await look(room)).complete, false);
   });
 
+  test('says when nobody can hold the token before its issuer has said yes', async () => {
+    const room = new Pretend();
+    assert.equal((await look(room)).approves, false);
+    room.flags = 0b0010; // The issuer can freeze a holder, but does not choose them.
+    assert.equal((await look(room)).approves, false);
+    room.flags = 0b1011;
+    assert.equal((await look(room)).approves, true);
+  });
+
   test('Horizon is asked again until it has caught up', async () => {
     const room = new Pretend();
     room.signers.clear();
@@ -128,6 +137,7 @@ suite('who can sign', () => {
     account_id: ME,
     seq_num: '1',
     balance: '0',
+    flags: 0,
     thresholds,
     signers: signers.map(([key, weight]) => ({ key, weight })),
     num_sub_entries: signers.length,

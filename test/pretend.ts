@@ -14,6 +14,7 @@ import {
   nativeToScVal,
   scValToNative,
 } from '@stellar/stellar-sdk';
+import { fromUnits } from '../src/amount.ts';
 import {
   type AccountEntry,
   type Answer,
@@ -34,7 +35,10 @@ export class Pretend {
   /** The issuer's signers with their weights, its own key among them. */
   readonly signers = new Map([[this.issuer, 1]]);
   thresholds = [0, 0, 0];
+  flags = 0;
   balance = 1500_000_000n;
+  /** What the issuer owns of other tokens. */
+  readonly owns = new Map<string, string>();
   supply = '1000';
   gone = false;
   /** An address without an account. All others have one. */
@@ -78,13 +82,23 @@ export class Pretend {
       if (ghosts) this.ghosts = undefined;
       const records = this.#horizon(url, ghosts);
       const headers = { 'latest-ledger': ghosts ? '4999999' : '5000000' };
-      return Response.json({ _embedded: { records } }, { headers });
+      return Response.json({ _embedded: { records }, balances: this.#balances() }, { headers });
     };
     try {
       return await task();
     } finally {
       globalThis.fetch = real;
     }
+  }
+
+  #balances(): unknown[] {
+    const own = { asset_type: 'native', balance: fromUnits(this.balance) };
+    const others = [...this.owns].map(([asset_code, balance]) => ({
+      asset_type: 'credit_alphanum4',
+      asset_code,
+      balance,
+    }));
+    return [...others, own];
   }
 
   #horizon(url: string, offers = this.offers): unknown[] {
@@ -200,6 +214,7 @@ export class Pretend {
       account_id: this.issuer,
       seq_num: '1',
       balance: String(this.balance),
+      flags: this.flags,
       thresholds: bytes.map((byte) => byte.toString(16).padStart(2, '0')).join(''),
       signers: others.map(([key, weight]) => ({ key, weight })),
       num_sub_entries: others.length + this.offers.size,

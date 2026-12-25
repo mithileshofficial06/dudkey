@@ -95,6 +95,8 @@ export interface AccountEntry {
   seq_num: string;
   /** Units of XLM. */
   balance: string;
+  /** What the account wants to decide about its own tokens. The lowest bit is about holders. */
+  flags: number;
   /** Four bytes in hex. */
   thresholds: string;
   signers: { key: string; weight: number }[];

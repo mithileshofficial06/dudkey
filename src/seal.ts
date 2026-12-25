@@ -12,7 +12,7 @@
 
 import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
 import { fromUnits, pretty } from './amount.ts';
-import { HALF_XLM, type Way, find, inWords, supplyOf, tiedUp } from './find.ts';
+import { HALF_XLM, type Way, belongings, find, inWords, supplyOf, tiedUp } from './find.ts';
 import type { Answer, Net, Party } from './network.ts';
 import { type Terms, isWiped, openPot, readPots } from './pot.ts';
 import { approve, deployContract, issuerOf, parseToken } from './token.ts';
@@ -68,6 +68,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
 
   // After an interrupted run the new key is in place, and the pot may be there too.
   const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
+  if (!resumed) await ownsNothing(net, issuer);
   let { pot } = options;
   if (pot && (await isWiped(net)))
     throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
@@ -149,6 +150,12 @@ export async function canPay(net: Net, issuer: string, ways: Way[], xlm: bigint)
   const missing = await missingXlm(net, issuer, ways, xlm);
   if (missing <= 0n) return;
   throw new Error(`The issuer needs ${fromUnits(missing)} more XLM for the pot and the fees`);
+}
+
+/** Stops before anything has changed, if the lock would shut in more than the issuer itself. */
+export async function ownsNothing(net: Net, issuer: string): Promise<void> {
+  const things = (await belongings(net, issuer)).join(', ');
+  if (things) throw new Error(`Send away what the issuer owns, or it is stuck for good: ${things}`);
 }
 
 /** Stops before anything has changed, if the money has no good place to go back to. */

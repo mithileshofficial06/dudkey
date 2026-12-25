@@ -32,6 +32,7 @@ const report = (verdict: Verdict, code = 'ROOM', change: Partial<Report> = {}): 
   allowancesSince: 1,
   hasContract: true,
   young: true,
+  approves: false,
   ...change,
 });
 

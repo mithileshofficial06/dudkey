@@ -72,6 +72,8 @@ export interface Findings {
   hasContract: boolean;
   /** Whether the network still remembers everything since the issuer was made. */
   young: boolean;
+  /** Whether nobody can hold the token before its issuer has said yes. */
+  approves: boolean;
 }
 
 /** `spenders` are addresses that may have an allowance from long ago. */
@@ -111,6 +113,7 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
     allowancesSince: recent.since,
     hasContract: contract !== undefined,
     young,
+    approves: account !== undefined && (account.entry.flags & 1) !== 0,
   };
 }
 
@@ -343,6 +346,17 @@ export async function siblings(net: Net, token: Asset): Promise<string[]> {
   return codes.filter((code) => code !== token.getCode());
 }
 
+/** What an account owns besides XLM, in words. After a lock nobody can move it any more. */
+export async function belongings(net: Net, address: string): Promise<string[]> {
+  const url = `${net.network.horizon}/accounts/${address}`;
+  const { balances = [] } = await getJson<Partial<AccountRecord>>(url);
+  return balances
+    .filter(({ asset_type, balance }) => asset_type !== 'native' && toUnits(balance) > 0n)
+    .map(
+      ({ asset_code = 'shares of a pool', balance }) => `${pretty(toUnits(balance))} ${asset_code}`,
+    );
+}
+
 /**
  * The accounts that hold most of a token, largest first, with their units. A
  * transaction can read 200 accounts and balances, so a claim has room for 199.
@@ -392,6 +406,7 @@ interface Page<T> {
   _embedded: { records: T[] };
 }
 interface NamedAsset {
+  asset_type: string;
   asset_code?: string;
   asset_issuer?: string;
 }
@@ -402,7 +417,11 @@ type OfferPage = Page<{
   amount: string;
   price: string;
 }>;
-type AccountPage = Page<{ account_id: string; balances: (NamedAsset & { balance: string })[] }>;
+interface AccountRecord {
+  account_id: string;
+  balances: (NamedAsset & { balance: string })[];
+}
+type AccountPage = Page<AccountRecord>;
 type AssetPage = Page<{
   asset_code: string;
   accounts: Record<(typeof LINES)[number], number>;
