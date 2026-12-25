@@ -21,9 +21,9 @@ import { approve, contractOf, deployContract, issuerOf } from './token.ts';
 /** Everything that was made of the token before its lock. */
 export const SUPPLY = toUnits('1000000');
 /** What the partner may still make, and what the machine still sells. */
-export const ALLOWED = toUnits('1000000');
+const ALLOWED = toUnits('1000000');
 export const ON_SALE = '5000';
-export const PRICE = '0.01';
+const PRICE = '0.01';
 
 const LEDGERS_IN_A_DAY = 17_280;
 

@@ -38,7 +38,7 @@ interface Hung extends Thing {
   pose?: () => Pose;
 }
 
-export const keyhole = (number: '101' | '102' | '103'): Place => ({
+const keyhole = (number: '101' | '102' | '103'): Place => ({
   x: ROOM_X[number] + 1.294,
   z: 1.055,
   y: 0,

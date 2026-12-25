@@ -70,7 +70,6 @@ export interface Suite {
   guest: Party;
   pot?: Pot;
   supply: bigint;
-  sealed: boolean;
 }
 
 export interface Outcome {
@@ -128,8 +127,8 @@ export class Stay {
     write('BYBOOK: 100 XLM in the pot', await net.call(issuer, promise));
     next('Locking 101 by the book');
     write('BYBOOK: locked by the book', await lockByTheBook(net, book));
-    this.suites['101'] = { room: book, guest: guest1, supply: SUPPLY, sealed: false };
-    this.suites['102'] = { room: sealed, guest: guest2, supply: SUPPLY, sealed: false };
+    this.suites['101'] = { room: book, guest: guest1, supply: SUPPLY };
+    this.suites['102'] = { room: sealed, guest: guest2, supply: SUPPLY };
     this.#worked = await net.prepare(
       guest1.address,
       claimPot(net, book.token, 0, guest1.address, {
@@ -161,7 +160,6 @@ export class Stay {
         await this.#lookIntoPot('102');
       }
       if (step.step === 'lock') this.#write('SEALED: last key off', step.answer);
-      if (step.step === 'check') suite.sealed = true;
       yield step;
     }
   }
@@ -195,11 +193,6 @@ export class Stay {
       made: suite.supply - before,
       potTaken: had === 'open' && suite.pot?.state === 'broken',
     };
-  }
-
-  linkTo(number: RoomNumber): string {
-    const { token } = this.suites[number]!.room;
-    return this.net.link('asset', `${token.getCode()}-${issuerOf(token)}`);
   }
 
   get potLink(): string {
@@ -249,8 +242,6 @@ export class Stay {
   }
 
   #write(what: string, { ok, said, hash }: Answer): void {
-    const entry = { what, ok, said, ...(hash && { link: this.net.link('tx', hash) }) };
-    this.register.push(entry);
-    this.#note(entry);
+    this.#note({ what, ok, said, ...(hash && { link: this.net.link('tx', hash) }) });
   }
 }

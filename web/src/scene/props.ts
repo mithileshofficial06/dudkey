@@ -219,7 +219,7 @@ function rounded(corners: readonly (readonly [number, number])[], r: number): TH
 }
 
 /** Writes on a transparent picture. */
-export function writing(
+function writing(
   width: number,
   height: number,
   draw: (c: CanvasRenderingContext2D) => void,
@@ -239,7 +239,7 @@ export function writing(
 }
 
 /** Shrinks the letters until the words fit. */
-export function fitText(
+function fitText(
   c: CanvasRenderingContext2D,
   words: string,
   x: number,
