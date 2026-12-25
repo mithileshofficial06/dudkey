@@ -26,6 +26,9 @@ suite('the census', () => {
     census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === atLeast)!;
   const says = (where: string, ...claims: string[]) =>
     claims.forEach((claim) => assert.ok(where.includes(claim), claim));
+  /** Some issuers have made dozens of tokens. */
+  const issuers = (tokens: { token: string }[]) =>
+    new Set(tokens.map(({ token }) => token.split(':')[1])).size;
 
   test('is told right on the page', () => {
     says(
@@ -40,6 +43,10 @@ suite('the census', () => {
   test('is told right in the README', () => {
     const others = leaking.filter(({ ways }) => ways.every(({ way }) => way === 'admin'));
     const large = leaking.filter((one) => one.holders >= 100);
+    const offer = leaking.flatMap(({ ways }) =>
+      ways.flatMap((way) => ('amount' in way ? [way] : [])),
+    )[0]!;
+    const billions = (Number(offer.amount) / 1e9).toFixed(1);
     const aqua = largest.find(({ token }) => token.startsWith('AQUA:GBNZILST'))!;
     says(
       readme,
@@ -51,7 +58,7 @@ suite('the census', () => {
         `${others.length} because their contract obeys another one, ` +
         `0 through an allowance | ${large.length} |`,
       `Their issuer was deleted | ${count(at(1).gone)} | ${count(at(100).gone)} |`,
-      `offer has ${holders} of them`,
+      `offer has ${holders} of them, and ${billions} billion more of it are for sale`,
       `${count(at(100).locked)} tokens with a hundred holders or more have a locked issuer`,
       `All ${count(at(1).tokens)} that somebody holds`,
     );
@@ -60,15 +67,16 @@ suite('the census', () => {
 
   test('compares what teams promise with what there is', () => {
     const open = promised.filter((one) => !one.locked);
-    const broken = open.filter(isPassed);
+    const [broken, kept] = [true, false].map((is) => open.filter((one) => isPassed(one) === is));
+    const passed = promised.filter(isPassed);
     says(
       readme,
       `They name ${count(websites.websites)} websites, and ${websites.answered} of these answered`,
-      `${promised.length} tokens have such a promise`,
-      `of **${promised.filter(isPassed).length}** there are more already`,
+      `${promised.length} tokens of ${issuers(promised)} issuers have such a promise`,
+      `of **${passed.length}** there are more already. Only ${issuers(passed)} issuers`,
       `${open.length} tokens with a hundred holders or more promise an end while their issuer can go on`,
-      `${broken.length} of them have more already`,
-      `${open.length - broken.length} have kept their word so far`,
+      `more already of ${broken!.length} of them, which ${issuers(broken!)} issuers have made`,
+      `The other ${kept!.length}, of ${issuers(kept!)} issuers, have kept their word so far`,
     );
   });
 });

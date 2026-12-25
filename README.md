@@ -6,7 +6,8 @@ Dudkey puts money on the promise that no more of a token will ever be made. The 
 one more unit, 0.0000001 of a token, takes it all. Nobody has to judge the claim: a contract
 watches it happen and pays.
 
-1. **Find** every way in which more of a token can still be made, on mainnet and testnet.
+1. **Find** who can still make more of a token, on mainnet and testnet. If something may be missing,
+   it says so.
 2. **Seal** its issuer for good, even if somebody has copied a key.
 3. **The pot** holds the money. A team fills it as it locks its token. If the lock is an old one,
    anybody else can: an exchange, a lending pool, the holders.
@@ -75,15 +76,16 @@ offer has 2,498 of them, and 8.4 billion more of it are for sale.
 Stellar has [a standard file](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md)
 in which a team can promise how many there will be. Nothing stands behind it. We compared these
 files with the ledger, for all tokens with a hundred holders or more. They name 4,520 websites,
-and 726 of these answered. 615 tokens have such a promise, and of **303** there are more already.
-Most of these borrow names like XRP and USDT. Their line looks like everybody else's.
+and 726 of these answered. 615 tokens of 309 issuers have such a promise, and of **303** there are more
+already. Only 76 issuers have made those, and most of the tokens borrow names like XRP and USDT.
+Their line looks like everybody else's.
 
 Such a file can say that the number never changes, or that it is never passed. The ledger knows
 neither. What it shows is whether anybody can still make more, and that is what a pot is about.
 
 ## How it works
 
-![Find: next to a locked door hang the keys that the usual lock forgets, which are an old key, a co-signer, an allowance, an offer and an admin. Seal: one new key turns them all off. Pot: the new key puts 100 XLM behind the promise and breaks. And then: somebody makes one more unit and gets everything, or nobody can and the money goes home.](docs/how-it-works.svg)
+![Find: next to a locked door hang the keys that the usual lock forgets, which are an old key, a co-signer, an allowance, an offer and an admin. Seal: one new key turns them all off. Pot: the new key puts 100 XLM behind the promise and breaks. Whoever makes one more unit takes it all. Warranty: a buyer pays 50 XLM, and 40 of them wait. If somebody takes the pot in time, the buyer gets them back. If not, the seller does.](docs/how-it-works.svg)
 
 **Find** reads any token on mainnet or testnet, and says so when it cannot be sure.
 
@@ -142,8 +144,8 @@ to ask its team.
 
 **Teams that are about to lock theirs.** The seal does it in the right order, and leaves their own
 money behind. 436 tokens with a hundred holders or more promise an end while their issuer can go
-on. 300 of them have more already. 136 have kept their word so far, and
-could still be sealed.
+on. There are more already of 300 of them, which 73 issuers have made. The other 136, of 95
+issuers, have kept their word so far and could still be sealed.
 
 **Whoever sells a locked token to people who do not know them.** With a warranty the buyer does
 not have to believe them. A part of the price waits until the time is over.
@@ -201,7 +203,8 @@ still open. It also makes tokens to try things on, and seals them. Whoever holds
 issuer signs once, in a wallet. The same from the command line:
 
 ```sh
-npm run dudkey find CODE:ISSUER     # every way to make more, mainnet or testnet
+npm run dudkey find CODE:ISSUER     # who can still make more, mainnet or testnet
+npm run dudkey check CODE:ISSUER    # yes or no, for whoever has to decide about a token
 npm run dudkey new                  # a test token with leftovers, to try the rest on
 npm run dudkey seal CODE:ISSUER     # lock it for good, with money behind it
 npm run dudkey back CODE:ISSUER     # put your own money on one that is locked already
@@ -257,6 +260,25 @@ const { version, network, verdict, complete, ways, backing } = await check('CODE
 `backing` has the money of the issuer, that of others, and the day until which all of it stays.
 Amounts are whole numbers of the smallest unit, so 10,000,000 is one XLM. `version` goes up when
 one of these words changes its meaning.
+
+**Decide with it.** An exchange has a list of tokens and one question for each. `check` answers
+it with yes or no, and says why. This is what it said about AQUA on 25 December 2026:
+
+```
+$ npm run dudkey check AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
+
+  yes  No way to make more was found.
+  yes  We could look everywhere.
+  no   No money says so.
+  no   New ones would sell for about 975,094 XLM right now, so a pot has to hold more.
+
+No. This is about how many there are, not about what they are worth.
+```
+
+It ends with 0 for yes and with 2 for no, so a script can ask before it lists anything. `--pot 1000`
+names a sum that is enough, `--days 90` how long it has to stay, and `--pot 0` asks about the lock
+alone. AQUA passes that one. The rules are ours, in [one short file](src/decide.ts). Whoever thinks
+that one of them is wrong can see which.
 
 **Rely on it.** A contract needs [this file](artifacts/dudkey_pot.wasm) to know what a pot looks
 like, and one call to know what it says:
@@ -386,18 +408,19 @@ whether a test notices, and look for known bugs. Here is
 
 ## Where things are
 
-| Where                                                        | What                                                               |
-| ------------------------------------------------------------ | ------------------------------------------------------------------ |
-| [contracts/pot](contracts/pot/src/lib.rs)                    | The pot, in Rust, with 28 tests                                    |
-| [contracts/warranty](contracts/warranty/src/lib.rs)          | A contract that relies on it, with 24 tests                        |
-| [fuzz](fuzz)                                                 | Random histories for both                                          |
-| [src/find.ts](src/find.ts), [src/seal.ts](src/seal.ts)       | The scanner and the seal                                           |
-| [src/attacks.ts](src/attacks.ts), [src/demo.ts](src/demo.ts) | Every attack, and the run that tries them all                      |
-| [src/cli.ts](src/cli.ts)                                     | The command line                                                   |
-| [web](web)                                                   | The page. It uses the same code in `src/`, and draws with three.js |
-| [web/scene](web/scene)                                       | The motel, modelled and lit in Blender by script                   |
-| [scripts/census.ts](scripts/census.ts)                       | The count of the whole ledger                                      |
-| [test](test)                                                 | Tests that need no network                                         |
+| Where                                                          | What                                                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------ |
+| [contracts/pot](contracts/pot/src/lib.rs)                      | The pot, in Rust, with 28 tests                                    |
+| [contracts/warranty](contracts/warranty/src/lib.rs)            | A contract that relies on it, with 24 tests                        |
+| [fuzz](fuzz)                                                   | Random histories for both                                          |
+| [src/find.ts](src/find.ts), [src/seal.ts](src/seal.ts)         | The scanner and the seal                                           |
+| [src/attacks.ts](src/attacks.ts), [src/demo.ts](src/demo.ts)   | Every attack, and the run that tries them all                      |
+| [src/market.ts](src/market.ts), [src/decide.ts](src/decide.ts) | What a thief could get, and yes or no about a token                |
+| [src/cli.ts](src/cli.ts), [src/commands](src/commands)         | The command line                                                   |
+| [web](web)                                                     | The page. It uses the same code in `src/`, and draws with three.js |
+| [web/scene](web/scene)                                         | The motel, modelled and lit in Blender by script                   |
+| [scripts/census.ts](scripts/census.ts)                         | The count of the whole ledger                                      |
+| [test](test)                                                   | Tests that need no network                                         |
 
 MIT licence. The typefaces are League Gothic and Routed Gothic, both under the SIL Open Font
 License.
