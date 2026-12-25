@@ -240,7 +240,7 @@ for await (const step of seal(net, rooms.SEALED.token, {
       tell('lock', 'the new key turns itself off', step.answer);
       break;
     case 'check':
-      say(`  check  ${step.ways.length} ways left`);
+      say(`  check  ${step.findings.ways.length} ways left`);
   }
 }
 

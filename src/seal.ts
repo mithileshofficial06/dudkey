@@ -12,17 +12,28 @@
 
 import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
 import { fromUnits, pretty } from './amount.ts';
-import { HALF_XLM, type Way, belongings, find, inWords, supplyOf, tiedUp } from './find.ts';
+import {
+  type Findings,
+  HALF_XLM,
+  type Way,
+  belongings,
+  find,
+  inWords,
+  supplyOf,
+  tiedUp,
+} from './find.ts';
 import type { Answer, Net, Party } from './network.ts';
-import { type Terms, isWiped, openPot, readPots } from './pot.ts';
+import { type Terms, isWiped, openPot, readPots, stands } from './pot.ts';
 import { approve, deployContract, issuerOf, parseToken } from './token.ts';
 
 /** Covers the fees of everything before the lock, and then some. */
 const FEES = 10_000_000n;
 /** Covers the fee of the last transaction. */
 const LAST_FEE = 1_000_000n;
-/** A transaction holds 100 operations. Some are needed for the keys. */
-const OFFERS_AT_ONCE = 70;
+/** What a transaction has room for. */
+const OPERATIONS_AT_ONCE = 100;
+/** How many offers fit beside the keys. The new key cancels the rest, so the old ones sign once. */
+const OFFERS_AT_FIRST = 70;
 
 export type Step =
   | { step: 'find'; ways: Way[]; complete: boolean }
@@ -30,29 +41,35 @@ export type Step =
   | { step: 'clean'; closed: Way[]; answers: Answer[] }
   | { step: 'pot'; most: bigint; answer: Answer }
   | { step: 'lock'; returned: bigint; answer: Answer }
-  | { step: 'check'; ways: Way[] };
+  /** Comes last, and only if no way was left. Whether we could look everywhere is in there. */
+  | { step: 'check'; findings: Findings };
+
+/** Without `most` the promise is: never more than what we count once the old keys are off. */
+export type Bet = Pick<Terms, 'xlm' | 'ends'> & Partial<Pick<Terms, 'most'>>;
 
 export interface SealOptions {
   /** Keys that can sign for the issuer now. */
   keys: Keypair[];
-  /** Has others sign for the issuer, such as a wallet. They are needed for the swap only. */
+  /** Has others sign for the issuer, such as a wallet. They are needed once, for the swap. */
   ask?: Party['ask'];
   /** The new key. Keep it until the lock is done: without it nobody can finish. */
   fresh: Keypair;
   /** Where the money goes: spare XLM now, and the pot if nobody wins it. */
   refundTo: string;
   /**
-   * The deposit. The issuer pays it, so it must hold enough XLM. Without `most`
-   * the promise is: never more than what we count once the old keys are off. Where
-   * the count may miss something, `most` is needed.
+   * The deposit. The issuer pays it, so it must hold enough XLM. Where the count may miss
+   * something, `most` is needed. Whoever goes on after an interruption asks for the same.
    */
-  pot?: Pick<Terms, 'xlm' | 'ends'> & Partial<Pick<Terms, 'most'>>;
+  pot?: Bet;
   /** Addresses that may have an allowance older than the network remembers. */
   spenders?: string[];
 }
 
 /** Runs the steps one by one, and stops with an error if one is refused. */
 export async function* seal(net: Net, token: Asset, options: SealOptions): AsyncGenerator<Step> {
+  if (net.network.name !== 'testnet') {
+    throw new Error('The seal works on testnet only, until somebody has audited it');
+  }
   const issuer = issuerOf(token);
   const { fresh, refundTo, spenders = [] } = options;
   const before: Party = { address: issuer, keys: options.keys, ask: options.ask };
@@ -70,11 +87,14 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
   if (!resumed) await ownsNothing(net, issuer);
   let { pot } = options;
-  if (pot && (await isWiped(net)))
-    throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
-  if (pot && resumed && (await isOpen(net, token, { ...pot, refundTo }))) pot = undefined;
   if (pot) {
-    if (pot.ends <= Date.now() / 1000) throw new Error('A pot has to stay for a while');
+    if (await isWiped(net))
+      throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
+    const { time } = await net.now();
+    if (pot.ends <= time) throw new Error('A pot has to stay for a while');
+    if (resumed && (await isFilled(net, token, { ...pot, refundTo }, time))) pot = undefined;
+  }
+  if (pot) {
     if (pot.most !== undefined) await promise(net, token, pot.most);
     else if (found.hasContract && !found.young)
       throw new Error('Contracts may own more than anybody counts. Say how many units there are');
@@ -82,11 +102,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   }
 
   if (!resumed) {
-    const offers = found.ways.filter((way) => way.way === 'offer');
-    while (offers.length > OFFERS_AT_ONCE) {
-      const batch = offers.splice(0, OFFERS_AT_ONCE);
-      mustWork('cancel offers', await net.send(before, batch.map(cancel(token))));
-    }
+    const offers = found.ways.filter((way) => way.way === 'offer').slice(0, OFFERS_AT_FIRST);
     const answer = await net.send(before, [
       ...offers.map(cancel(token)),
       ...sign.signers.filter(({ key }) => key !== issuer).map(({ key }) => remove(key)),
@@ -105,19 +121,16 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
     answers.push(mustWork('clean', await net.call(after, nothing)));
   }
   const offers = ways.filter((way) => way.way === 'offer');
-  if (offers.length > 0) {
-    answers.push(mustWork('clean', await net.send(after, offers.map(cancel(token)))));
+  for (let first = 0; first < offers.length; first += OPERATIONS_AT_ONCE) {
+    const some = offers.slice(first, first + OPERATIONS_AT_ONCE);
+    answers.push(mustWork('clean', await net.send(after, some.map(cancel(token)))));
   }
   yield { step: 'clean', closed: [...allowances, ...offers], answers };
 
   if (pot) {
-    // The pot looks at the token through the token's own contract.
-    if (!hasContract) mustWork('contract', await net.call(after, deployContract(token)));
     // The last thing this key signs is a reward for anyone who can use it again.
-    const most = await promise(net, token, pot.most);
-    const terms = { ...pot, most, funder: issuer, refundTo };
-    const answer = mustWork('pot', await net.call(after, openPot(net, token, terms)));
-    yield { step: 'pot', most, answer };
+    const terms = { ...pot, funder: issuer, refundTo };
+    yield { step: 'pot', ...(await fillPot(net, token, after, terms, hasContract)) };
   }
 
   // Signatures are checked before anything happens, so the key can turn itself
@@ -132,9 +145,33 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const answer = mustWork('lock', await net.send(after, lock));
   yield { step: 'lock', returned: spare > 0n ? spare : 0n, answer };
 
-  const left = await find(net, token, spenders);
-  yield { step: 'check', ways: left.ways };
-  if (left.ways.length > 0) throw new Error(`Still open: ${left.ways.map(inWords).join(', ')}`);
+  yield { step: 'check', findings: await lookAgain(net, token, spenders) };
+}
+
+/** The issuer is locked by now. Whatever goes wrong here must not sound as if it was not. */
+async function lookAgain(net: Net, token: Asset, spenders: string[]): Promise<Findings> {
+  const left = await find(net, token, spenders).catch((cause: Error) => {
+    const why = `The issuer is locked. Only the last look did not work: ${cause.message}`;
+    throw new Error(why, { cause });
+  });
+  if (left.ways.length === 0) return left;
+  const words = left.ways.map(inWords).join(', ');
+  throw new Error(`The issuer is locked, but more can still be made: ${words}`);
+}
+
+/** Puts money behind the promise. `most` is counted at the last moment if it is not given. */
+export async function fillPot(
+  net: Net,
+  token: Asset,
+  payer: Party,
+  terms: Omit<Terms, 'most'> & Partial<Pick<Terms, 'most'>>,
+  hasContract: boolean,
+): Promise<{ most: bigint; answer: Answer }> {
+  // The pot looks at the token through the token's own contract.
+  if (!hasContract) mustWork('contract', await net.call(payer, deployContract(token)));
+  const most = await promise(net, token, terms.most);
+  const open = openPot(net, token, { ...terms, most });
+  return { most, answer: mustWork('pot', await net.call(payer, open)) };
 }
 
 /** What the pot will say. Whoever promises less than there is loses the money at once. */
@@ -180,7 +217,9 @@ export async function missingXlm(
     return count + way.signers.filter(({ key }) => key !== issuer).length;
   }, 0);
   const reserve = tiedUp(account) + BigInt(1 - going) * HALF_XLM;
-  return xlm + FEES + reserve - BigInt(account.balance);
+  // The first transaction is paid for before anything is free.
+  const needed = [tiedUp(account) + FEES, xlm + FEES + reserve];
+  return needed.reduce((a, b) => (a > b ? a : b)) - BigInt(account.balance);
 }
 
 async function read(net: Net, address: string) {
@@ -189,13 +228,32 @@ async function read(net: Net, address: string) {
   return account;
 }
 
-async function isOpen(net: Net, token: Asset, terms: Pick<Terms, 'xlm' | 'refundTo'>) {
-  return (await readPots(net, token)).some(
-    ({ state, funder, refundTo, xlm }) =>
-      state === 'open' &&
-      funder === issuerOf(token) &&
-      refundTo === terms.refundTo &&
-      xlm === terms.xlm,
+/**
+ * Whether an interrupted run has filled the pot already. One that says less than what is asked
+ * for now stops the seal, because once the last key is off nobody could change it.
+ */
+async function isFilled(
+  net: Net,
+  token: Asset,
+  asked: Bet & Pick<Terms, 'refundTo'>,
+  now: number,
+): Promise<boolean> {
+  const issuer = issuerOf(token);
+  const pots = await readPots(net, token);
+  const own = pots.filter((pot) => pot.funder === issuer && stands(pot, now));
+  if (own.length === 0) return false;
+  const supply = asked.most ?? (await supplyOf(net, token));
+  const asGood = ({ refundTo, xlm, ends, most }: Terms) =>
+    refundTo === asked.refundTo &&
+    xlm >= asked.xlm &&
+    ends >= asked.ends &&
+    (asked.most === undefined ? most >= supply : most === asked.most);
+  if (own.some(asGood)) return true;
+  const { xlm, ends, most, refundTo } = own.at(-1)!;
+  throw new Error(
+    `There is a pot already, and it says something else: ${pretty(xlm)} XLM until ` +
+      `${new Date(ends * 1000).toISOString()}, never more than ${pretty(most)}, back to ` +
+      `${refundTo}. Ask for the same, or for no pot`,
   );
 }
 

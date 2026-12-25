@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Keypair, StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { find } from '../src/find.ts';
+import { endOf, optionsOf } from '../src/plan.ts';
 import { type SealOptions, type Step, missingXlm, seal } from '../src/seal.ts';
 import { Pretend } from './pretend.ts';
 
@@ -11,8 +12,12 @@ const NEXT_YEAR = Math.floor(Date.now() / 1000) + 31_536_000;
 const someone = () => Keypair.random().publicKey();
 
 /** Runs the seal, up to and including the step `last`. */
-async function run(room: Pretend, options: Partial<SealOptions> = {}, last?: Step['step']) {
-  const steps: Step[] = [];
+async function run(
+  room: Pretend,
+  options: Partial<SealOptions> = {},
+  last?: Step['step'],
+  steps: Step[] = [],
+) {
   const all: SealOptions = {
     keys: [room.master],
     fresh: Keypair.random(),
@@ -88,12 +93,48 @@ suite('the seal', () => {
     assert.equal(room.signers.size, 0);
   });
 
-  test('cancels more offers than fit into one transaction', async () => {
+  for (const count of [70, 71, 141, 950]) {
+    test(`cancels ${count} offers, and the old keys still sign once`, async () => {
+      const room = new Pretend();
+      room.balance = 2n ** 62n;
+      for (let id = 0; id < count; id++) room.offers.set(String(id), '1');
+      let asked = 0;
+      const ask = async (transaction: Transaction) => {
+        asked++;
+        transaction.sign(room.master);
+      };
+      const steps = await run(room, { keys: [], ask });
+      assert.equal(asked, 1);
+      assert.equal(room.offers.size, 0);
+      assert.ok(room.landed.every((operations) => operations.length <= 100));
+      // The new lock is in the first transaction, whatever else is.
+      assert.deepEqual(room.landed[0]!.slice(-2), ['new signer', 'master 0']);
+      const closed = steps.flatMap((step) => ('closed' in step ? step.closed : []));
+      assert.equal(closed.length, count);
+    });
+  }
+
+  test('takes back an old allowance that nobody could find, if somebody names it', async () => {
+    const [partner, other] = [someone(), someone()];
     const room = used();
-    for (let id = 100; id < 250; id++) room.offers.set(String(id), '1');
-    await run(room);
-    assert.equal(room.offers.size, 0);
-    assert.ok(room.landed.every((operations) => operations.length <= 100));
+    room.allowances.clear();
+    room.allowances.set(partner, 70n);
+    room.forgetful = true;
+    assert.equal((await waysInto(room)).length, 2);
+    await run(room, { spenders: [other, partner] });
+    assert.equal(room.allowances.size, 0);
+  });
+
+  test('says at the end whether it could look everywhere', async () => {
+    const room = used();
+    const last = async (one: Pretend) => {
+      const step = (await run(one, { pot: undefined })).at(-1)!;
+      return step.step === 'check' && step.findings.complete;
+    };
+    assert.equal(await last(room), true);
+    const old = used();
+    old.young = false;
+    assert.equal(await last(old), false);
   });
 
   test('puts the token contract on the ledger if the pot needs it', async () => {
@@ -147,7 +188,84 @@ suite('the seal', () => {
   });
 });
 
+suite('what a seal says at the end', () => {
+  test('is no success as long as there is a way in', async () => {
+    const room = used();
+    room.meanwhile = () => {
+      // An allowance that nobody knew of shows up when the last key is off.
+      if (room.landed.length === 3) room.allowances.set(someone(), 99n);
+    };
+    const steps: Step[] = [];
+    await assert.rejects(
+      run(room, {}, undefined, steps),
+      /^Error: The issuer is locked, but more can still be made: G/,
+    );
+    assert.equal(steps.at(-1)!.step, 'lock');
+  });
+
+  test('does not sound like a failed lock if only the last look fails', async () => {
+    const room = used();
+    room.meanwhile = () => {
+      if (room.landed.length === 3) room.silent = /offers/;
+    };
+    await assert.rejects(run(room), /^Error: The issuer is locked. Only the last look did not/);
+    assert.equal(room.signers.size, 0);
+  });
+});
+
 suite('when a seal is interrupted', () => {
+  /** What the first run and the second one ask for. Says how many pots there are in the end. */
+  const again = async (first: object, second: object, before?: (room: Pretend) => void) => {
+    const room = used();
+    const fresh = Keypair.random();
+    const pot = { xlm: REWARD, ends: NEXT_YEAR };
+    room.balance += 3n * REWARD;
+    await run(room, { fresh, pot: { ...pot, ...first } }, 'pot');
+    before?.(room);
+    await run(room, { fresh, keys: [], pot: { ...pot, ...second } });
+    assert.deepEqual(await waysInto(room), []);
+    return room.pots.length;
+  };
+
+  test('a pot that says less than what is asked for now stops it', async () => {
+    const soon = { ends: Math.floor(Date.now() / 1000) + 86_400 };
+    const less: [object, object][] = [
+      [soon, {}],
+      [{ xlm: REWARD - 1n }, {}],
+      [{ most: 11_000_000_000n }, { most: 10_000_000_000n }],
+      [{}, { refundTo: someone() }],
+    ];
+    for (const [first, { refundTo, ...second }] of less as [object, Partial<SealOptions>][]) {
+      const room = used();
+      const fresh = Keypair.random();
+      const pot = { xlm: REWARD, ends: NEXT_YEAR };
+      await run(room, { fresh, pot: { ...pot, ...first } }, 'pot');
+      room.balance += 2n * REWARD;
+      const asks = { fresh, keys: [], pot: { ...pot, ...second }, ...(refundTo && { refundTo }) };
+      await assert.rejects(run(room, asks), /There is a pot already, and it says something else/);
+      // The key that can still change things is on, and no money was spent twice.
+      assert.deepEqual([...room.signers.keys()], [fresh.publicKey()]);
+      assert.equal(room.pots.length, 1);
+      await run(room, { ...asks, pot: undefined });
+      assert.deepEqual(await waysInto(room), []);
+    }
+  });
+
+  test('a pot that says at least as much is enough', async () => {
+    assert.equal(await again({}, {}), 1);
+    assert.equal(await again({ xlm: 2n * REWARD }, { ends: NEXT_YEAR - 1 }), 1);
+    assert.equal(await again({ most: 11_000_000_000n }, {}), 1);
+  });
+
+  test('money that went back, was taken or is over does not count', async () => {
+    const changes: ((room: Pretend) => void)[] = [
+      (room) => (room.pots[0]!.state = ['Refunded']),
+      (room) => (room.pots[0]!.state = ['Broken', { finder: 'G', how: 'admin', at: 1n }]),
+      (room) => (room.pots[0]!.ends = BigInt(room.time)),
+    ];
+    for (const change of changes) assert.equal(await again({}, {}, change), 2);
+  });
+
   for (const last of ['swap', 'clean', 'pot'] as const) {
     test(`after "${last}" it goes on with the new key alone`, async () => {
       const room = used();
@@ -243,6 +361,13 @@ suite('what the seal refuses before it changes anything', () => {
   refuses('to send the rest where nobody is', /There is no account G/, (room) => {
     room.nobody = HOME;
   });
+  test('anything on mainnet, before it asks a single question', async () => {
+    const room = used();
+    room.network.name = 'mainnet';
+    await assert.rejects(run(room), /works on testnet only/);
+    assert.deepEqual(room.landed, []);
+    assert.equal(room.asked, 0);
+  });
   test('to send the money back to the account that it locks', async () => {
     const room = used();
     await assert.rejects(run(room, { refundTo: room.issuer }), /locked issuer could never use/);
@@ -259,4 +384,34 @@ suite('what the seal refuses before it changes anything', () => {
       pot: { xlm: REWARD, ends: NEXT_YEAR, most: 9_990_000_000n },
     },
   );
+});
+
+suite('the plan of a seal', () => {
+  const NOW = 1_800_000_000;
+  const DAY = 86_400;
+  const fresh = Keypair.random();
+  const plan = {
+    fresh: fresh.secret(),
+    refundTo: HOME,
+    xlm: '1000000000',
+    days: 30,
+    ends: NOW + 30 * DAY,
+    spenders: ['GPARTNER'],
+  };
+
+  test('keeps its end, however late somebody goes on with it', () => {
+    assert.equal(endOf(30, NOW), plan.ends);
+    assert.equal(endOf(30, NOW + 7 * DAY, plan), plan.ends);
+    // Unless they ask for something else, or it is over.
+    assert.equal(endOf(31, NOW + DAY, plan), NOW + 32 * DAY);
+    assert.equal(endOf(30, plan.ends, plan), plan.ends + 30 * DAY);
+  });
+
+  test('asks for the same after it was written down and read again', () => {
+    const { fresh: key, ...options } = optionsOf(JSON.parse(JSON.stringify(plan)));
+    assert.equal(key.publicKey(), fresh.publicKey());
+    const pot = { xlm: 1_000_000_000n, ends: plan.ends };
+    assert.deepEqual(options, { refundTo: HOME, pot, spenders: ['GPARTNER'] });
+    assert.equal(optionsOf({ ...plan, most: '5' }).pot?.most, 5n);
+  });
 });
