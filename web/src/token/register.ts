@@ -1,7 +1,7 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
 import { pretty } from '../../../src/amount.ts';
-import { summary } from '../../../src/census.ts';
+import { dayOf } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import type { Net } from '../../../src/network.ts';
 import { type Pot, potContract } from '../../../src/pot.ts';
@@ -43,9 +43,8 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
   );
 }
 
-export function supplyRow(net: Net, report: Report): HTMLElement {
+export function supplyRow(report: Report): HTMLElement {
   const { supply, trustlines, promised } = report;
-  const { census } = net.network;
   return row(
     'There are',
     el('p', { className: 'amount' }, pretty(supply), ' ', el('span', {}, codeOf(report))),
@@ -54,15 +53,15 @@ export function supplyRow(net: Net, report: Report): HTMLElement {
         ? 'One account has a trustline for it.'
         : `${trustlines.toLocaleString('en')} accounts have a trustline for it.`,
     ),
-    ...(census && promised
+    ...(promised
       ? [
           el(
             'p',
             {},
-            `Never more than ${pretty(promised)}, says the website of its team.`,
-            supply > promised ? ' There are more already.' : '',
+            `Never more than ${pretty(promised.most)}, says the website of its team.`,
+            supply > promised.most ? ' There are more already.' : '',
           ),
-          small(`We read the website on ${summary(census).day}.`),
+          small(`We read the website on ${dayOf(promised.readAt)}.`),
         ]
       : []),
   );

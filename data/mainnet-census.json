@@ -1,17 +1,17 @@
 {
   "network": "mainnet",
-  "ledger": 66180991,
-  "readAt": "2026-12-25T11:12:39.054Z",
-  "buckets": 36,
-  "bytesRead": 15783549792,
-  "entriesRead": 135217033,
-  "issuers": 157725,
+  "ledger": 66181759,
+  "readAt": "2026-12-25T12:13:28.556Z",
+  "buckets": 37,
+  "bytesRead": 15792632572,
+  "entriesRead": 135306855,
+  "issuers": 157727,
   "lockedIssuers": 115973,
   "goneIssuers": 8653,
   "tokens": [
     {
       "holdersAtLeast": 1,
-      "tokens": 399833,
+      "tokens": 399867,
       "locked": 120041,
       "gone": 15001
     },
@@ -36,7 +36,7 @@
   ],
   "tokenContracts": 4253,
   "tokensWithAnotherAdmin": 263,
-  "allowancesOfAnyKind": 49973,
+  "allowancesOfAnyKind": 49980,
   "leaking": [
     {
       "token": "NLT:GAX25ZVO4JVPEDK3R7EUFCGVI5XCOQGMVGQNZVFLGY2RWTBIQBW2ZNLT",
@@ -54,7 +54,7 @@
     },
     {
       "token": "BLND:GDJEHTBE6ZHUXSWFI642DCGLUOECLHPF3KSXHPXTSTJ7E3JF6MQ5EZYY",
-      "holders": 2361,
+      "holders": 2360,
       "supply": "1199684035587128",
       "ways": [
         {
@@ -88,7 +88,7 @@
     {
       "token": "BLNT:GAP2ACGH3O6TRFAERGM4USJ6XWU3U2BFIK224JPV6NI3CUNEEEGTBTFB",
       "holders": 134,
-      "supply": "1572375559999982",
+      "supply": "1572411809999982",
       "ways": [
         {
           "way": "admin",
@@ -600,6 +600,20 @@
       ]
     },
     {
+      "token": "BRFC:GC5FLNF5AKG7BGFGWUKZL4UJMB7KR3BLQRSNLQVJMSK7QCHWBDXRTAUE",
+      "holders": 2,
+      "supply": "150000001410000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1631153275",
+          "amount": "139999998590000000",
+          "wants": "XLM",
+          "price": "0.0700000"
+        }
+      ]
+    },
+    {
       "token": "STARRITE:GC5HRJKF4MLILHMCFSNDEIEFIRN24KJ4SRELRQ5G24G6YCTV2ZQMXQGE",
       "holders": 2,
       "supply": "1383619950000000",
@@ -645,20 +659,6 @@
           "amount": "1235780000000",
           "wants": "XLM",
           "price": "0.8888889"
-        }
-      ]
-    },
-    {
-      "token": "BRFC:GC5FLNF5AKG7BGFGWUKZL4UJMB7KR3BLQRSNLQVJMSK7QCHWBDXRTAUE",
-      "holders": 2,
-      "supply": "150000001410000000",
-      "ways": [
-        {
-          "way": "offer",
-          "id": "1631153275",
-          "amount": "139999998590000000",
-          "wants": "XLM",
-          "price": "0.0700000"
         }
       ]
     },
@@ -727,20 +727,6 @@
       ]
     },
     {
-      "token": "CCE:GBCI2QKXI3JD5HTEWPC6QLYORFU5PH63EHYQPJHMGQHYE34IQYNKUOJT",
-      "holders": 1,
-      "supply": "100000000000000000",
-      "ways": [
-        {
-          "way": "offer",
-          "id": "327701047",
-          "amount": "50000000000",
-          "wants": "XLM",
-          "price": "0.0010000"
-        }
-      ]
-    },
-    {
       "token": "ENESTJOY:GBN4YBEX6LGC66A4VXRPBOH2FRL26TSMNALBF3MVPH53PBF3HVSWZSZH",
       "holders": 1,
       "supply": "10000000000000",
@@ -751,6 +737,20 @@
           "amount": "10000000000000",
           "wants": "XLM",
           "price": "1.0000000"
+        }
+      ]
+    },
+    {
+      "token": "CCE:GBCI2QKXI3JD5HTEWPC6QLYORFU5PH63EHYQPJHMGQHYE34IQYNKUOJT",
+      "holders": 1,
+      "supply": "100000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "327701047",
+          "amount": "50000000000",
+          "wants": "XLM",
+          "price": "0.0010000"
         }
       ]
     },
@@ -839,6 +839,20 @@
       ]
     },
     {
+      "token": "GPT:GD75P5W2LDW5B4IIOG3ZYDWKTJ7E3WXAIOEEU4S7XUWDQ5RHSL6FR3A3",
+      "holders": 1,
+      "supply": "7000000000000000",
+      "ways": [
+        {
+          "way": "offer",
+          "id": "1199962568",
+          "amount": "700000000000000",
+          "wants": "XLM",
+          "price": "0.0004000"
+        }
+      ]
+    },
+    {
       "token": "TRADE2TRAVEL:GDUXZTPVH5PSVN6ITHXPFG4Q5Q2RN3M2PR4WMPFQFN2PPAAWJXLODMJL",
       "holders": 1,
       "supply": "1000000000000000",
@@ -860,31 +874,6 @@
       ]
     },
     {
-      "token": "USDyc:GCXCNO35ZETERHO52P6ON6WPQUZCVPDP4DQQDYAZIQQURKUQCF55MG75",
-      "holders": 1,
-      "supply": "3333330000000",
-      "ways": [
-        {
-          "way": "admin",
-          "who": "CAA6D6TDM3TAXDDBDPXQZILTALBQRUDGYSTWXZOM7UGKKUI2IE4YVRYN"
-        }
-      ]
-    },
-    {
-      "token": "GPT:GD75P5W2LDW5B4IIOG3ZYDWKTJ7E3WXAIOEEU4S7XUWDQ5RHSL6FR3A3",
-      "holders": 1,
-      "supply": "7000000000000000",
-      "ways": [
-        {
-          "way": "offer",
-          "id": "1199962568",
-          "amount": "700000000000000",
-          "wants": "XLM",
-          "price": "0.0004000"
-        }
-      ]
-    },
-    {
       "token": "BRS:GC2CQTT27K7MMK7AALZ6UAGP72NDPYZ5I5D7QPUF7YW2LLNFMYIR4YEY",
       "holders": 1,
       "supply": "50000000",
@@ -892,6 +881,17 @@
         {
           "way": "admin",
           "who": "CASACM7QF4Q6PEGCLYV6WRANMC5T2MM6PYSYVUPFZP2G2COOK3N6FBRS"
+        }
+      ]
+    },
+    {
+      "token": "USDyc:GCXCNO35ZETERHO52P6ON6WPQUZCVPDP4DQQDYAZIQQURKUQCF55MG75",
+      "holders": 1,
+      "supply": "3333330000000",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CAA6D6TDM3TAXDDBDPXQZILTALBQRUDGYSTWXZOM7UGKKUI2IE4YVRYN"
         }
       ]
     },
@@ -907,17 +907,6 @@
       ]
     },
     {
-      "token": "TUSPC:GBBPFVPFE3DOEKPU2TBFFTPAYZB3MOTH3JFLBXWMLKWTRITBM436X46R",
-      "holders": 1,
-      "supply": "10000000",
-      "ways": [
-        {
-          "way": "admin",
-          "who": "CCO36YXNA2IC2KACP7LBHK24RK3TLNBTHXPTTVE67VQWMDU7OAIYCBEE"
-        }
-      ]
-    },
-    {
       "token": "SPLDPTD:GBNXYAM46QXDKPWKHJLONJQFJJMYOAXCHOPL7G344OIKPGSTVD4FPP7P",
       "holders": 1,
       "supply": "99999",
@@ -927,12 +916,23 @@
           "who": "CDAQBKP2AAJJPHAHAUDDLNHIWIVTTWAE3VOKPAWLS3LJCIZHHH6D7P7P"
         }
       ]
+    },
+    {
+      "token": "TUSPC:GBBPFVPFE3DOEKPU2TBFFTPAYZB3MOTH3JFLBXWMLKWTRITBM436X46R",
+      "holders": 1,
+      "supply": "10000000",
+      "ways": [
+        {
+          "way": "admin",
+          "who": "CCO36YXNA2IC2KACP7LBHK24RK3TLNBTHXPTTVE67VQWMDU7OAIYCBEE"
+        }
+      ]
     }
   ],
   "websites": {
     "holdersAtLeast": 100,
     "named": 4520,
-    "answered": 662
+    "answered": 727
   },
   "promised": [
     {
@@ -941,15 +941,17 @@
       "site": "scopuly.com",
       "most": "10000000000",
       "supply": "9999941201.6177455",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MOBI:GA6HCMBLTZS5VYYBCATRBRZ3BZJMAFUDKYYF6AH6MVCMGWMRDNSWJPIH",
-      "holders": 23806,
+      "holders": 23804,
       "site": "mobius.network",
       "most": "888000000",
       "supply": "887732185.288467",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRAVE:GDREF4TAC3RFYVLHEV24CXN2VBGCEEP74BZOC3T4Q4XJ6SXJFMDPNTJL",
@@ -957,15 +959,17 @@
       "site": "brave-token.age-shield.com",
       "most": "5090562673",
       "supply": "5086961543.6527197",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SSLX:GBHFGY3ZNEJWLNO4LBUKLYOCEK4V7ENEBJGPRHHX7JU47GWHBREH37UR",
-      "holders": 19663,
+      "holders": 19665,
       "site": "sslx.sl8.online",
       "most": "10000000000",
       "supply": "9695948290.7197438",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NWC:GAAPUOQWOZAG3PENRN7FEPYWXVGJBJVBL6EUE2ZHN5TSY7WBXQDO7AY2",
@@ -973,7 +977,8 @@
       "site": "numerico.ai",
       "most": "280000000",
       "supply": "205657490.871725",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XXA:GC4HS4CQCZULIOTGLLPGRAAMSBDLFRR6Y7HCUQG66LNQDISXKIXXADIM",
@@ -981,7 +986,8 @@
       "site": "ixinium.io",
       "most": "540000000",
       "supply": "277013968.0540055",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "trumpcoin:GCJS6UOIAKXDPH3ODHXWP7BTNMYT4LJP246ZEF2DS5SITK4TQX5PVM64",
@@ -989,7 +995,8 @@
       "site": "trumpcoin.stellarmint.io",
       "most": "99000000000",
       "supply": "98932251005.2930702",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ERRES:GA6ZAQGLDUEODDUUD3UD6PUFJYABWQA26SG5RK6E6CZ6OMD6AZKK5QNF",
@@ -997,7 +1004,8 @@
       "site": "swisscustody.org",
       "most": "500000",
       "supply": "2225108771443432.8174923",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AnonInu:GBNWZJVUH6WMVARBF3DGAH6CSNQK5DEVQSZI5NY4R5JMTPRIE5J56CR6",
@@ -1005,7 +1013,8 @@
       "site": "anoninu.stellarmint.io",
       "most": "500000000000",
       "supply": "499735750868.7188099",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BEER:GBL2VH6MT5QGTNQ7P725U2U6HI4MXEAKDCX3NO7OHAM2B6JNZSXLSHNN",
@@ -1013,7 +1022,8 @@
       "site": "beer.stellarmint.io",
       "most": "5000000000",
       "supply": "4993367952.3877316",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FRED:GCA73U2PZFWAXJSNVMEVPNPPJCZGETWPWZC6E4DJAIWP3ZW3BAGYZLV6",
@@ -1021,7 +1031,8 @@
       "site": "fredenergy.org",
       "most": "404000000",
       "supply": "402669153.6745092",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ARTEMIS:GBPZR6XNAV5DH7E3LAKRB34LWCLA4XGCS3ZCRW3R77OQANQ6AEMVNASA",
@@ -1029,7 +1040,8 @@
       "site": "artemis-gateway.com",
       "most": "900000000000",
       "supply": "899999872649.9842816",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "QMINE:GCXJS26L6DTKESOHS47RYXOOQNA6J3S6SEQKJYDNURY76JGR6GEUQATM",
@@ -1037,7 +1049,8 @@
       "site": "qminers.org",
       "most": "500000",
       "supply": "5728164116596.541914",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LDEX:GCTAWY73CNMLONWUID7TMJT55NW4MS2MHMW26O222UGG2PRFE6ZXEH7N",
@@ -1045,7 +1058,17 @@
       "site": "lumendex.online",
       "most": "10000000000",
       "supply": "289995647338.580425",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "XLPG:GDDRETFPCQIDWH3LNMIONXSSBWYLXZFSF3WY6UCCIF6NMTW2UKA3R4NX",
+      "holders": 4799,
+      "site": "stellarpayglobal.com",
+      "most": "9300000",
+      "supply": "1132999.2594419",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SOLS:GAWTJMZIR4KPCZ7BQZK6QRAJYT6FOIM3YP2MKGWOYHPJYQQOIEJWFRED",
@@ -1053,15 +1076,17 @@
       "site": "solsbank.com",
       "most": "8080000000",
       "supply": "8071864636.8760799",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AMM:GARQ7O5JPBD2DDVEFFZ2LVWH77BYSC7K7RMGI7W5GLRVSWPHZBNGBDOQ",
-      "holders": 4580,
+      "holders": 4581,
       "site": "kingtroll.stellarmint.io",
       "most": "5000000000",
       "supply": "4999995657.7907158",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "WXT:GASBLVHS5FOABSDNW5SPPH3QRJYXY5JHA2AOA2QHH2FJLZBRXSG4SWXT",
@@ -1069,7 +1094,8 @@
       "site": "wxt.wirexapp.com",
       "most": "10000000000",
       "supply": "699883884.9429726",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LAX:GAZZB5KPOWEWK4C5S5H5B6YPR2EQMUIJEFFBNQ6MWYYAG7DOEELBOHLW",
@@ -1077,7 +1103,8 @@
       "site": "lapo.io",
       "most": "10000000000",
       "supply": "9994655966.4481418",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RIO:GBNLJIYH34UWO5YZFA3A3HD3N76R6DOI33N4JONUOHEEYZYCAYTEJ5AK",
@@ -1085,7 +1112,8 @@
       "site": "realio.fund",
       "most": "100000000",
       "supply": "74999611.847831",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ABL:GCCFCAHQFHJK5WQHUUIDSLKN6XVAGQ46F4WPWN2SOUS63RF6JKHNPKTY",
@@ -1093,7 +1121,8 @@
       "site": "ability.xmint.io",
       "most": "541000000000",
       "supply": "491990408903.9342783",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Apay:GBDKPRMOLDHTVUFTQATMMFUBKRI372YPUTOSEH5SZAFRAAVADTUGSSMA",
@@ -1101,7 +1130,8 @@
       "site": "authenticpayment.stellarmint.io",
       "most": "1000000000",
       "supply": "993667724.1268265",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "OCEANTOKEN:GCWYGXMLDEQBIXT5IRLP6H3YYTJ6N43U2XX2EGJENNF4ACP7WOFCVYGO",
@@ -1109,7 +1139,17 @@
       "site": "oceanandseatoken.xmint.io",
       "most": "30000000",
       "supply": "29900140.7318218",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "DOLLARYDOOS:GCUDSH5SNAQ5L6VC23O3W34P6GM6OV7XT5BAZ75ZRQAMXHGHB3MLGEEK",
+      "holders": 2578,
+      "site": "dollarydoos.stellarskull.io",
+      "most": "900",
+      "supply": "899.3735852",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SQUID:GAHXA3VMS7DGRXBAPKM6ONIEYIOFLYYUZARAQXT243ADVMXEHHI2523I",
@@ -1117,7 +1157,8 @@
       "site": "squid.xmint.io",
       "most": "456000",
       "supply": "455781.559545",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LumenCash:GCBMPQ43R2O2PDI7HCAWNOOPIX4NCVYXDER25CVCRR4IFHM3ZCYKSGWI",
@@ -1125,7 +1166,8 @@
       "site": "ldex.lumendex.online",
       "most": "10000000000",
       "supply": "99859613248.1180494",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PYBC:GBVB43NLVIP2USHXSKI7QQCZKZU2Z6U6A5PAHMIW7LLNVMQJTOX2BZI5",
@@ -1133,7 +1175,8 @@
       "site": "luxpayband.io",
       "most": "1499999500",
       "supply": "1498138767.9433853",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "IGY:GD7NXU5VHEDG5PC5CMB3NAXYEGVRATT63OBPYS2CWPWSZDHHQ4NVDZWU",
@@ -1141,7 +1184,8 @@
       "site": "integrity.xmint.io",
       "most": "127000000000",
       "supply": "126526577952.5543549",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BLKG:GA77SMJJOCTGO5SPRZB2OHPL6MB7S5IN3TBJSVEVICNVIMR7J35KNT4X",
@@ -1149,7 +1193,8 @@
       "site": "blkg.info",
       "most": "10000000000",
       "supply": "9987104162.7879194",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "VER:GDIOJHRC5AAEPOIP4QCPVN5ERKDYKD73EVHK3RDUZS7UDWLAQJ7V3TOP",
@@ -1157,7 +1202,8 @@
       "site": "vergopay.com",
       "most": "27777000000",
       "supply": "27099673555.9252182",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "IIFL:GAATECTOETXQO27H7FORFWGHJAVT7RTNY7OPDATPTVENJM3XSTOKSXO7",
@@ -1165,7 +1211,8 @@
       "site": "stellarbonds.exchange",
       "most": "100000000",
       "supply": "46833123216012.1418653",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "JUBILEE:GCKWPVWVC4UIGM2OATZ2DDXLAPOMC7AN76D6CFL7ZTPQPFCYVZDLN37L",
@@ -1173,7 +1220,8 @@
       "site": "pure-stellar.com",
       "most": "2000000000",
       "supply": "1998843560.0923876",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "COPPER:GCUOC2WFRIZMNCXTHEQPUBFGZA4ABZRAANPVGOAOLYYWSP6LDEMM4FKT",
@@ -1181,7 +1229,8 @@
       "site": "airdropodinhealth.com",
       "most": "10000000",
       "supply": "1479139999.996",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GCUOC2WFRIZMNCXTHEQPUBFGZA4ABZRAANPVGOAOLYYWSP6LDEMM4FKT",
@@ -1189,7 +1238,8 @@
       "site": "airdropodinhealth.com",
       "most": "10000000",
       "supply": "222765000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GCUOC2WFRIZMNCXTHEQPUBFGZA4ABZRAANPVGOAOLYYWSP6LDEMM4FKT",
@@ -1197,7 +1247,8 @@
       "site": "airdropodinhealth.com",
       "most": "10000000",
       "supply": "739650004.998",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GCUOC2WFRIZMNCXTHEQPUBFGZA4ABZRAANPVGOAOLYYWSP6LDEMM4FKT",
@@ -1205,7 +1256,8 @@
       "site": "airdropodinhealth.com",
       "most": "10000000",
       "supply": "368650000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DXLM:GAE6DWVMZDAOBU4IIPGDM2EJ65PWZQ5X7MI7PUURWKTEVZSEJHRYI247",
@@ -1213,7 +1265,8 @@
       "site": "dogelumens.com",
       "most": "133700000000",
       "supply": "133699936343.8513058",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GENESIS:GANISAINTV6JEBPJ3S6ISZIGWTLJT66QNFOYLZNCPAZLUUI5XPIUYMO7",
@@ -1221,7 +1274,8 @@
       "site": "pure-stellar.com",
       "most": "2000000000",
       "supply": "1999077402.8518214",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ACTION:GABHBO4IAEAKYODTIQC5G43MPD55BREA4P3MAXAMZKLEVQNF3S7PZFDU",
@@ -1229,7 +1283,8 @@
       "site": "tokens.action-tokens.com",
       "most": "49981837611.2222595",
       "supply": "49980760179.7942311",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GD7H76NRTW3WLDTCYFA4SHWPYTXIQ4BW4KESLXSC37HBV7M2IYMWEZRZ",
@@ -1237,7 +1292,8 @@
       "site": "odingiveaway.com",
       "most": "10000000",
       "supply": "2437894790.6354166",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GD7H76NRTW3WLDTCYFA4SHWPYTXIQ4BW4KESLXSC37HBV7M2IYMWEZRZ",
@@ -1245,7 +1301,8 @@
       "site": "odingiveaway.com",
       "most": "10000000",
       "supply": "682899983.0508475",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GD7H76NRTW3WLDTCYFA4SHWPYTXIQ4BW4KESLXSC37HBV7M2IYMWEZRZ",
@@ -1253,7 +1310,8 @@
       "site": "odingiveaway.com",
       "most": "10000000",
       "supply": "2733000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GD7H76NRTW3WLDTCYFA4SHWPYTXIQ4BW4KESLXSC37HBV7M2IYMWEZRZ",
@@ -1261,7 +1319,8 @@
       "site": "odingiveaway.com",
       "most": "10000000",
       "supply": "650731100",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GD7H76NRTW3WLDTCYFA4SHWPYTXIQ4BW4KESLXSC37HBV7M2IYMWEZRZ",
@@ -1269,7 +1328,8 @@
       "site": "odingiveaway.com",
       "most": "10000000",
       "supply": "649700000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GD7H76NRTW3WLDTCYFA4SHWPYTXIQ4BW4KESLXSC37HBV7M2IYMWEZRZ",
@@ -1277,7 +1337,8 @@
       "site": "odingiveaway.com",
       "most": "10000000",
       "supply": "242420",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GRAT:GAJ7V3EMD3FRWAPBEJAP7EC4223XI5EACDZ46RFMY5DYOMCIMWEFR5II",
@@ -1285,7 +1346,8 @@
       "site": "gratz.io",
       "most": "1000000000",
       "supply": "999975306.7771048",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DicInu:GDMNBJWZBNQFCDUDPTG4DFLLUT6WPTMALBNX63OIM2YP5RLULTCFCNEA",
@@ -1293,7 +1355,8 @@
       "site": "dicinu.xmint.io",
       "most": "7900000000",
       "supply": "7797031947.9046974",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NAFU:GBHA4FGPHX7KURMP7CZU7SQ2UOAGTAQ22SCHPK5P5XCQHZXCSVXQJFYB",
@@ -1301,7 +1364,8 @@
       "site": "nafuloo.com",
       "most": "10000000000",
       "supply": "5547816554.4786842",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GQX:GD7TC72O5HML5UMZXQCIXGBR4KJ3MYM2ICPOR4BBN56K6JUSRVWTDAQF",
@@ -1309,7 +1373,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "11052021",
       "supply": "11052018.2230642",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NATGAS:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1317,7 +1382,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "27559914.0198448",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RUSSELL2000:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1325,7 +1391,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "5231537.6845294",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "COPPER:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1333,7 +1400,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "23971968.4811329",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TII:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1341,7 +1409,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "6285255.3351045",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AMZN:GBLPW2OBYDFOYHP3CYVDC37LEZDKGMWAVMLYS3X3GBQAKHWXC4L4SNNM",
@@ -1349,7 +1418,8 @@
       "site": "amazon.tomlhosting.co",
       "most": "10000000000",
       "supply": "9980694339.1952422",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PSMI:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1357,7 +1427,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "6254804.4432455",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GIII:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1365,7 +1436,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "6243024.1825849",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DOWJONES:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1373,7 +1445,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "680346.8741609",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GMPI:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1381,7 +1454,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "6238493.535981",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NASDAQ100:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1389,7 +1463,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "972954.9955095",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SPX:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1397,7 +1472,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "2434772.1516879",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "OIL:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1405,7 +1481,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "24110257.4711233",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "StellarNFT:GCGLG7XHLS7DOJEV5JNSXCYX7Q6HV3ZMPIM57T2WPRT4ZAGZ5T7W6SJ3",
@@ -1413,7 +1490,8 @@
       "site": "stellarnft.space",
       "most": "900000000000",
       "supply": "899997386196.2382052",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CCA:GA6GYMWSFCCJHYACEWF5RTCWP3GI65V6BKVTT7A6O4HIOA2XW55EGIG3",
@@ -1421,7 +1499,8 @@
       "site": "stellarclarityact.com",
       "most": "1000000000",
       "supply": "1001751276.8569186",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GBTIOUORXT63FVNVJKQC3PBZP52J63Z5G2RX6XEAIXJODNHCTWQ2X36F",
@@ -1429,7 +1508,8 @@
       "site": "odinqfs-airdrop.com",
       "most": "10000000",
       "supply": "4058831824.7339794",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GBTIOUORXT63FVNVJKQC3PBZP52J63Z5G2RX6XEAIXJODNHCTWQ2X36F",
@@ -1437,7 +1517,8 @@
       "site": "odinqfs-airdrop.com",
       "most": "10000000",
       "supply": "6735000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DENR:GCODZPNIANAXSBKHVP3QRBYI6VMESB5BRTQQN4LE3NPO7EQ4UH6WWZFQ",
@@ -1445,7 +1526,8 @@
       "site": "denr.net",
       "most": "150000000000",
       "supply": "149864487955.2747253",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GBTIOUORXT63FVNVJKQC3PBZP52J63Z5G2RX6XEAIXJODNHCTWQ2X36F",
@@ -1453,7 +1535,8 @@
       "site": "odinqfs-airdrop.com",
       "most": "10000000",
       "supply": "805830",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GBTIOUORXT63FVNVJKQC3PBZP52J63Z5G2RX6XEAIXJODNHCTWQ2X36F",
@@ -1461,7 +1544,8 @@
       "site": "odinqfs-airdrop.com",
       "most": "10000000",
       "supply": "10038099.9999999",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRC:GDEDIFIWXGGDEAGIACWP5PF4DA3BGO7FNZGWGMFRLK3L4H4CZHSGHZND",
@@ -1469,7 +1553,8 @@
       "site": "coin.bravepay.net",
       "most": "100000000",
       "supply": "99998979.1962813",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TDGOLD:GCE5ZBPMFEGTLIBV7OOALJ54EKQSLD22DE6EN3RYJRAQM35ATJVFLTDG",
@@ -1477,7 +1562,8 @@
       "site": "trumpdigitalgold.com",
       "most": "6830000000",
       "supply": "6829999955.7633975",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ERRES:GDQSKB25T24N62MHTJGB5ONRURVWEDMZBOGII7B57RZ77CU5CLMWKTR6",
@@ -1485,7 +1571,8 @@
       "site": "swisscustody.org",
       "most": "500000",
       "supply": "63537834670105.9427753",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ERMI:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1493,7 +1580,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "4766617.6261661",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ALPHA:GBX6GVCIFXI5CPBMWP2PYE5S4MLDSWPHASTNJ2HGC2YUQRU2PG6MBM3W",
@@ -1501,7 +1589,8 @@
       "site": "pure-stellar.com",
       "most": "1000000000",
       "supply": "999621658.2482823",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "APPLE:GAUHT6LSFTZK3K3ZH25PGDEPVRY7TLI6XAYMFC4JOERUJ6IKX3KCNVNO",
@@ -1509,7 +1598,8 @@
       "site": "apple.tomlhosting.co",
       "most": "900000000000",
       "supply": "899999996889.1187888",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "OPH:GDMK6WEYN2HHGCRXAUJT5NVS7MHVWMKQ7K6YDHS4XMHI7DYTIMC25NCL",
@@ -1517,7 +1607,8 @@
       "site": "ophir.stellarmint.io",
       "most": "711100000",
       "supply": "710784023.0634551",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GDGOD5ADVPNWURS3LEITWTIKSYGD6ANZ2KR52IZVTBCIVBPLMF6KF3VA",
@@ -1525,7 +1616,8 @@
       "site": "odinlife-airdrop.com",
       "most": "10000000",
       "supply": "2511500000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GDGOD5ADVPNWURS3LEITWTIKSYGD6ANZ2KR52IZVTBCIVBPLMF6KF3VA",
@@ -1533,7 +1625,8 @@
       "site": "odinlife-airdrop.com",
       "most": "10000000",
       "supply": "757650000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GDGOD5ADVPNWURS3LEITWTIKSYGD6ANZ2KR52IZVTBCIVBPLMF6KF3VA",
@@ -1541,7 +1634,8 @@
       "site": "odinlife-airdrop.com",
       "most": "10000000",
       "supply": "1251500000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Ananos:GAB4YW6ZBV73IFQDSVYGKOXTLWX67LUDXRAXHUW2U5EXIFCMAWYHEHL7",
@@ -1549,7 +1643,8 @@
       "site": "ananos.tk",
       "most": "28200000000",
       "supply": "28187859559.3911066",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BAN:GB3OE4IBQTYQFZZS5RXQHE4IPQL7ONOFOSAIS2NFRNMJKZEAI3AAUT2A",
@@ -1557,7 +1652,8 @@
       "site": "swisscustody.org",
       "most": "10000000000",
       "supply": "40561158417359.3490455",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GDGOD5ADVPNWURS3LEITWTIKSYGD6ANZ2KR52IZVTBCIVBPLMF6KF3VA",
@@ -1565,7 +1661,8 @@
       "site": "odinlife-airdrop.com",
       "most": "10000000",
       "supply": "251150000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EVER:GDRCJ5OJTTIL4VUQZ52PCZYAUINEH2CUSP5NC2R6D6WQ47JBLG6DF5TE",
@@ -1573,7 +1670,17 @@
       "site": "everlife.ai",
       "most": "500000000",
       "supply": "449983500.0982426",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "Xoge:GCELOR2TIPF6WJLVIXYQNWEO2QAABIAGGFJYHKTULOJ7MR5F5P4DSLNR",
+      "holders": 900,
+      "site": "xoge.xmint.io",
+      "most": "500000000000",
+      "supply": "499989236914.4787944",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TWITTER:GA6U62MWTTZFQDEQDGR25JKEF5HFX2I3SVV76NK7RQTMOQTXWBXE2EFD",
@@ -1581,7 +1688,8 @@
       "site": "twitter.tomlhosting.co",
       "most": "900000000000",
       "supply": "899999998635.872004",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "OMEGA:GCEOFTVDEC7LC4H6ZZA63ATFWSWJKURZYVJZYWAMH7LPX5TKVNJXWY4Q",
@@ -1589,7 +1697,8 @@
       "site": "pure-stellar.com",
       "most": "1000000000",
       "supply": "995585777.6199813",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GDIRVMGQWLMYJXTIFD3RKWGYKHZEHG54RZPKVOHRRWITD7W3LOMCJOJ3",
@@ -1597,7 +1706,8 @@
       "site": "robinhood-airdrop.com",
       "most": "500000000",
       "supply": "27891000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GDIRVMGQWLMYJXTIFD3RKWGYKHZEHG54RZPKVOHRRWITD7W3LOMCJOJ3",
@@ -1605,7 +1715,8 @@
       "site": "robinhood-airdrop.com",
       "most": "500000000",
       "supply": "19551000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TSLA:GDIRVMGQWLMYJXTIFD3RKWGYKHZEHG54RZPKVOHRRWITD7W3LOMCJOJ3",
@@ -1613,7 +1724,8 @@
       "site": "robinhood-airdrop.com",
       "most": "500000000",
       "supply": "2110500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NVDA:GDIRVMGQWLMYJXTIFD3RKWGYKHZEHG54RZPKVOHRRWITD7W3LOMCJOJ3",
@@ -1621,7 +1733,8 @@
       "site": "robinhood-airdrop.com",
       "most": "500000000",
       "supply": "3418800",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GDIRVMGQWLMYJXTIFD3RKWGYKHZEHG54RZPKVOHRRWITD7W3LOMCJOJ3",
@@ -1629,7 +1742,8 @@
       "site": "robinhood-airdrop.com",
       "most": "500000000",
       "supply": "11559900",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTCVAULT:GD2ICIFLBNBPULJ5JVEHTSFCR55KWDDTGFS2ORON3MCFFJ6UPKKYVOTK",
@@ -1637,7 +1751,8 @@
       "site": "btcliquidation.xmint.io",
       "most": "1100000",
       "supply": "438096.5087285",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DAX40:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1645,7 +1760,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "264815.5519671",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GBJAKUZPR3Q3NLKOSQOWFKM7EGM2PDAW5QD4G7DQ4EM3DD5KYBWB72R3",
@@ -1653,7 +1769,8 @@
       "site": "codemonkeyz-airdrop.com",
       "most": "10000000",
       "supply": "80990000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GBJAKUZPR3Q3NLKOSQOWFKM7EGM2PDAW5QD4G7DQ4EM3DD5KYBWB72R3",
@@ -1661,7 +1778,8 @@
       "site": "codemonkeyz-airdrop.com",
       "most": "10000000",
       "supply": "243569999.649902",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AMZN:GDIRVMGQWLMYJXTIFD3RKWGYKHZEHG54RZPKVOHRRWITD7W3LOMCJOJ3",
@@ -1669,7 +1787,8 @@
       "site": "robinhood-airdrop.com",
       "most": "500000000",
       "supply": "2272600",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LEDGER:GBJAKUZPR3Q3NLKOSQOWFKM7EGM2PDAW5QD4G7DQ4EM3DD5KYBWB72R3",
@@ -1677,7 +1796,8 @@
       "site": "codemonkeyz-airdrop.com",
       "most": "10000000",
       "supply": "7342",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1685,7 +1805,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "3122381.0739786",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PX1:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1693,7 +1814,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "926404.9991",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "UKX:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1701,7 +1823,26 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "771004.98259",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "UAF:GDT5EUZMXIABSKZAQA4HNTWYOJI2D64DATP6KNVTV4WDZJ3K7FZDRC5E",
+      "holders": 785,
+      "site": "uaf.sl8.online",
+      "most": "10000000000",
+      "supply": "9999997074.0134752",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "MMA:GDXPCE6QLDAYKL7OKHKR4UEB35HGQ5AWLFJ7SMPP4BIIVHB32OOCQQFW",
+      "holders": 769,
+      "site": "mainmarketafrica.com",
+      "most": "10000000210",
+      "supply": "9999976574.012481",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRF:GCHI6I3X62ND5XUMWINNNKXS2HPYZWKFQBZZYBSMHJ4MIP2XJXSZTXRF",
@@ -1709,7 +1850,8 @@
       "site": "reflector.network",
       "most": "120000000",
       "supply": "117526889.1436963",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NFTXLM:GD7576XBTZKQMMX3J6BQBLXMM3RD4SFUIIKHUYZVCFPZIOMS7RUPZV3E",
@@ -1717,7 +1859,17 @@
       "site": "nftxlm.netlify.app",
       "most": "5000000",
       "supply": "4985015.4994817",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "POOL:GD4Q7IJ7OVAS3BCSAPE3KVHN4BAWFQQAFV376IWYE6HLBLSKCVLWEKR6",
+      "holders": 708,
+      "site": "mrpool.cc",
+      "most": "100010001",
+      "supply": "100009999.9999991",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "APECOIN:GD5HZFC4T2PIFUSC4GYULRWIPTNOYINZ7TIX3AH3KBMVCKJTG4LQENHS",
@@ -1725,7 +1877,8 @@
       "site": "ape.tomlhosting.co",
       "most": "9000000000",
       "supply": "899999856703.6528611",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FIMI:GAX3LO7FXA6UYUI5XIHNO5YPN24MPI5QX3ZM475NFXZQKGPZXZBMR53K",
@@ -1733,7 +1886,8 @@
       "site": "fimi.market",
       "most": "32000000",
       "supply": "31998514.4065089",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GME:GBPZQLEHZW5CADDP7DLJOFNFTWLWGQTW4I7ZZUVQ63TQSXTJUF2PLN2X",
@@ -1741,7 +1895,8 @@
       "site": "gamestop.tomlhosting.co",
       "most": "10000000000",
       "supply": "9999999930.109522",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AMC:GA6TP7VT457U3J7WMUPNNI7YTDZEXW5STFSMTFNTDUBE6IMR545NOSJX",
@@ -1749,7 +1904,8 @@
       "site": "amc.tomlhosting.co",
       "most": "600000000",
       "supply": "599879840.352523",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LGO:GAXDFUAYUW7FNEGG3MMRPQQ3MWRAYCXJKRKI2S25IS437EORXTQCY5ER",
@@ -1757,7 +1913,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "922337000000",
       "supply": "922336777940.4263164",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MEOW:GCZZK6B4MRHK2R4RRSS3ZYJZPFNQPO5Q47NHBESAOF2OCU3OJIZAMEOW",
@@ -1765,7 +1922,8 @@
       "site": "meowcoins.com",
       "most": "100000000000",
       "supply": "99999754187.9819404",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SAITAMA:GCHQ7SFFL63QSGNBA2H7NRRIY3GHAD75B6BGINPLCZZBRL6BI6J3DQ5G",
@@ -1773,7 +1931,8 @@
       "site": "saitama.tomlhosting.co",
       "most": "100000000000",
       "supply": "99987639669.2211798",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GDNRDLAQ36XJCN6GFN2X6G6LMANCQAM42IVIXVKMSBBRQTFERIOJGIHP",
@@ -1781,7 +1940,8 @@
       "site": "yandalfree-airdrops.com",
       "most": "10000000",
       "supply": "1974799.9999978",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GDNRDLAQ36XJCN6GFN2X6G6LMANCQAM42IVIXVKMSBBRQTFERIOJGIHP",
@@ -1789,7 +1949,8 @@
       "site": "yandalfree-airdrops.com",
       "most": "10000000",
       "supply": "206675000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GDNRDLAQ36XJCN6GFN2X6G6LMANCQAM42IVIXVKMSBBRQTFERIOJGIHP",
@@ -1797,7 +1958,8 @@
       "site": "yandalfree-airdrops.com",
       "most": "10000000",
       "supply": "4000900",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ASXGlobal:GAVVIVS3TJMTIOELHR7T3NCYBIOGUK2C42VGFM2EXTFOXCQLMHM53JPW",
@@ -1805,7 +1967,8 @@
       "site": "asxglobal.org",
       "most": "1000000",
       "supply": "2499948.9892458",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GBR:GBI2F3RNB6VZILMTRZYLYIZBFZXOG3XIAZZZES3ZWLEFSLDTG7X6LZW6",
@@ -1813,7 +1976,8 @@
       "site": "www.gbrco.org",
       "most": "9980000000",
       "supply": "8899999999.9999978",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ATMQUANT:GBQMA6HDSRRHCWQ3HFST36BO7NL34ITTBOQQ6LMSNJKC34ETSMMKWQNT",
@@ -1821,7 +1985,8 @@
       "site": "atmquantum.com",
       "most": "1000000",
       "supply": "10001999998.5499938",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GCHPAQCDFYHBS2OOJR6JU2UDKROP5L4X445CHCJUG3DQ3TEXL3DMMTEM",
@@ -1829,7 +1994,8 @@
       "site": "airdropodinqfs.com",
       "most": "10000000",
       "supply": "2110000000.409091",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GCHPAQCDFYHBS2OOJR6JU2UDKROP5L4X445CHCJUG3DQ3TEXL3DMMTEM",
@@ -1837,7 +2003,8 @@
       "site": "airdropodinqfs.com",
       "most": "10000000",
       "supply": "1400000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GCHPAQCDFYHBS2OOJR6JU2UDKROP5L4X445CHCJUG3DQ3TEXL3DMMTEM",
@@ -1845,7 +2012,8 @@
       "site": "airdropodinqfs.com",
       "most": "10000000",
       "supply": "837000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "VeloXion:GBO3D7L6KWB2X4WDLGLGSDTZSOMEM2SG3QTRRNEZE4FQB6Z7CZ7LO3R3",
@@ -1853,7 +2021,8 @@
       "site": "veloxionlabs.com",
       "most": "100000000",
       "supply": "99779917.4284046",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GCHPAQCDFYHBS2OOJR6JU2UDKROP5L4X445CHCJUG3DQ3TEXL3DMMTEM",
@@ -1861,7 +2030,8 @@
       "site": "airdropodinqfs.com",
       "most": "10000000",
       "supply": "278500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GCHPAQCDFYHBS2OOJR6JU2UDKROP5L4X445CHCJUG3DQ3TEXL3DMMTEM",
@@ -1869,7 +2039,8 @@
       "site": "airdropodinqfs.com",
       "most": "10000000",
       "supply": "4132500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ATMGLOBAL:GBLEVXNNJOMB7YTSIGLVPDZM7A6LXRE5BFUHD5KONSGXKHGASWFKNGLB",
@@ -1877,7 +2048,8 @@
       "site": "atm-global.org",
       "most": "1000000",
       "supply": "100001944348.1013365",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SIG:GDGCKCTZZUD7LCPDK6WXBRI7P6WTHQETZX75RYGOO2BWCO5THJ4ODSIG",
@@ -1885,47 +2057,62 @@
       "site": "solarisgood.fredenergy.org",
       "most": "7400000000",
       "supply": "7393092455.6123412",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "wBTC:GBLEVXNNJOMB7YTSIGLVPDZM7A6LXRE5BFUHD5KONSGXKHGASWFKNGLB",
       "holders": 513,
       "site": "atm-global.org",
       "most": "1000000",
-      "supply": "652504402731.8519227",
-      "locked": false
+      "supply": "652504404331.8519227",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "wXRP:GBLEVXNNJOMB7YTSIGLVPDZM7A6LXRE5BFUHD5KONSGXKHGASWFKNGLB",
       "holders": 511,
       "site": "atm-global.org",
       "most": "1000000",
-      "supply": "651789159969.6207451",
-      "locked": false
+      "supply": "651789161569.6207451",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "wXLM:GBLEVXNNJOMB7YTSIGLVPDZM7A6LXRE5BFUHD5KONSGXKHGASWFKNGLB",
       "holders": 509,
       "site": "atm-global.org",
       "most": "1000000",
-      "supply": "652525401859.9319895",
-      "locked": false
+      "supply": "652525403459.9319895",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "QFSATM:GAR2BIAXWG33SH5W24CCRLTLC2KOW4A5IRZ7DCXX5KRWSV3XWTANIMS3",
+      "holders": 508,
+      "site": "qfsatm.com",
+      "most": "1000000000",
+      "supply": "999999897.9937333",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "wETH:GBLEVXNNJOMB7YTSIGLVPDZM7A6LXRE5BFUHD5KONSGXKHGASWFKNGLB",
       "holders": 504,
       "site": "atm-global.org",
       "most": "1000000",
-      "supply": "652424999186.409727",
-      "locked": false
+      "supply": "652425000786.409727",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "wSOL:GBLEVXNNJOMB7YTSIGLVPDZM7A6LXRE5BFUHD5KONSGXKHGASWFKNGLB",
       "holders": 502,
       "site": "atm-global.org",
       "most": "1000000",
-      "supply": "653306926239.011141",
-      "locked": false
+      "supply": "653306927839.011141",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1933,7 +2120,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "12279905.99801",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GAF5THIIS6QUPQEJTV6DG623HCKHR37JGR3JEEIMMMJMV77UOWLB7LOB",
@@ -1941,7 +2129,8 @@
       "site": "txseairdrop.org",
       "most": "1000000000",
       "supply": "1845005",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ACH:GDKXNNMX5XLJWRDGTKLKVWWHBMWXKGV5T5CYFHTSU7IR3R2RNKGX6SFL",
@@ -1949,7 +2138,8 @@
       "site": "ach.tomlhosting.co",
       "most": "100000000000",
       "supply": "99999955430.7346796",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PRAISE:GB3LT4LRMJVA7NPFQYRS5PC3WNRHH6XRVIMJEOGU7GHLDRWS7A77ZEAV",
@@ -1957,7 +2147,8 @@
       "site": "pure-stellar.com",
       "most": "1000000000",
       "supply": "999782357.0024439",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "WATMGLOBAL:GBLEVXNNJOMB7YTSIGLVPDZM7A6LXRE5BFUHD5KONSGXKHGASWFKNGLB",
@@ -1965,7 +2156,8 @@
       "site": "atm-global.org",
       "most": "1000000",
       "supply": "100003298023.4984289",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LUXOR:GBC6YIOV2NBVBKIY4UJIQ2AU72BXNNSZ4FBKPD2LUFLRW2KJCKKDM7DU",
@@ -1973,7 +2165,8 @@
       "site": "luxor.tomlhosting.co",
       "most": "900000000000",
       "supply": "899999989994.5473716",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Q:GD5B5NLPMY45NKWTBGSLXCBU5ZAKDP25OPLCE2WWG46ZA2LEQCLTU5BX",
@@ -1981,7 +2174,8 @@
       "site": "q.stellarmint.io",
       "most": "17000000",
       "supply": "16872083.8385981",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "WATMQUANT:GBQMA6HDSRRHCWQ3HFST36BO7NL34ITTBOQQ6LMSNJKC34ETSMMKWQNT",
@@ -1989,7 +2183,8 @@
       "site": "atmquantum.com",
       "most": "1000000",
       "supply": "39497782.317183",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MMGOLD:GCHLRINXGAPSC2NTI45VITNBAUET333C5EI6QUOHJQ4S5MDPBDL2GHYA",
@@ -1997,7 +2192,8 @@
       "site": "marilynblessings347.com",
       "most": "10000000",
       "supply": "119500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MMXLM:GCHLRINXGAPSC2NTI45VITNBAUET333C5EI6QUOHJQ4S5MDPBDL2GHYA",
@@ -2005,7 +2201,8 @@
       "site": "marilynblessings347.com",
       "most": "10000000",
       "supply": "7200000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FLOKI:GB7K4EUU6PS6QZPJYDOJWVFXCCMZFYWIAFKL6DSALKRZYSSPIYLGZKCH",
@@ -2013,7 +2210,8 @@
       "site": "floki.tomlhosting.co",
       "most": "10000000000",
       "supply": "9999999868.4110731",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MMAMERICA:GCHLRINXGAPSC2NTI45VITNBAUET333C5EI6QUOHJQ4S5MDPBDL2GHYA",
@@ -2021,7 +2219,8 @@
       "site": "marilynblessings347.com",
       "most": "10000000",
       "supply": "489",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SELAH:GDIWEETZ7VBLXR7JWQEDEBKGDEXQXFJ2OBJ7FE5QE7F3KP7I2VQPAPQF",
@@ -2029,7 +2228,8 @@
       "site": "pure-stellar.com",
       "most": "1000000000",
       "supply": "999960594.938643",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MMHEALTH:GCHLRINXGAPSC2NTI45VITNBAUET333C5EI6QUOHJQ4S5MDPBDL2GHYA",
@@ -2037,7 +2237,8 @@
       "site": "marilynblessings347.com",
       "most": "10000000",
       "supply": "471",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PSMEDAL:GAVCUTQUDDOGPV2XHI6GSDABOG5XI2YIKIZNVVPSJKZVOMA2NCNLW4TR",
@@ -2045,7 +2246,8 @@
       "site": "pure-stellar.com",
       "most": "1000000",
       "supply": "1999681.138139",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DWAC:GBIGSPW4JUOCT3WOHKD57Y63CF3JLHQ42VOLXZ5TL2Q3FIQISBT7FYSL",
@@ -2053,7 +2255,8 @@
       "site": "dwac.tomlhosting.co",
       "most": "100000000000",
       "supply": "99999639344.6750997",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "OVRL:GBZH36ATUXJZKFRMQTAAW42MWNM34SOA4N6E7DQ62V3G5NVITC3QOVRL",
@@ -2061,7 +2264,8 @@
       "site": "overlumens.com",
       "most": "100000000000",
       "supply": "99998898899.9203557",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "2VEC:GBQH7OZBDCURSH464YLOQNJYQVLB33DTQX4CTEFJVEIPTXQNMRUBU6TH",
@@ -2069,7 +2273,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "88340000",
       "supply": "88337018.6676285",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MIRACLE:GCEB3EKDUDHL55ADB2VXRH3I6MLCAAK3S6IIKUVEVBFZJ4S4KZNNFCPK",
@@ -2077,7 +2282,8 @@
       "site": "getmiracle.vip",
       "most": "1000000",
       "supply": "1889999.9998582",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CAP:GDYFTRM7B6YIHQHTM6YC6RE7BPWAVY4RTWELGZSYECNLNMS5VWDPDD2A",
@@ -2085,7 +2291,17 @@
       "site": "kingtroll.stellarmint.io",
       "most": "181818000000",
       "supply": "181818168303.6886878",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "GLOBALTARIFF:GDSMIFLVSDYUBWN7ZCD3RQWWYCVALWPJNAAX4IRRRIWGG4O7CE5WALSA",
+      "holders": 354,
+      "site": "mrpool.cc",
+      "most": "100000000",
+      "supply": "99999944.999993",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLOT:GCUKXAC2PGOCVB647AELOK2Y7PTCGDPKGIOQBDK6HSBMGVHSLFM7UPAJ",
@@ -2093,7 +2309,8 @@
       "site": "land.action-tokens.com",
       "most": "499.3653447",
       "supply": "499.9657368",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FUCKELON:GAZEUTFGMAIQEBAYRGUJASC25UVXOBVNN6KB7RQFZOIPFFX34IM5RAKB",
@@ -2101,7 +2318,8 @@
       "site": "sl8.online",
       "most": "10000000000",
       "supply": "9999998035.6215506",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "WHO:GBQZ2KO5W4UK2XOXDOV45U6DIXABMUTZVNSAACZ47NFNVVUJ42ZJ6NOQ",
@@ -2109,7 +2327,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "8002738255",
       "supply": "8002732667.6595036",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ATMAI:GAIXH4VV575T2LVEHXHDOXHDFDTEH2V2TIWJNXML4WU3GEM6QA6VOIAI",
@@ -2117,7 +2336,8 @@
       "site": "atmai.us",
       "most": "1000000",
       "supply": "1000000.4199984",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMRIPPLE:GCQ7XS5GK7YH3EU6JSUPY5CCDDJKBJD3Z4IAAH4BMJT6PZV26K7WFWNH",
@@ -2125,7 +2345,8 @@
       "site": "xlmripple.netlify.app",
       "most": "5000000",
       "supply": "4960837.8361523",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ERRES:GCJNDPBLPID3UHKTK3WLYOG2UTENI46VLLAZIRU4ZH7OELKP4XJANXYK",
@@ -2133,7 +2354,8 @@
       "site": "swisscustody.org",
       "most": "500000",
       "supply": "29591770061633.3572376",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GCTVZO5OJET5VCDACG4QLAIOIATQSMPWEXOUYTTUIFQU265GAMN47SLT",
@@ -2141,7 +2363,8 @@
       "site": "odinpremiumdrops.com",
       "most": "10000000",
       "supply": "9251000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETN:GAJSZCIF6YHVOQOYMAPFHHDYAP334ID77YOLRPLBB3D2OOLXRQ7EVG4P",
@@ -2149,7 +2372,8 @@
       "site": "electroneum.netlify.app",
       "most": "1500000",
       "supply": "1490679.1038131",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GCTVZO5OJET5VCDACG4QLAIOIATQSMPWEXOUYTTUIFQU265GAMN47SLT",
@@ -2157,7 +2381,8 @@
       "site": "odinpremiumdrops.com",
       "most": "10000000",
       "supply": "18251000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GCTVZO5OJET5VCDACG4QLAIOIATQSMPWEXOUYTTUIFQU265GAMN47SLT",
@@ -2165,7 +2390,8 @@
       "site": "odinpremiumdrops.com",
       "most": "10000000",
       "supply": "27300000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LITHIUM:GCTVZO5OJET5VCDACG4QLAIOIATQSMPWEXOUYTTUIFQU265GAMN47SLT",
@@ -2173,7 +2399,8 @@
       "site": "odinpremiumdrops.com",
       "most": "10000000",
       "supply": "35901250",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PORTE:GB45UYSNUCIWDZQ6FKN5CLJSAQXHNREGLZQOHJI5VXPYC5O6ZGAS4FEW",
@@ -2181,7 +2408,8 @@
       "site": "paymentporte.com",
       "most": "700000000",
       "supply": "699999924.9977202",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINGLOBAL:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2189,7 +2417,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "383304.999873",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINLIFE:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2197,7 +2426,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "251185.3780306",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MayoCoin:GC5TLOYRAEXMHSJ5H3CZYZVT22IZSDANO2COJLSCSVMZZRS7QUPXM6QT",
@@ -2205,7 +2435,8 @@
       "site": "mayocoin.cu.ma",
       "most": "18778580398",
       "supply": "18777463615.3900284",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "JFKJR:GCENZPOCA2WXYFUAUESDIY5VZNG6CAAQ44XDVTU5CREEPJJK6ICVFLVT",
@@ -2213,7 +2444,8 @@
       "site": "q.stellarmint.io",
       "most": "17000000",
       "supply": "16729393.7131696",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "HUH:GBZPQG7ISJDMPVVSXRYHOI6C27ZYR4UIIK7O534G7XQEOSDH6DIOIQ3Q",
@@ -2221,7 +2453,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "922337000000",
       "supply": "922337202309.6877943",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINTREASURY:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2229,7 +2462,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "354096.9989927",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GDVEW6APQU6BZEJQF7QF4T2J2RKQD4AQCNG4ZBWHIHLSKUQNFY4UBPGQ",
@@ -2237,7 +2471,8 @@
       "site": "odinhealthgiveaway.com",
       "most": "10000000",
       "supply": "1670000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PHUNWARE:GDGOSVFAGYTBD36YUM7FKMFNQG2PKN2I7UNJ3WBX7TW4VDPFVZEJ2E6V",
@@ -2245,7 +2480,8 @@
       "site": "phunware.tomlhosting.co",
       "most": "100000000000",
       "supply": "99999999819.78533",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "HEALTH:GDVEW6APQU6BZEJQF7QF4T2J2RKQD4AQCNG4ZBWHIHLSKUQNFY4UBPGQ",
@@ -2253,7 +2489,8 @@
       "site": "odinhealthgiveaway.com",
       "most": "10000000",
       "supply": "333.6731776",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GDVEW6APQU6BZEJQF7QF4T2J2RKQD4AQCNG4ZBWHIHLSKUQNFY4UBPGQ",
@@ -2261,7 +2498,8 @@
       "site": "odinhealthgiveaway.com",
       "most": "10000000",
       "supply": "333999.99999",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GDVEW6APQU6BZEJQF7QF4T2J2RKQD4AQCNG4ZBWHIHLSKUQNFY4UBPGQ",
@@ -2269,15 +2507,17 @@
       "site": "odinhealthgiveaway.com",
       "most": "10000000",
       "supply": "33002909.7011764",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ERRES:GDOD3EW7SAJXVJB43R7LDR4FC4MFXES6KJ4YGGFTWSFID3XV6WL5W3LY",
-      "holders": 294,
+      "holders": 295,
       "site": "swisscustody.org",
       "most": "500000",
       "supply": "24105680754468.9701057",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "StellarPro:GBRITVEGSC5A66B3YQUUWRV253IZ55BEWL7RXOOUZIS4C33BV4VB6PRO",
@@ -2285,7 +2525,8 @@
       "site": "stellarpro.net",
       "most": "900000000000",
       "supply": "899999999924.8970438",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MINISHIBA:GDM52JDRYBNWCW5XEJRBH2CYU6M2UD4OIJAFRQDPEVLG722FNRC2MPTJ",
@@ -2293,7 +2534,8 @@
       "site": "minishiba.tomlhosting.co",
       "most": "100000000000",
       "supply": "99999968620.8725698",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "UNI:GBQ762VBCVCI3XQARQUZWJ7ZSJVZNBG65XPYDF2DYJW5NSWA2IRUUUNI",
@@ -2301,7 +2543,8 @@
       "site": "unitoken.web.app",
       "most": "50000000",
       "supply": "9984975352.5287878",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BarronTrump:GCVBSM5M6BKZI7HHIP43OSPSDFDS6A532WTMS4YTCCKRQAA6IYTE6BIL",
@@ -2309,7 +2552,8 @@
       "site": "q.stellarmint.io",
       "most": "17000000",
       "supply": "16992453.761435",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ONE:GDBWGX3NDNEMY2OWMDOAKXYTAZ2KWKO4COGXSBFKMNYD3EQPCMEYJKEX",
@@ -2317,7 +2561,8 @@
       "site": "oneprotocol.one",
       "most": "10000000000",
       "supply": "9999965262.3643264",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2325,7 +2570,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "54735297721821.9238736",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2333,7 +2579,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "54744283568234.9238736",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "WATMAI:GAIXH4VV575T2LVEHXHDOXHDFDTEH2V2TIWJNXML4WU3GEM6QA6VOIAI",
@@ -2341,7 +2588,8 @@
       "site": "atmai.us",
       "most": "1000000",
       "supply": "28465940.1950808",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2349,7 +2597,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "50434267955670.9238736",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GCR:GD3GHDG62PXNSECWNUJZYXZCFVARWZTOO6EO63UWBLCDBCYAMPOXHEWR",
@@ -2357,7 +2606,8 @@
       "site": "gcrpool.com",
       "most": "111111111",
       "supply": "111111110.9999749",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MIRACLES:GCNXNLG7AWT3TRDMDNPK6TJITECQBF5ACZJRF57HD2SIJRCWGLQJNIAX",
@@ -2365,7 +2615,17 @@
       "site": "pure-stellar.com",
       "most": "144000",
       "supply": "143992.9671149",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "FEDBONDS:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 266,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "5400000",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMAPPLE:GCOWWOI4LST2MVVXDBQDJSZBOMKWLLAC5RC33AEFHYNN6QJXWCIUYJH7",
@@ -2373,7 +2633,8 @@
       "site": "xlmapple.netlify.app",
       "most": "5000000",
       "supply": "4994160.4693288",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "QFSXRP:GC7BV262ILLIIZLBLM6HIOGFICTFZPWMGR5S3JG2MHRY2SOBGZ64CDYH",
@@ -2381,7 +2642,8 @@
       "site": "qfsxrp.cc",
       "most": "5000000000",
       "supply": "4999999999.9963964",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FEDBRIDGE:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2389,7 +2651,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "585000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FINALE:GCSHV2G6MWHIYW2TYMGVVDV63GECYH36GU4JJCCXHY7XP5I24BNHEMQZ",
@@ -2397,7 +2660,8 @@
       "site": "getfinale.vip",
       "most": "1000000",
       "supply": "1900000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XPi:GDOFJEZ3FUWAC2EVHPRMJPSWPOD3KJF7FTXFZIERFFPB2VMTRQLZFUEF",
@@ -2405,7 +2669,8 @@
       "site": "xgoldmining.com",
       "most": "63000000",
       "supply": "63000000",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMTESLA:GAXWFZKLIMJCDY5UF4I5HPRYETZOF33IP4QJH5ALFRPX67PEFCEGSVMG",
@@ -2413,7 +2678,17 @@
       "site": "teslalumens.netlify.app",
       "most": "1000000",
       "supply": "996595.0208401",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "ASXGlobal:GACEDCZ2ZJGSHZ6MOK6VSSBIXIMGKAJG2ONZVM6OKD6RLDO6F3BI3JPW",
+      "holders": 262,
+      "site": "asxglobal.co",
+      "most": "1000000",
+      "supply": "500099999.4115018",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDX:GA5G7HKQBJ4PDKIVE53FOZPY3C7YZI5R4QTDQN3UKILQYME7KUL2CKKH",
@@ -2421,7 +2696,8 @@
       "site": "xgoldmining.com",
       "most": "21000000",
       "supply": "41890000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "OPP:GCNO5N33JLHY7N2HZJJ3WALAX2DXBBKFM5RM4N7DH76IODLVB5IACEWS",
@@ -2429,7 +2705,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "922337000000",
       "supply": "922337194313.2306133",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2437,7 +2714,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "21591797588503.4327421",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ONEX:GCQLMBT7BWT62COXLIX56JDTALVR2B3S3XEBH24MCL3CSYMETL6DKHMV",
@@ -2445,7 +2723,8 @@
       "site": "oneprotocol.one",
       "most": "10000000000",
       "supply": "9999999716.3056094",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SPACE:GANHQW3LO5CUEGLT52ROIXSC5RCAH36TNHXRUZVJ5BNQN23X5KGBW5A6",
@@ -2453,7 +2732,8 @@
       "site": "xvault.stellarmint.io",
       "most": "5000000000",
       "supply": "4553669461.2402821",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2461,7 +2741,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "10362280914867.4775807",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMx:GBB4UNHFZ6IAZFWECCAWQRXYAIUPQCKHP7HSHYZDPYKAIXNIDXPK6XLM",
@@ -2469,7 +2750,8 @@
       "site": "xlmfork.com",
       "most": "900000000000",
       "supply": "899987858649.4357033",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODIN347:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -2477,7 +2759,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "585696.9999999",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SPAY:GBIUEOQOMJTGLYO4F7IPXDCNW56FHXH7SVVNVF6A6Y2NKIRDJYRDUAXC",
@@ -2485,7 +2768,8 @@
       "site": "spay.stellar-asset.com",
       "most": "500000",
       "supply": "499999.9030465",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DAG:GB52UGS4AFK7W5ELAWMMA6U33WGJWUFXQ3JSA7EDOPJL6WL2KUGEHLYT",
@@ -2493,7 +2777,8 @@
       "site": "constellationnetwork.netlify.app",
       "most": "10000000",
       "supply": "9998375.1556738",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BLACKROCK:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -2501,7 +2786,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "994000000",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINQ:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -2509,7 +2795,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "274127.5701564",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2517,7 +2804,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "3618876323745",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "QUANTUMPHONE:GBYAI77JZKNWBMVKXHJDNYXDTXDI5LYWAQ5ZEMB2NBL2X2KU7OXELWZI",
@@ -2525,7 +2813,8 @@
       "site": "quantumphone.io",
       "most": "100000000",
       "supply": "99997238.63",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINX:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -2533,7 +2822,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "267916",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2541,7 +2831,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "287278102",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINQUANTUM:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2549,7 +2840,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "395809.9999991",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "YHTS:GDDBWGSAEG4OXKCHJCKPI2LDMYHOTHR4NPKJSBR7FQVQZKAPNVJ324KE",
@@ -2557,7 +2849,8 @@
       "site": "umbrella-intwaters.pages.dev",
       "most": "1000000.01",
       "supply": "69529260811.5881577",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ADA:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2565,7 +2858,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "87604030247",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DOGE:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2573,7 +2867,17 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "342881036897",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDSXLM:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 235,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "267505565668.94834",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SOL:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2581,7 +2885,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "60390268882",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PALLADIUM:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2589,7 +2894,17 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "1085614788415",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDSXRP:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 234,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "267723065668.94834",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2597,7 +2912,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "270694940129",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2605,7 +2921,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "274904230385",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2613,7 +2930,17 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "34819102684",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDSUSDC:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 233,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "267070565668.94834",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2621,7 +2948,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "135698176979",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BNB:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2629,7 +2957,8 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "2920655817",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2637,7 +2966,17 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "1809309452470",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDSBTC:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 232,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "267066065668.94834",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GA4Q5ZELJZVIUZCV2LVEKSAA7ZP4XWOJYM3PXKBOTXNVHYZ755T33ACP",
@@ -2645,7 +2984,44 @@
       "site": "odin-stellarglobal.com",
       "most": "10000000",
       "supply": "39083433",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDSETC:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 231,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "266739815668.94834",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDSUSDT:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 231,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "266739815668.94834",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDSBNB:GCFC4GCL2WU2AP7LP4NRHXVUIZRJFBVONIHZIEF5ELELNKQZ2OXYBNDS",
+      "holders": 231,
+      "site": "fedbonds.org",
+      "most": "1000000",
+      "supply": "266739815668.94834",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "ATMWEALTH:GCN7TOPDPKQLIUS2EA3VL5K72F6BBYYXBQUIR2JIBOSOW5KQFLTSWLTH",
+      "holders": 230,
+      "site": "atm-wealth.org",
+      "most": "1000000",
+      "supply": "999999999.27",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINLEDGER:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -2653,7 +3029,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "671614.6584703",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NESARAGESARA:GBID7NNLVOS5JGUFEXFCVMG35CHW5VV4UD3MT6QMOKBZHAVGJAUGJWSQ",
@@ -2661,7 +3038,8 @@
       "site": "nesaragesara.cc",
       "most": "100000000",
       "supply": "99999197.11",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2669,7 +3047,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "219202650299",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GDBK6GRGY5QY3TPDPGJJFW7B6Z24MTOIXACE53FLITQLVQVDCT2L55GJ",
@@ -2677,7 +3056,8 @@
       "site": "odintreasury.com",
       "most": "10000000",
       "supply": "26132248559",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "UAEAI:GC7TF6I2D4XZARDTUEMHPMBRYWRUGZGQHPTFW56Y2ZQDD3EME3PVAUAE",
@@ -2685,7 +3065,8 @@
       "site": "uae-ai.io",
       "most": "300000",
       "supply": "641131.3045354",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLDBULLION:GDVNUA7KUHGLYRUYD65II3NDO6ARA23PRTA3DII2ABJZ4QAULG5NOP4Y",
@@ -2693,15 +3074,8 @@
       "site": "goldbullion.vercel.app",
       "most": "922337203648",
       "supply": "922337203647.9096708",
-      "locked": false
-    },
-    {
-      "token": "FORK:GD764CKZESSXSSEBQQJLAEZCF4KOWBIAPK27MAPTUDSZY2RUTVPFLOKI",
-      "holders": 226,
-      "site": "floki-fork.com",
-      "most": "50000000000",
-      "supply": "999731148114.1367049",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GDOGET:GATOG5W6Q2ITEWBPHG6UKCJHHICSSUYEK2J5JH5SGK5RG75I35PLGURG",
@@ -2709,7 +3083,17 @@
       "site": "greendogetoken.netlify.app",
       "most": "400000000000",
       "supply": "399996538688.9755504",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "FORK:GD764CKZESSXSSEBQQJLAEZCF4KOWBIAPK27MAPTUDSZY2RUTVPFLOKI",
+      "holders": 226,
+      "site": "floki-fork.com",
+      "most": "50000000000",
+      "supply": "999731148114.1367049",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GBP:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2717,7 +3101,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "17410423129331.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINSTELLAR:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -2725,7 +3110,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "300000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TIER4B:GBUA2EIZWZY56ZAPIWIOL3K2KM3ZWT2H5IPW7P57ZSM3KWWM2MNI7DJP",
@@ -2733,7 +3119,8 @@
       "site": "tier4b.cc",
       "most": "20002222",
       "supply": "20002222",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "INK:GA53SIEM7CAZRG3CUJCJWVWUWFNMEO2Z45NE2KAPGO5G2KSQ7SVGC6L4",
@@ -2741,7 +3128,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "922337000000",
       "supply": "922337155628.2619332",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2749,7 +3137,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "32181027639219.8654842",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EUR:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2757,7 +3146,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "20239652960981.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SBB:GCDZBE2BB3XZT2V2BGOE3SRZGFWKENCO6KPSS52UUQ2LHU7UXIV7FWVR",
@@ -2765,15 +3155,8 @@
       "site": "sanbeban.com",
       "most": "10000000000",
       "supply": "999586208287.03222",
-      "locked": true
-    },
-    {
-      "token": "WARRIOR:GDXPEASL3OFWTCP7OZ56HTIH5RGIWKQ7JNHRDWC5HNBSIVXIHHV6SMLO",
-      "holders": 221,
-      "site": "pure-stellar.com",
-      "most": "850000",
-      "supply": "849999.9999952",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEXRP:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2781,7 +3164,17 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "12994535000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "WARRIOR:GDXPEASL3OFWTCP7OZ56HTIH5RGIWKQ7JNHRDWC5HNBSIVXIHHV6SMLO",
+      "holders": 221,
+      "site": "pure-stellar.com",
+      "most": "850000",
+      "supply": "849999.9999952",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "StarLinkXLM:GCUPC2II64IV7XUPVOKA3UFBNK2O66X7AYKFZ7C3FJILWW7PQPOT2WIP",
@@ -2789,7 +3182,8 @@
       "site": "starlinkxlm.netlify.app",
       "most": "7777777",
       "supply": "7701501.6392104",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEGAS:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2797,7 +3191,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "12867500000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGESILVER:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2805,7 +3200,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "3431235000004.564",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEXLM:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2813,7 +3209,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "14070275006.5738",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2821,7 +3218,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "20625128713168.4327421",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USD:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2829,7 +3227,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "23991130578243.9103228",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AUD:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2837,7 +3236,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "32239571542865.9103228",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PALLADIUM:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -2845,7 +3245,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "50989659665000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEEUR:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2853,7 +3254,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "4645172500253.376",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BLACKGOLD:GDP3QBOARHBN32QXZ57KNYEHQOBTFI2OYQD62DUASK4OIALSQXOS3UFR",
@@ -2861,7 +3263,8 @@
       "site": "blkg.info",
       "most": "100000000",
       "supply": "99883567.6959573",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINHEALTH:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
@@ -2869,7 +3272,8 @@
       "site": "stellarodinhealth.com",
       "most": "10000000",
       "supply": "252988.4999179",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINLIQUID:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -2877,7 +3281,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "326700",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEGOLD:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2885,7 +3290,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "3419715000049.1100379",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2893,7 +3299,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "4323122550",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEOIL:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2901,7 +3308,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "12815225003.376",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2909,7 +3317,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "16331827574",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2917,7 +3326,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "14255114220",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2925,7 +3335,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "2580642",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2933,7 +3344,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "18854592",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2941,7 +3353,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "26539338630",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -2949,7 +3362,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "32141107611713.8654842",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -2957,15 +3371,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "51894515600000",
-      "locked": false
-    },
-    {
-      "token": "PILGRIM:GBNTSS4WPEZVIWTOP53KBNP2BJLVVGFBHIHFYWFRJYLKMFDS3R7G2TSM",
-      "holders": 215,
-      "site": "pure-stellar.com",
-      "most": "850000",
-      "supply": "849485.7309777",
-      "locked": true
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEUSD:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -2973,7 +3380,17 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "4632452500001.188",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "PILGRIM:GBNTSS4WPEZVIWTOP53KBNP2BJLVVGFBHIHFYWFRJYLKMFDS3R7G2TSM",
+      "holders": 215,
+      "site": "pure-stellar.com",
+      "most": "850000",
+      "supply": "849485.7309777",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2981,7 +3398,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "3241238238",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -2989,7 +3407,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "26473889880",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RHODIUM:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -2997,7 +3416,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "50705167920000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Q:GCPCUXZF7OYZ6IQSSNUXZVRK4MKI56Q45QFVMMQIPSGPQRVW64OOT4X2",
@@ -3005,7 +3425,8 @@
       "site": "xvault.stellarmint.io",
       "most": "5000000000",
       "supply": "1513179713.6114966",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM626:GB5TKD4XWVFSPBKHBX6KGWP6DFGDE7VKLNRS7ORC5OBJTLE3S4K3KBFS",
@@ -3013,7 +3434,8 @@
       "site": "xlm626.xmint.io",
       "most": "911201457856",
       "supply": "911201457766.6742063",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRIDGEREST:GBD3RFU6KJ7GC7HKCETK3LXA3G2W7URETG2E2CC27LSUPXVCQTNHZFED",
@@ -3021,7 +3443,8 @@
       "site": "fedbridge.org",
       "most": "1000000",
       "supply": "2844340000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LTC:GBZJR2YSAERATKFZCAKHKREJJBZC36L2OSWQ3S2Q3VODARHSGYY6QJJ2",
@@ -3029,7 +3452,8 @@
       "site": "odin-life.com",
       "most": "10000000",
       "supply": "264745806",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3037,7 +3461,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "32440672319961",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PSLINK:GAQHQNVGSBG6SSCMSDTHK4W4ZT4LPPDCTZZ5BBJHQZGKSIL64AYK3PAY",
@@ -3045,7 +3470,8 @@
       "site": "pure-stellar.com",
       "most": "30000000",
       "supply": "29999999.8501459",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ASXFLIP:GABMXHLC4L3CDV2XPBWYTAUDGVMPWYXAQ6N4F5LZRYJCSW6CTIZOSFSF",
@@ -3053,7 +3479,8 @@
       "site": "asxflip.co",
       "most": "1000000",
       "supply": "499999994.3466353",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TeslaX:GAQWMR5Z3KKF4VFT3V6FEWIASZTGWCQGFUD62SRN2XJ4YBKUX3AYR4HJ",
@@ -3061,7 +3488,8 @@
       "site": "teslax.netlify.app",
       "most": "10000000000",
       "supply": "9924646781.0700717",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NVIDIA:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -3069,7 +3497,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "991985622.8267385",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINLAND:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3077,7 +3506,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "374594.9999956",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -3085,7 +3515,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "5179600821007",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINMED:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3093,7 +3524,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "376197.9999",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Anyfi:GD2SQSEIRP4S6HQNGYDZG4ZA6CFYN5BYGRXNQ2DBKA5OA2KGWXOGEAIX",
@@ -3101,7 +3533,8 @@
       "site": "anyfi.netlify.app",
       "most": "3000000",
       "supply": "2941840.0759085",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "JesusChrist:GC427LGXWWHTYU3GCLSHQBQ6SUFHN3NLNPF6P5MZWM4Z2CQF7F4MVRTL",
@@ -3109,7 +3542,8 @@
       "site": "jesuschrist.stellarmint.io",
       "most": "8888888",
       "supply": "8883557.5752497",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CDL:GDDW6J44TR3J4B4AXPS26VRC6V2SIKZY6RUEHUYDIKCXBPV25KRWVV4C",
@@ -3117,7 +3551,8 @@
       "site": "kabbalah.stellarmint.io",
       "most": "922337000000",
       "supply": "16978275.1219164",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "HAX:GA2UJ4CQF46THLYUHAERAIBXGYD6LRLIZFFTLBZQCUZXPTQOVUFB7HXA",
@@ -3125,7 +3560,8 @@
       "site": "helixa.website",
       "most": "1000000000",
       "supply": "999999989.7052948",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USD:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3133,7 +3569,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "10247312504997.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINCAPITAL:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3141,7 +3578,17 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "308600",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "QUANTUMBOOST:GD6R6FIOYYLU7OBPQJM43HCSBUPUCEKCFFGAMUFCCUKBIAGY3V37NJVU",
+      "holders": 200,
+      "site": "qboost.org",
+      "most": "100000000",
+      "supply": "100000000",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3149,7 +3596,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "9625393312475.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3157,7 +3605,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "2119445198854.4775807",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -3165,7 +3614,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "2285779986720",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FIRAL:GDVD24VNND6W7JEPFOV3DR7TKDSH5OYYQVUCY7RBCI3VAGPL7D22ZLKO",
@@ -3173,7 +3623,8 @@
       "site": "firal.xmint.io",
       "most": "1000000000",
       "supply": "999518281.327008",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3181,7 +3632,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "3790629248410.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3189,7 +3641,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "44382524896",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3197,7 +3650,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "11302027298269.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3205,7 +3659,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "2702238973360.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EUR:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3213,7 +3668,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "9729913212837.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3221,7 +3677,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "382754855313",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3229,7 +3686,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "8182717384000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3237,7 +3695,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "16361917207",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3245,7 +3704,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "49691760134",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3253,7 +3713,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "605687907343",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GBDSKTP3R46OCAFN4CY665LR4KWXR2XLVPEEQDSA6RJMHAM37LDJLA5Q",
@@ -3261,7 +3722,8 @@
       "site": "odin347.com",
       "most": "10000000",
       "supply": "11943683485891.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3269,7 +3731,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "393697206440",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3277,7 +3740,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "48472122",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RHODIUM:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3285,7 +3749,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "442465567306",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TITANIUM:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3293,7 +3758,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "150816340402",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3301,7 +3767,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "231286331172",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3309,7 +3776,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "45208010998",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GCR4FDZJEMKSWLURXKUTOPPLVIPMAZTNGX7A7CGLFJRE5KNIKOIWBTA3",
@@ -3317,7 +3785,8 @@
       "site": "odin-q.com",
       "most": "10000000",
       "supply": "393059125815",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "sages:GB46PZJBWONKKAFFXKHATAW4ET2C2R25S24AIAPN7ROVKHKFK4LSHB7D",
@@ -3325,7 +3794,8 @@
       "site": "liragold.xmint.io",
       "most": "963000",
       "supply": "753615.0174886",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -3333,7 +3803,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "761926908411",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MED:GAWDM4RP2X7OD6TFN4NDVW4YS5IXKSOO7RJ7VSXQBLSGKUNOQQYAKQFD",
@@ -3341,7 +3812,8 @@
       "site": "lifestyletokens.stellarmint.io",
       "most": "5000000000",
       "supply": "4984877428.4771915",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SCAPP:GBU6ZW6I7ZHTACVKAWGHMQ7EKXB5GYWZWPEME7M62LLSP7R2DYUAMYVS",
@@ -3349,7 +3821,8 @@
       "site": "scapp.live",
       "most": "10000000",
       "supply": "10000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRL:GAQHSGH5PIWY4KLGNQVZNZU5PXQ56CIITNQXEWJZ52PMLIIMQCT34ICL",
@@ -3357,7 +3830,8 @@
       "site": "plmx.xmint.io",
       "most": "83000000000",
       "supply": "82999999999.9879424",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINHEAL:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -3365,7 +3839,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "315000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3373,7 +3848,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "2783163059200",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ACORP:GAN3H5JTJEPY4JGHKOVRKXIDEXIAMKBBZKB4R3OTDCWM3LIZA7R62D23",
@@ -3381,7 +3857,8 @@
       "site": "freedomhq.cc",
       "most": "100000000",
       "supply": "99999707.4999997",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -3389,7 +3866,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "5057759443",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "JFK:GDDRPNSTGGBYZDX22BTIQZRTE6YBJFUDN4CNNMWQNNYEP42XDJVQQE47",
@@ -3397,7 +3875,8 @@
       "site": "jfk.stellarmint.io",
       "most": "10000000000",
       "supply": "9763000009.1387071",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XVAULT:GCWSVDSFZ57OJG3WLLRUJAIVCU64GUGPZMGRK2UYB5LQH343KP3XULPB",
@@ -3405,7 +3884,8 @@
       "site": "xvault.stellarmint.io",
       "most": "17000000",
       "supply": "16890839.0163424",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GDJ5WMWTH7NFK7ZR7JHJM7RPSBAVLIDBIV36SF6JBNEBEEJJVKFPX2ZO",
@@ -3413,7 +3893,8 @@
       "site": "odin-quantum.com",
       "most": "10000000",
       "supply": "42223932984",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3421,7 +3902,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "1027513800970",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3429,7 +3911,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "221460929321",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3437,7 +3920,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "32568052874",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3445,7 +3929,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "230858913835",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOD:GBLJASVN5SDAG6DMSMDFPTYRMNEX2CVAIZNWXHT5NV4C5GHA6DZ3KQHJ",
@@ -3453,7 +3938,17 @@
       "site": "xvault.stellarmint.io",
       "most": "1000000000",
       "supply": "851449548.4794208",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "ATMTECH:GDGWLZFWBPT7BCSSSIHBOPSA6NMC3XTHVBHQD2B65NPG22KK5L5TTECH",
+      "holders": 182,
+      "site": "atmtech.org",
+      "most": "1000000",
+      "supply": "1000000.08",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3461,7 +3956,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "230823253191",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3469,7 +3965,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "97699086721",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USD:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3477,7 +3974,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "165602227652",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINBANK:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -3485,7 +3983,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "152456.299999",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3493,7 +3992,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "228575262",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3501,7 +4001,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "1971969769",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ROBINHOOD:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -3509,7 +4010,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "150321.8299959",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CYM:GA4NMK22XJXBIMQDLRPE2CPRFGWN2BW6HOTZVTE4KLFKVXNCWEEGNMPD",
@@ -3517,7 +4019,8 @@
       "site": "chayim.xmint.io",
       "most": "451000000000",
       "supply": "450890694044.2574463",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MASK:GBWXYAQ7RQ5DBHRS3VULVCAVLN45CH4OY5OSYGJZP27GAVJMVKJWPLRT",
@@ -3525,7 +4028,8 @@
       "site": "masknetwork.netlify.app",
       "most": "3000000",
       "supply": "2917370.2747578",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3533,7 +4037,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "2385514095625",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EUR:GAZQHJ5U7DLNFSSG6WSCDVNT7H4BLAFCTLCEIQXJH2FJIP67RLJYVBTC",
@@ -3541,7 +4046,8 @@
       "site": "stellarodinx.com",
       "most": "10000000",
       "supply": "1056724237769",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SPCX:GCRCLOGVYMSZN3Q4FXIEW4HKB4S7VVZVUMUHC4U7RFIHN6CXVN5PZERT",
@@ -3549,7 +4055,8 @@
       "site": "nasdaquantum.co",
       "most": "1000000",
       "supply": "3950002749.5084158",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SKYMARINE:GCGPNWU3T276E6SYAEST5C4XKJBF7MU5BZRMPHZJYAXQXCGXW23CV5IY",
@@ -3557,7 +4064,8 @@
       "site": "skymarine.vip",
       "most": "1000000",
       "supply": "989997.999999",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DOGE:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3565,7 +4073,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "3152483114569",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TODD:GDUQEOQHTJ2QJEQMOUTY7ZIHFKOWWJVBIYJW4T7TMDGB2VZEEJJ2LPVP",
@@ -3573,7 +4082,8 @@
       "site": "toddindustries.ca",
       "most": "999999999",
       "supply": "998411823.9005051",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3581,7 +4091,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "2349824037899",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3589,7 +4100,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "7853897939370.3879035",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ADA:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3597,7 +4109,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "16318004684540.2533877",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DOGE:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3605,7 +4118,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "31169870427596.6861298",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ATMGLOBAL:GDQJC5HZKIUFHGYYU22LCSN2XXSFM5RCRIMDRGICAWO5DW5G3UFCWATM",
@@ -3613,7 +4127,8 @@
       "site": "atm-global.net",
       "most": "1000000",
       "supply": "508279999.91944",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3621,7 +4136,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "1403713694166",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3629,7 +4145,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "9975937031",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3637,7 +4154,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "83677867677",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMPAYPAL:GCDRDMMNH2HFFLANV5DOVJY7DJAOVXLLP2FFKKJOVLZWZZLZH4KTMNTY",
@@ -3645,7 +4163,8 @@
       "site": "xlmpaypal.netlify.app",
       "most": "5000000",
       "supply": "4996765.9996862",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3653,7 +4172,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "9656710061492.3879035",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3661,7 +4181,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "10111395981901.3879035",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SOL:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3669,7 +4190,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "1664642826384",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3677,7 +4199,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "4107329509254.4327421",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BNB:GALDWGC5XKHAMY63VDNRDAV4JADFM6RYUQCRG5BCU4OXY5RBIARU3RGU",
@@ -3685,7 +4208,8 @@
       "site": "odin-liquidity.com",
       "most": "10000000",
       "supply": "418386242178",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3693,7 +4217,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "7431509451786",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "JFKSR:GAG7WLUIAV2VEU6WH3OYKNK4BTG2ZT6BMZV43R2AYYJMRFZUIQBQJRJR",
@@ -3701,7 +4226,8 @@
       "site": "jfkennedy.stellarmint.io",
       "most": "99000000000",
       "supply": "98999994419.461492",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SOL:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3709,7 +4235,17 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "556148702951",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "SINGULARITY:GAGLYY7VAEAGWNZ36WVO7RCTWAOWP57LBEAYAQ7GXRF3CHKYRHS76F5R",
+      "holders": 172,
+      "site": "singularity-project.digital",
+      "most": "1000000000",
+      "supply": "999999996.8091587",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3717,7 +4253,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "302080580982",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ADA:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3725,7 +4262,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "806193889716",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NANODOGE:GA64LO3HUEIB7QVWINS6OBIAT7RKCL6VV4WKECMCFYXHU7N22IKVHE6A",
@@ -3733,7 +4271,8 @@
       "site": "nanodoge.tomlhosting.co",
       "most": "100000000000",
       "supply": "99985600185.5101629",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BNB:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3741,7 +4280,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "26902395268",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINAI:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -3749,7 +4289,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "489830.4353518",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3757,7 +4298,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "10257006395679",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "UPXRP:GDPWI3DOKROHPWNC7VMRQMGQ57DYO4LMGTOL57DTOQTJCLZFBO2AUXRP",
@@ -3765,7 +4307,8 @@
       "site": "upxrp.xyz",
       "most": "10000000",
       "supply": "499999999.97951",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3773,7 +4316,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "2639374371",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3781,7 +4325,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "409977141903",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3789,7 +4334,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "696789978119",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3797,7 +4343,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "696793731869",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USD:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3805,7 +4352,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "487290697179",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AUD:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3813,7 +4361,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "714384738341",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "APPLE:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -3821,7 +4370,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "993999949.9999388",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "KUMA:GC2GJGPD2TXNXULSFO2L265Z73PNTDY63WMN5XRXPUQX6EZMX5B2BJXG",
@@ -3829,7 +4379,8 @@
       "site": "kuma.tomlhosting.co",
       "most": "100000000000",
       "supply": "499999231858.0352453",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GBR5LEBEDN6DEPU7VQYINQUY5ICMNS2CV36G45S5BAYXGZ2HIPF4XKS6",
@@ -3837,7 +4388,8 @@
       "site": "stellarodincap.com",
       "most": "10000000",
       "supply": "293484638",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EUR:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3845,7 +4397,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "422073688558",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3853,7 +4406,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "9355240551669",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GAJALNL2LHOKXQYQ7GGGS22WE7TFNYUDCKDSRIY32AYMCW7QIUZGEFU4",
@@ -3861,7 +4415,8 @@
       "site": "stellarodinmed.com",
       "most": "10000000",
       "supply": "42690853741.5",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3869,7 +4424,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "786797842",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3877,7 +4433,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "38983261618",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TXSEAI:GAPRDZZWY3CIRHAXYQIDG4EJXFRBSEF5VERGSLLFARPMKXVJDNPGQ64A",
@@ -3885,7 +4442,8 @@
       "site": "txseai.co",
       "most": "1000000000",
       "supply": "500000999.6452255",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Qplus:GDD5IQO477BEVET6UYDKF6R74WDXWBQIVWUJWYTE6QVJX3GMXSUNMWDO",
@@ -3893,7 +4451,8 @@
       "site": "q.stellarmint.io",
       "most": "17000",
       "supply": "16971.7014306",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GBP:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3901,7 +4460,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "357159568338",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3909,7 +4469,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "88286145014",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3917,7 +4478,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "88922221",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GD57QNNJR6IPYIB57GAIZ22XNLZ7P4IG57MEPKZLWGP7MVEJCPHXEQY6",
@@ -3925,7 +4487,8 @@
       "site": "odin-land.com",
       "most": "10000000",
       "supply": "12985739372",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "META:GA475PS4VV6PA2TOMUIESY5K5BHGXWQGIXOMWOKMJQUWUGLSNZNJMQKT",
@@ -3933,7 +4496,17 @@
       "site": "meta.tomlhosting.co",
       "most": "100000000000",
       "supply": "99999999959.9960668",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "WATMWEALTH:GCN7TOPDPKQLIUS2EA3VL5K72F6BBYYXBQUIR2JIBOSOW5KQFLTSWLTH",
+      "holders": 163,
+      "site": "atm-wealth.org",
+      "most": "1000000",
+      "supply": "5999914428.42",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BOO:GDFKQ7DGVSQPYA2WG32L722PCDREHOBTVVNBNDPMCFTH36XSTA2HEUQF",
@@ -3941,7 +4514,8 @@
       "site": "kingtroll.stellarmint.io",
       "most": "922337000000",
       "supply": "922337203588.6393477",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDG:GCGER6J66MGICENXT32KOK7QA6OQKWUNY4IXOXS4ZXZOWTKWN75TICNN",
@@ -3949,7 +4523,8 @@
       "site": "goldusd.netlify.app",
       "most": "3000000",
       "supply": "2999999.9961055",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PSG:GB2VHPGUSS4TJZHXIFYOJSKJWDSYR3JIUN35M3V7IMB4CTMKSY6MLS4M",
@@ -3957,7 +4532,8 @@
       "site": "pure-stellar.com",
       "most": "100",
       "supply": "99.9908656",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ElvisPresley:GCJIQO5WF7CUD7ZKNV6WH2FT3TJPYCQJEP6UWWNUECOM6CYMWOZXQKE7",
@@ -3965,7 +4541,8 @@
       "site": "elvispresley.stellarmint.io",
       "most": "9000000",
       "supply": "8978221.6099354",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
@@ -3973,7 +4550,8 @@
       "site": "stellarodinhealth.com",
       "most": "10000000",
       "supply": "1894203616681",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "QLM:GAHTT2FUCU3TMUDJ4UGE2V33UTAHV55FCOMGIR44QGPNFP2N7SY7UQLM",
@@ -3981,7 +4559,8 @@
       "site": "qlumens.org",
       "most": "100000000",
       "supply": "99999995.8785171",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ASTRUM:GCPINIYU3KPPL36GTUOCZ6EPLJMEXTJCAH4BYTZDFENOL672QSFHCC6Q",
@@ -3989,7 +4568,8 @@
       "site": "astrumtoken.netlify.app",
       "most": "8900000000",
       "supply": "8898876588.6358631",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RLUSD:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -3997,7 +4577,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "9354352260000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4005,7 +4586,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "900497384.8",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
@@ -4013,7 +4595,8 @@
       "site": "stellarodinhealth.com",
       "most": "10000000",
       "supply": "1881382025851",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CRYPTO:GDS6M34S5FKMJFT37A6RWXSMEJJ2I5KIVIIP4WPVIUO4GDARGTGWRCRY",
@@ -4021,7 +4604,8 @@
       "site": "cryptopresident.org",
       "most": "1000000",
       "supply": "508269992.2599955",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RV:GAPPR6AEOK3R3GIN6N43VO4YVOVYXFT6CI32YALTVJLJ4YGLAV2QFHWI",
@@ -4029,7 +4613,8 @@
       "site": "rv-djt.co",
       "most": "1000000000",
       "supply": "500000749.9777104",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
@@ -4037,7 +4622,8 @@
       "site": "stellarodinhealth.com",
       "most": "10000000",
       "supply": "1017992624889",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4045,7 +4631,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "4502808914500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4053,7 +4640,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "6924129330",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4061,7 +4649,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "1926278119550.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4069,7 +4658,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "1964725091571.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4077,7 +4667,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "1964725091571.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LTC:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4085,7 +4676,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "730479894978",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINQFS:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -4093,7 +4685,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "215879.9999736",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLDLEDGER:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4101,7 +4694,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "6925681540",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4109,7 +4703,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "38100260275",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4117,7 +4712,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "29793006307",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SOL:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4125,7 +4721,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "421226825690",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USD:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4133,7 +4730,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "2644162300000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4141,7 +4739,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "2591279054000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GBP:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4149,7 +4748,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "1798023963500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "OPENSEA:GAJ7C564QKLLR4BKCNHLLWKHXCH5IAKP5LUBGKH5CF5HSUU3AKGCOUDV",
@@ -4157,7 +4757,8 @@
       "site": "stellaropensea.com",
       "most": "900000000000",
       "supply": "899999766711.9854223",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BNB:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
@@ -4165,7 +4766,8 @@
       "site": "stellarodinhealth.com",
       "most": "10000000",
       "supply": "14820787783",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4173,7 +4775,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "30208600540",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4181,7 +4784,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "2009895469154.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4189,7 +4793,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "3837464660",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BNB:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4197,7 +4802,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "56165805231",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ADA:GDCNQ7ZXYD3BLG7BMOVTXA7QXON3CXNGDON2KIOPCHNWH5GGVIAAYVCK",
@@ -4205,7 +4811,8 @@
       "site": "odin-stellar.com",
       "most": "10000000",
       "supply": "2080253344978.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EUR:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4213,7 +4820,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "2115329840000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BLACKRIDGE:GA2B6E5FKKPUHA2SL436DXBOHFSQTXAWNWJ7EJS3N4EMPQA65YUBLACK",
@@ -4221,7 +4829,8 @@
       "site": "blackridgetrust.com",
       "most": "58000000",
       "supply": "57999964.6582112",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
@@ -4229,7 +4838,8 @@
       "site": "stellarodinhealth.com",
       "most": "10000000",
       "supply": "231869914986",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4237,7 +4847,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "1634194736405",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4245,7 +4856,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "148073088800",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4253,7 +4865,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "105669244000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "COINBASE:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -4261,23 +4874,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "989999999.9904657",
-      "locked": true
-    },
-    {
-      "token": "BTC:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
-      "holders": 152,
-      "site": "stellarodinhealth.com",
-      "most": "10000000",
-      "supply": "186416545",
-      "locked": false
-    },
-    {
-      "token": "LTC:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
-      "holders": 152,
-      "site": "stellarodinhealth.com",
-      "most": "10000000",
-      "supply": "18944351673",
-      "locked": false
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Unicorn:GDUEABHYACGKHFSX32GOOHDYIGAFBG7DP62TRRXZWZYIQ7C372BGSROV",
@@ -4285,7 +4883,26 @@
       "site": "q.stellarmint.io",
       "most": "100000000",
       "supply": "99949699.9066805",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BTC:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
+      "holders": 152,
+      "site": "stellarodinhealth.com",
+      "most": "10000000",
+      "supply": "186416545",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "LTC:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
+      "holders": 152,
+      "site": "stellarodinhealth.com",
+      "most": "10000000",
+      "supply": "18944351673",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4293,7 +4910,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "1174615805800",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4301,7 +4919,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "444217735500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4309,7 +4928,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "1056664510000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GB6JJ6RZT2NR34ENZWBZVKI45TQVTDGMWZ7AKBT4E2SBSXJKVHGDUE4A",
@@ -4317,7 +4937,8 @@
       "site": "odin-bank.com",
       "most": "10000000",
       "supply": "1056498945000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GDPSK2M575SIYAXCTVOSJ2JL3IOEFHMR3ELXAHQTZEOXDQZ6Y3IBWVND",
@@ -4325,7 +4946,17 @@
       "site": "stellarodinhealth.com",
       "most": "10000000",
       "supply": "1351487005",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "TMETALS:GAOE7F6N5NVOWJ7SKZ5WHAAK252AGL6JZMFO4CHLW5YLNHAEBMT45FHM",
+      "holders": 150,
+      "site": "ustmetals.com",
+      "most": "1000000",
+      "supply": "999999.9998613",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINMETALS:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4333,7 +4964,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "152891.9999872",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4341,7 +4973,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "6719567414232",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Peace:GAWYQZSCKW74YE5PRZIAORW77F44J2QUVHAWJUC5R7ISF2ONZUPDG5EO",
@@ -4349,7 +4982,8 @@
       "site": "peac-e.online-microscope.com",
       "most": "150000000000",
       "supply": "120261610878.4638367",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MJKING:GDFDAK2SCXTO3ADOX25JXABMNXAY32AX7DR67U2LETP55FK6GDJ4C25J",
@@ -4357,7 +4991,8 @@
       "site": "kingofpop.stellarmint.io",
       "most": "77700000000",
       "supply": "77019914075.0625989",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EX:GAJQBRKPPK65WK53BUSTLQECUAMAC443XRB3XXC6UDGEVM7RJ6TSDKGS",
@@ -4365,7 +5000,8 @@
       "site": "exodus.tomlhosting.co",
       "most": "100000000000",
       "supply": "99999737449.9967",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MelaniaTrump:GDFIQAEZQYSHXGQKTGMQ4O2IPGQF35SDEVBDLYSSRPF5CGENLY3KPSLQ",
@@ -4373,7 +5009,8 @@
       "site": "q.stellarmint.io",
       "most": "10000",
       "supply": "9996.5840845",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LEDGER:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4381,7 +5018,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "686713127",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVERLEDGER:GAJPZV2YI2LBJUCI3A4CEYXTXUKGURA7OUEMPJ5AXEEAS73LGDZR2O4D",
@@ -4389,7 +5027,8 @@
       "site": "odinledger.com",
       "most": "10000000",
       "supply": "6889392110",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINWEALTH:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4397,7 +5036,17 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "100871.9991782",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "Acheron:GBHIQV64FKGO7IBTSHVQ46AEE5HBOALVRXTOWYVTUW2T5ZNVYH2J56SN",
+      "holders": 148,
+      "site": "stellarglobal.org",
+      "most": "21000000",
+      "supply": "20899131.9041622",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "YNDL:GBDKA5GAFPDLXRV6RDPOICJJF3IJHQCUB6IMNSV3P2KAVPHSSW5THCPL",
@@ -4405,7 +5054,8 @@
       "site": "yandal-stellar.com",
       "most": "10000000",
       "supply": "123944.4444445",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DOGEM:GADUHOV4SMQTFMDBUP67WPDM3BMPTYHAKTUZZJSKT7H6J3Z425C7XK4M",
@@ -4413,7 +5063,8 @@
       "site": "dogemom.netlify.app",
       "most": "21000000000",
       "supply": "20981959195.5087676",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PrincessDi:GBABAMQHCBUSAVVSBXWYKME64HBAK63LTL4WWSLHKW44SC72CIVK2KWV",
@@ -4421,7 +5072,8 @@
       "site": "kingofpop.stellarmint.io",
       "most": "99000000000",
       "supply": "98906551633.3416203",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "COPPER:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4429,7 +5081,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "5696029431671",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SPCE:GDA4WXQSWOZGZ7XLVUT43VZ5ZYBDES3EB4LX773RIPF6ZM2U4ESWMCOO",
@@ -4437,7 +5090,8 @@
       "site": "virgingalactic.tomlhosting.co",
       "most": "100000000000",
       "supply": "99999999994.8819717",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RHODIUM:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4445,7 +5099,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "3952896779869",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LMT:GBCDFFU2MBT25YX2TBFS4V2XHIJVTGHGK3H6KGA2NIK7X5NK3UFRC6BQ",
@@ -4453,7 +5108,8 @@
       "site": "liquidmonetary.xmint.io",
       "most": "250000000",
       "supply": "147494503.0721567",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ASXAI:GDL4J6A5KLATZUOVTLSPOOQVQGXBMTH64RN6MILFJ7D6SDEBTFSDJADC",
@@ -4461,7 +5117,8 @@
       "site": "asxai.network",
       "most": "1000000",
       "supply": "2009999.8982724",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMAMAZON:GCFAFN2NTNWFU2F2MRQZLKSNJFIPDMSEQTFOV26LDCTDPSVJNMDD6FYQ",
@@ -4469,7 +5126,8 @@
       "site": "amazontoken.netlify.app",
       "most": "5000000",
       "supply": "4991883.6939989",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NRG:GCM4HE3XO6GUKZIBW4OYWWF7ESBDOSE6I3H4XA3GLYGRMASBI5U6QDEY",
@@ -4477,7 +5135,8 @@
       "site": "powerpact.org",
       "most": "500000000",
       "supply": "500000000",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRICSGOLD:GAWYQZSCKW74YE5PRZIAORW77F44J2QUVHAWJUC5R7ISF2ONZUPDG5EO",
@@ -4485,7 +5144,8 @@
       "site": "peac-e.online-microscope.com",
       "most": "10000000000",
       "supply": "7194217454.4123932",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AMERICAQFS:GA2RY3ZZPRGBWVKFEE3GULAZZN2NE6WSPJOTWVCSUKADDOVOI47PGJBY",
@@ -4493,7 +5153,8 @@
       "site": "marilynamericaqfs.com",
       "most": "10000000",
       "supply": "199999.9999999",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4501,7 +5162,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "3224461955625",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "IBM:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -4509,7 +5171,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "999999999.999922",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4517,7 +5180,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "1088413132110",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4525,7 +5189,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "1976411562491",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MJ:GBXS6XT4HFFZEEAERU3XN5QRHKRB43AVMAGZI56IYEOXIV6B4QNQAUTB",
@@ -4533,7 +5198,8 @@
       "site": "q.stellarmint.io",
       "most": "10000000",
       "supply": "9783511.7289346",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "IRIDIUM:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4541,7 +5207,17 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "1976455322491",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "BONDS:GCGOWPAUMXDK6723W4BC5KIGVGGSRWY6DLU6TYA624PJWHZTVZ62BVJB",
+      "holders": 134,
+      "site": "qbonds.co",
+      "most": "1000000000",
+      "supply": "500109999.955384",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4549,7 +5225,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "3638834087069.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4557,7 +5234,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "26335661665",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4565,7 +5243,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "4534888363445.4327421",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4573,7 +5252,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "1303184325888",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USD:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4581,7 +5261,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "3977193435698.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "COMPANIES:GBRLWPQIH4U2K2ZDEZUUMX6VMZDMAIFM7WEXABXJAVVF3FNQGRB3U4CD",
@@ -4589,7 +5270,17 @@
       "site": "mrpool99.com",
       "most": "100000",
       "supply": "99999.9999983",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "XLMALGO:GDXMDPGLQYHO3S6XBA4MUMLYZPNB2765CS5EOXZ4TTBDGD6VSUM2Q4OW",
+      "holders": 133,
+      "site": "xlmalgo.netlify.app",
+      "most": "5000000",
+      "supply": "4999899.9882905",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4597,7 +5288,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "1789596958031.4775807",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4605,7 +5297,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "3052163032",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4613,7 +5306,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "4534718320313.4327421",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4621,7 +5315,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "434393914933",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EUR:GBGCDUEF3XBUIX4HZX4XGPEHQ2BVPNCP4SW4PDEAXXL7LD243W2BY3BY",
@@ -4629,7 +5324,8 @@
       "site": "odin-heal.com",
       "most": "10000000",
       "supply": "3705422406124.9551614",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4637,7 +5333,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "779030008479",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4645,7 +5342,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "779030038679",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USD:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4653,7 +5351,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "450645554563",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XXBRIDGE:GBTPC4LEYYXTDN6XQUHRCT2GFK4F4M5FRCZBFGAQCFRTUOSKP5M3EGAB",
@@ -4661,7 +5360,8 @@
       "site": "xxbridge.co",
       "most": "100000000",
       "supply": "500004999.991239",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "QFACTORY:GDH3V2F2Y5OGN5L4CA573NRKI34GO4MGD464QZ7MX2GVIXFZQ6ODFD6U",
@@ -4669,7 +5369,8 @@
       "site": "quantumfactory.cc",
       "most": "111111111",
       "supply": "111111111",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LOVE:GB72BLGINMRFRFUNHQGP6NY5SEUTAAKQJK6JHLTANYZQOLK4P7QD7V4S",
@@ -4677,7 +5378,8 @@
       "site": "iloveyou.stellarmint.io",
       "most": "100000000000",
       "supply": "88030522898.3882527",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BRICSMETALS:GDCWYWQQYTDXRF35PH4EJMWMZ6WNWU2RHRV5UXZ3HOWATXEP7OVVXQFS",
@@ -4685,7 +5387,8 @@
       "site": "bricsmetal.co",
       "most": "200000000000",
       "supply": "500099999.93509",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4693,7 +5396,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "544088071648",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4701,7 +5405,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "95566688946",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4709,7 +5414,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "790579335454",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ODINWIN:GATQXMZOYZ4MISDTEAPEW4WCCNZBGU6JM4XZFY5OAOBHZQMWRWKEGXTP",
@@ -4717,7 +5423,8 @@
       "site": "odin-win.com",
       "most": "10000000",
       "supply": "250000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4725,7 +5432,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "18728663948",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PALLADIUM:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4733,7 +5441,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "72293426156",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GBP:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4741,7 +5450,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "257625086450",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ISOCRYPTO:GBRLWPQIH4U2K2ZDEZUUMX6VMZDMAIFM7WEXABXJAVVF3FNQGRB3U4CD",
@@ -4749,7 +5459,8 @@
       "site": "mrpool99.com",
       "most": "100000",
       "supply": "100000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TESLA:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -4757,7 +5468,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "995000000",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AUT:GB46SACEEWEAVHALOU37C5R563AATD76O6OFO5WU2QVLS2RPK2FW6AYA",
@@ -4765,7 +5477,8 @@
       "site": "au-treasury.co",
       "most": "100010001",
       "supply": "500000999.97521",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4773,7 +5486,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "237177830761",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NCSWIC:GCYPMOD6QK7RO4OJJVEKG77FNYG6KCSFYFLZWWBHLMD23SADCFBXU3W3",
@@ -4781,7 +5495,8 @@
       "site": "jesuschrist.stellarmint.io",
       "most": "17000000",
       "supply": "16983802.1726018",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SOL:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4789,7 +5504,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "133193378",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BCH:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4797,7 +5513,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "23967326",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LTC:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4805,7 +5522,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "231705561",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "EUR:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4813,7 +5531,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "328229256168",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GAPUHFIRY26SFDM4IBICDOXNVF2GKRFKQSQWFW2YTNUERGBSE4SHBUR4",
@@ -4821,7 +5540,8 @@
       "site": "stellarodinmetals.com",
       "most": "10000000",
       "supply": "19794115716",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "HARDASSETS:GBRLWPQIH4U2K2ZDEZUUMX6VMZDMAIFM7WEXABXJAVVF3FNQGRB3U4CD",
@@ -4829,7 +5549,8 @@
       "site": "mrpool99.com",
       "most": "100000",
       "supply": "99998.9999947",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RippleNet:GA2NUW7ELBZIKTGV7C4F2YULHDHW3RWHQVEHUWIRR7MHAOSQMYVI4QVR",
@@ -4837,7 +5558,8 @@
       "site": "ripplenet.netlify.app",
       "most": "10000000",
       "supply": "999859.9781447",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XAUT:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4845,7 +5567,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "141156890",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMVISA:GCHSD7VLULI7BPKGWZYXGM57B3LWLBG63BRDOKNFI6AMGB6QVWHSZOOO",
@@ -4853,7 +5576,8 @@
       "site": "xlmvisa.netlify.app",
       "most": "3000000",
       "supply": "2998999.9999853",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4861,7 +5585,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "9331637",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BNB:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4869,7 +5594,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "17587644",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ADA:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4877,7 +5603,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "8864484898",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SUPERHERODOG:GAOR3WIILP444NYVWUBNAVHECVEHSWRYAQEA2RN77PMWVVAVK5GYX4SA",
@@ -4885,7 +5612,8 @@
       "site": "stellarhead.stellarmint.io",
       "most": "100000000000",
       "supply": "5686845997.5227096",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LMEXLM:GAHXNHINLMFGQSCE5QJR65IBENVKUWZOXNX3V4JU6GA343TUD2F56Z4U",
@@ -4893,7 +5621,8 @@
       "site": "limitededitionxlm.netlify.app",
       "most": "1000000",
       "supply": "998916.6828803",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDT:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4901,7 +5630,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "4497444086",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4909,7 +5639,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "4492450796",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AUD:GCVZIXZC6BEN2WH77SZMBHBPHQRB5ZNZOFHOBMMHT76ABFNIQ53WF6NC",
@@ -4917,7 +5648,8 @@
       "site": "stellar-odinai.com",
       "most": "10000000",
       "supply": "261692147668",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BTC:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4925,7 +5657,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "1197698",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NESARA:GBVYYXBAUBVQVRNECQZOOUZWH7SMSQUBIB6O6PU7LAO5ALDW3NTSQPDE",
@@ -4933,7 +5666,8 @@
       "site": "jesuschrist.stellarmint.io",
       "most": "17000000",
       "supply": "16999999.9978572",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NETSKOPE:GCXG2ZNOZZLHDM7NBRDGKQNK6OTOOTLBLRZSEDC4XI2E725ZQ4BLVRXN",
@@ -4941,7 +5675,8 @@
       "site": "iposale.xyz",
       "most": "10000000",
       "supply": "10000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NEXTERA:GCXG2ZNOZZLHDM7NBRDGKQNK6OTOOTLBLRZSEDC4XI2E725ZQ4BLVRXN",
@@ -4949,7 +5684,8 @@
       "site": "iposale.xyz",
       "most": "10000000",
       "supply": "10000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PROCORE:GCXG2ZNOZZLHDM7NBRDGKQNK6OTOOTLBLRZSEDC4XI2E725ZQ4BLVRXN",
@@ -4957,7 +5693,8 @@
       "site": "iposale.xyz",
       "most": "10000000",
       "supply": "10000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GESARA:GAYSO6OO2X3C5VPEUH6PJV6EJ23MQZG3FA5WQAWPWRI3X5BOFDXYO46G",
@@ -4965,7 +5702,8 @@
       "site": "jesuschrist.stellarmint.io",
       "most": "17000000",
       "supply": "16999605.4298112",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GESTATE:GDCBPLO7V6M2C4LTZGAIVMLAQCBUYD2TWAUHWQAK7WJDWDFHPSETDXGG",
@@ -4973,7 +5711,8 @@
       "site": "guardian-estate.digital",
       "most": "900000000000",
       "supply": "900000000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -4981,7 +5720,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "6496751722",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FLEXPORT:GCXG2ZNOZZLHDM7NBRDGKQNK6OTOOTLBLRZSEDC4XI2E725ZQ4BLVRXN",
@@ -4989,7 +5729,8 @@
       "site": "iposale.xyz",
       "most": "10000000",
       "supply": "10000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LVG:GCTWA2QG63KDEUGNYGHQT6ES3E25SNWPKS2A4NFXLRB5XQIQBLWJUISH",
@@ -4997,7 +5738,17 @@
       "site": "kabbalah.stellarmint.io",
       "most": "333000000",
       "supply": "95995559.5138966",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "XLMNetwork:GDPGCVFY5JPGVG2A2YENTJXBYGUTG2FHU4W2ZQJ4WIYSBKSVAK4QBAZJ",
+      "holders": 121,
+      "site": "networkstellar.netlify.app",
+      "most": "10000000",
+      "supply": "9999999.9990616",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GCLX4PEGBQNHJMZOK4SDPK7KZUSQTDOUNR3BCKMQFYSHBKZVOMAORSYM",
@@ -5005,7 +5756,8 @@
       "site": "stellarodinwealth.com",
       "most": "10000000",
       "supply": "3025409909",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CHIME:GCXG2ZNOZZLHDM7NBRDGKQNK6OTOOTLBLRZSEDC4XI2E725ZQ4BLVRXN",
@@ -5013,7 +5765,8 @@
       "site": "iposale.xyz",
       "most": "10000000",
       "supply": "10000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "STAR:GBHFN77XPSEOI5TO6Y5L64B3ETXW4QZZBMVKO65KBMXVAWAETB7U4USB",
@@ -5021,15 +5774,8 @@
       "site": "starburst.tomlhosting.co",
       "most": "671000000",
       "supply": "670023382.4763941",
-      "locked": false
-    },
-    {
-      "token": "EITG:GAESFYN2EJDELM56RMDHS3R7GGUT7M5J64ZRINRAHGEC7CWQKOD22EQM",
-      "holders": 119,
-      "site": "eitgtoken.com",
-      "most": "5000000000",
-      "supply": "4999990150.6944728",
-      "locked": true
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "God:GCCNQ5V3GZSXJSOT2I2LXZAYI5AXB2S24TVQHWIZSPHK3OJAX2K3Y6I4",
@@ -5037,7 +5783,17 @@
       "site": "q.stellarmint.io",
       "most": "7000000",
       "supply": "6977481.5337568",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "EITG:GAESFYN2EJDELM56RMDHS3R7GGUT7M5J64ZRINRAHGEC7CWQKOD22EQM",
+      "holders": 119,
+      "site": "eitgtoken.com",
+      "most": "5000000000",
+      "supply": "4999990150.6944728",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AMAZON:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -5045,7 +5801,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "999997999.999585",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MICROSOFT:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5053,7 +5810,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "114355269600",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMe:GAXKPUOUANBYIU7T2F3P6P2LVJJ7LN27JZ4JUB4JBZXNURHM3XS2VGD4",
@@ -5061,7 +5819,8 @@
       "site": "xlmethereal.netlify.app",
       "most": "10000000",
       "supply": "9999947.3684211",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NFIUM:GD76B36XOOH432PICDIVEOD4RU7TEFJ5DZVA2C5MW5LKTSCARK45V3DB",
@@ -5069,7 +5828,8 @@
       "site": "nafuloo.com",
       "most": "30000000000",
       "supply": "29999997979.2642188",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "USDC:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5077,7 +5837,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "90288387000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "BNB:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5085,7 +5846,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "16243646250",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ZYW:GC4PARNQUIT3HPS2RZ2QA45RPM6KEPHW4VWCFLFZGGUIYFQJW72OGZW7",
@@ -5093,7 +5855,8 @@
       "site": "zywi.xmint.io",
       "most": "9800000012",
       "supply": "9799529488.6734886",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LAMBO:GBR423JI7TKDWJ677ZMU757W2OGE2MY5NNRDFHW7PI2U5YXMDT67NUYV",
@@ -5101,7 +5864,8 @@
       "site": "lambotoken.netlify.app",
       "most": "4000000",
       "supply": "3995333.332662",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "LGB:GDUX3WTM4USZWD2ERSFCLVCDM4OHJU5RFA4JG2GMNEMN5UAXF3UDOR7H",
@@ -5109,7 +5873,17 @@
       "site": "lgb.tomlhosting.co",
       "most": "900000000000",
       "supply": "899999999947.4959253",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "XLMAQUARIUS:GCGLCZ4VDJU3MD7ZOXVLFQERIWOF56NRHT76TW6A7UFQKOHF4BHSXFDV",
+      "holders": 117,
+      "site": "stellarstarsigns.stellarmint.io",
+      "most": "2500000",
+      "supply": "2500000",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NVIDIA:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5117,7 +5891,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "48078984000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "APPLE:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5125,7 +5900,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "58475745000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GCQTHH73Z3HSQHN6XXDPGSI4YSHATSTI2FP75YQBVXC3QWYJYIFZJUMW",
@@ -5133,7 +5909,8 @@
       "site": "yandal-stellarminerals.co",
       "most": "10000000",
       "supply": "500000749.9947277",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RUSSIA:GDG2VCPSXSCHFQHJW55MLEUJTSW4GXIL6W66AMYEOWTBCC47ZP2LH7TO",
@@ -5141,7 +5918,8 @@
       "site": "stellareurope.stellarmint.io",
       "most": "146000000",
       "supply": "145999982.5441597",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Exodus:GCP6O2ACPG5J3NQNNDCW2CFAPI2LVW2ABMY3YUHCFJKIKB3WGRQRU3XV",
@@ -5149,7 +5927,17 @@
       "site": "stellarexod.co",
       "most": "1000000",
       "supply": "500759758.7537287",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "XLMMATIC:GD46GYILIGKHDEGEN4UT2LBC6BQYFTBC3VXTJUXASMD7XRADMZZMQUNR",
+      "holders": 117,
+      "site": "xlmmatic.netlify.app",
+      "most": "5000000",
+      "supply": "4995999.9977977",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GOLD:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5157,7 +5945,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "495418750",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CBD:GD65F75VLC7RI7V4BG3VERGEI6VIW33YAE75TUPXTF3P3S7GKPF553IW",
@@ -5165,7 +5954,8 @@
       "site": "xvault.stellarmint.io",
       "most": "5000000000",
       "supply": "514965905.8204509",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RainbowXLM:GCJ6EUCUM5NQR2CMPJ5CYBSRLSBRQJMEUXZLX6CFV7X2FSZCGDUFKN5F",
@@ -5173,7 +5963,8 @@
       "site": "rainbowxlm.netlify.app",
       "most": "9999999",
       "supply": "9779665.5557175",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "UMC:GBRTQLE7A4RTN4XLMAQU22X4CF6CDXKQ5SS7TE2TEY4DKMEQ57U7JTWL",
@@ -5181,7 +5972,8 @@
       "site": "universalmedia.xmint.io",
       "most": "100000000000",
       "supply": "98910174049.9084014",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GROW:GC3POEBC6K4DHIXD4G2DU24YVN5O4PJC557VLWMCHNYUUDFMJLO3GROW",
@@ -5189,7 +5981,8 @@
       "site": "growstellar.app",
       "most": "1000000000",
       "supply": "1000000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "2Pac:GBFEO2LQ565FHEFLXNX6UAFWMXBVHQIR2P6MREE5K43FRYPF6F6RYGGU",
@@ -5197,7 +5990,8 @@
       "site": "q.stellarmint.io",
       "most": "17000000",
       "supply": "16801996.0133511",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SAVE:GBWKWJTPYLDEIUZ3EZ34HGXWRQ4R6DUCNLG5SIT72RL243IJZLLG5UOJ",
@@ -5205,7 +5999,8 @@
       "site": "savetoken.net",
       "most": "115000000",
       "supply": "3015831.2956081",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "COPPER:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5213,7 +6008,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "81396207370",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PLATINUM:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5221,7 +6017,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "108529623660",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "IRIDIUM:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5229,7 +6026,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "21606716500",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PALLADIUM:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5237,7 +6035,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "40698586025",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NICKEL:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5245,7 +6044,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "40698586025",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ETH:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5253,7 +6053,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "1297836800",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "POTATODOG:GA7DR7OUA2KTCDG26YPHRE4EFJHFX4OF4XDVZXNIZE5L3CSUG7QNOSKL",
@@ -5261,7 +6062,8 @@
       "site": "potatodog.network",
       "most": "88888888",
       "supply": "35369630.475608",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "FEDBRIDGE:GBEPEYQS2PSAQMS27NLOZRJGFAOD7A2BKJ2OXYTUXBKALIEZP4CSYUSD",
@@ -5269,7 +6071,8 @@
       "site": "fedbridge.co",
       "most": "1000000",
       "supply": "500109999.5686",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SILVER:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5277,7 +6080,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "5863409000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "RHODIUM:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5285,7 +6089,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "50832828795",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "AMAZON:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5293,7 +6098,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "70151486400",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLM:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5301,7 +6107,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "193465245000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XRP:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5309,7 +6116,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "108340562400",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "WWW:GDPJOY5G4XX5KMNHBJNT2KN7EM3Y2U2OG52Z7Q4DK2HZHBOVYOC3WWWW",
@@ -5317,7 +6125,8 @@
       "site": "www-djt.co",
       "most": "100000000",
       "supply": "500099999.94207",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XQK:GDUGZMMPBRARDI3G6LIFATG5LEHP3T3MIW7MKZK65GCUANUOW5RVIUWI",
@@ -5325,7 +6134,17 @@
       "site": "xquake.stellarmint.io",
       "most": "100000000000",
       "supply": "99999010942.9639187",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "WATMTECH:GDGWLZFWBPT7BCSSSIHBOPSA6NMC3XTHVBHQD2B65NPG22KK5L5TTECH",
+      "holders": 112,
+      "site": "atmtech.org",
+      "most": "1000000",
+      "supply": "107407727.945",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TESLA:GAD4ZUCZZKL2BADYPKVXVLPCX53XB4QBX6VE3SU42DW7NELQPVTPBBJS",
@@ -5333,7 +6152,8 @@
       "site": "robinhood-chain.com",
       "most": "500000000",
       "supply": "36107184400",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TITANIUM:GA57AA5RIZYEIKNI3GYFG2COEBW5JYL4CW2VXKZD6FQDVPRQWC2S74SF",
@@ -5341,7 +6161,8 @@
       "site": "odinqfs.com",
       "most": "10000000",
       "supply": "10630776110",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMGOOGLE:GCPAA54GJU7O6G7HF5YQCSLVATUEVEXQ5ZQKMSDFHI7U32O3W3SZLHVH",
@@ -5349,7 +6170,8 @@
       "site": "googlexlm.netlify.app",
       "most": "3000000",
       "supply": "2999999.9992708",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "WXLM:GBCIDZ2IMJUMM4YOLEOVXDUFIIOEBI4F23ALJPBVRM6IXJDPROZE4EAV",
@@ -5357,7 +6179,17 @@
       "site": "wrappedlumen.netlify.app",
       "most": "1000000000",
       "supply": "999886072.2186962",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "XLM1111:GANDYBB6ZOPEK4RTFKK4FB2LDKWVAOXWFSZKF7ZQMGII5JFRBQ73DOYF",
+      "holders": 110,
+      "site": "stellarstarsigns.stellarmint.io",
+      "most": "110011",
+      "supply": "109763.0265931",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ASXQFS:GA3DGKWZ5SCDBKHMCNBL6NFIFQ4466ADOSLCSWNUAP4Y3MAFBVBV665Y",
@@ -5365,7 +6197,8 @@
       "site": "qfsasx.co",
       "most": "1000000",
       "supply": "500000999.9939869",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "DOGETTWINS:GA64SBZKD4ZH6OVZNNZ6GWMJJZGCRYDEDNNNSLZITT2Q7HB4CDZ2DCT7",
@@ -5373,7 +6206,8 @@
       "site": "stellarhead.stellarmint.io",
       "most": "10000000000",
       "supply": "339619550.7060476",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ASXQ:GBHGXJLPPMU2TUGPJLSIX6YPBSGJQT2H56Z56HB7A5JTLRMKNGZS7EYF",
@@ -5381,7 +6215,8 @@
       "site": "asxq.network",
       "most": "1000000",
       "supply": "500004999.9915",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "SHIBGOD:GAS3SAAWJUCFOQSCTMS7Y75LS6L7HDF5TCHC5PNYRDYFUQKO5WEKYQMS",
@@ -5389,7 +6224,17 @@
       "site": "q.stellarmint.io",
       "most": "900000000000",
       "supply": "899930161693.7604579",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "XLMEXPERT:GAMHEXLZHG2WZ33TUOE2AD4Y3DCBOBFQ3U2J6G7GHMURVIU7PWAX2MVE",
+      "holders": 109,
+      "site": "stellarexpert.netlify.app",
+      "most": "5000000",
+      "supply": "4997000",
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "x402:GDKWQQIS4JYN3CSSYKUQQWCKOLJQQ66Z3C7M4YDE5DVOZUJLOUBO2X42",
@@ -5397,7 +6242,8 @@
       "site": "www.project-x402.com",
       "most": "1000000000",
       "supply": "1000000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ATMQFS:GBN32NWNGSTVQOFKEASS4OEIVLBXJEAW7TLAUCQRNOIZXTXRWLP4UQFS",
@@ -5405,7 +6251,8 @@
       "site": "atmqfs.org",
       "most": "1000000",
       "supply": "500001999.998367",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GoldXLM:GDO5WPR75EEFOH6HVFXE2PKF774XNVOGV752XIIYRHCBM2JYR45I4M4P",
@@ -5413,7 +6260,8 @@
       "site": "goldxlm.netlify.app",
       "most": "3000000",
       "supply": "2992362.8792957",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XSV:GCUBLYSFCJBMKGY5IUEAAR35WQOJDE432IO5DILPOMXNVAS5O7R6NF7S",
@@ -5421,7 +6269,8 @@
       "site": "satverb.xmint.io",
       "most": "896745321000",
       "supply": "396347092584.1553065",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "ASXBonus:GC52HSQKIPKE5C6GIC6YFU7GZJVN6KVTGWTWWVUYJ5GX2EL7LO63WBFX",
@@ -5429,7 +6278,8 @@
       "site": "asxbonus.health",
       "most": "1000000",
       "supply": "4999999.9720926",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "GRAYSCALE:GBANKIUDMQ5G3EMG6DTQO5P4X3V5UVGRBMKWRAEZX4YTLF3J7BALGHE4",
@@ -5437,7 +6287,8 @@
       "site": "nasdaq.company",
       "most": "1000000000",
       "supply": "1000000000",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "METALS:GDS6M34S5FKMJFT37A6RWXSMEJJ2I5KIVIIP4WPVIUO4GDARGTGWRCRY",
@@ -5445,7 +6296,8 @@
       "site": "cryptopresident.org",
       "most": "1000000",
       "supply": "500109999.1616746",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "VisaXLM:GAJJ5C323GTFHMFGRKNJ7GAG4UH7EI6RIFDF4NXUHOI6WRNA5ODTOYMP",
@@ -5453,7 +6305,8 @@
       "site": "visaxlm.netlify.app",
       "most": "3000000",
       "supply": "2999987.4926429",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NYSE:GCXBBSXJETM32BY2CL34ESF4P22EF4UPEUKC45I4V2YILERI33CXW4TP",
@@ -5461,7 +6314,8 @@
       "site": "nyse.co.com",
       "most": "1000000000",
       "supply": "999999999.9919427",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "Ral:GDIPUPLA4BOINFWB4TQURSOUCGSUYTCB7BC6XBXH7ZRY454R2GN2UTHV",
@@ -5469,7 +6323,8 @@
       "site": "rallets.xmint.io",
       "most": "404000000",
       "supply": "403999999.02551",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMFORD:GDYQ4J76NUUSA2WISSGFE6JE4S52WB7VJWMEW2E4JVIIXP23VREFKIOE",
@@ -5477,7 +6332,8 @@
       "site": "stellarford.netlify.app",
       "most": "5000000",
       "supply": "4999784.8204606",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "MCXLM:GATHJ6UOCEWRZH2KUU2DXN2CROFOWS4GZHCJYIILW3RY3GOXT6BZKC2K",
@@ -5485,7 +6341,17 @@
       "site": "mcxlm.netlify.app",
       "most": "3000000",
       "supply": "2999966.6664084",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
+    },
+    {
+      "token": "ODINSANTA:GBCNZOLQDTKR34K7XFON3FMMEHWPGN6I22DV6DNVNYBDHAMYUNIC4VBT",
+      "holders": 104,
+      "site": "odin-santa.com",
+      "most": "10000000",
+      "supply": "150000",
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "PrincessDi:GB64CW6XS3652Q7C7VR3YDWSTR3UOVRBUJDP7XJ5OIB6OYM4QJWYZQ76",
@@ -5493,7 +6359,8 @@
       "site": "elvispresley.stellarmint.io",
       "most": "250000000",
       "supply": "249987859.7616778",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "XLMPROTOCOL:GA5WFCBKZFATKE7QLBD7Q6T5D24CVAA2WGSNB6AV7Z7CQHFWRB4HXERE",
@@ -5501,15 +6368,8 @@
       "site": "stellarprotocol.netlify.app",
       "most": "5000000",
       "supply": "4999799.9999583",
-      "locked": true
-    },
-    {
-      "token": "ODINSANTA:GBCNZOLQDTKR34K7XFON3FMMEHWPGN6I22DV6DNVNYBDHAMYUNIC4VBT",
-      "holders": 102,
-      "site": "odin-santa.com",
-      "most": "10000000",
-      "supply": "150000",
-      "locked": false
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "TRA:GBC3ULUE7HR77DZ6S74UQXSX7AUK6LCD4GWCACIN4VRBPAAZDDBODTRA",
@@ -5517,7 +6377,8 @@
       "site": "trueanchor.life",
       "most": "36900000",
       "supply": "36899998.9999812",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "A1776:GDPBWWYQDAQ3DHLL7DXF6GKXP5CYCFWTCXHD4KBCPKLGL6WB66M3W7F5",
@@ -5525,7 +6386,8 @@
       "site": "lifestyletokens.stellarmint.io",
       "most": "5000000000",
       "supply": "199874613.3329262",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "CIRCLEBANK:GATCIZ3B3SOFBDP5MG5JFME4IWYHMCX54ER4SRP73HOT2QJHPREJBANK",
@@ -5533,7 +6395,8 @@
       "site": "circlestellar.org",
       "most": "250000000",
       "supply": "500000000",
-      "locked": false
+      "locked": false,
+      "readAt": "2026-12-25T12:13:28.556Z"
     },
     {
       "token": "NikolaTesla:GDAH6RB2TQXCQD37J6X77L2M35ILIOO2T6NCGUMBLGRZTQH5VIK7W5OK",
@@ -5541,7 +6404,8 @@
       "site": "elvispresley.stellarmint.io",
       "most": "369",
       "supply": "368.9999934",
-      "locked": true
+      "locked": true,
+      "readAt": "2026-12-25T12:13:28.556Z"
     }
   ]
 }

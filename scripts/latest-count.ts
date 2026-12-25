@@ -1,6 +1,7 @@
 /**
  * The page has the count of last Sunday, and this repository an older one. So before the
- * page is built again, this takes over the count that is on it, if that one is newer.
+ * page is built again, or the next count starts, this takes over the one that is on the page,
+ * if it is newer.
  *
  *   node scripts/latest-count.ts <address of the published count>
  */

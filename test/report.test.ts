@@ -65,13 +65,12 @@ suite('the report', () => {
   test('has what the website of the team promises', async () => {
     const room = new Pretend();
     const token = `ROOM:${room.issuer}`;
-    const promised = [
-      { token, site: 'room.example', most: '999.5', supply: '1000', locked: false },
-    ];
+    const found = { site: 'room.example', most: '999.5', readAt: '2026-12-24T00:00:00Z' };
+    const promised = [{ token, supply: '1000', locked: false, ...found }];
     room.network.census = { ...COUNT, promised };
     const report = await read(room);
-    assert.equal(report.promised, 9_995_000_000n);
-    assert.equal(JSON.parse(toJson(report)).promised, '999.5');
+    assert.equal(report.promised?.most, 9_995_000_000n);
+    assert.deepEqual(JSON.parse(toJson(report)).promised, found);
     room.network.census = COUNT;
     assert.equal((await read(room)).promised, undefined);
   });

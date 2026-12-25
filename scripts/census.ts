@@ -13,7 +13,8 @@
  * look the same in both kinds of files.
  *
  * Last it reads what the teams of larger tokens say about themselves, in the stellar.toml of
- * their websites.
+ * their websites. Some of them turn away whole data centres, and GitHub has its computers in
+ * those. A website that does not answer has taken nothing back, so what it said last counts.
  *
  *   node scripts/census.ts [number of buckets, for a quick try]
  *
@@ -25,6 +26,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { Asset, StellarToml, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import last from '../data/mainnet-census.json' with { type: 'json' };
 import { fromUnits, toUnits } from '../src/amount.ts';
 import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
 import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
@@ -37,8 +39,10 @@ const MANY = 100;
 const MOST_OF_ALL = 922_337_203_685;
 /** Websites are asked side by side, because thousands of them are gone. */
 const SITES_AT_ONCE = 100;
-/** No such name, no such file, or a file that nobody can read. Asking again does not help. */
-const FINAL = /ENOTFOUND|ENODATA|status code 4[01]\d|invalid/i;
+/** There is no such name, or no such file. What was in it once does not count any more. */
+const GONE = /ENOTFOUND|ENODATA|status code 4(04|10)/;
+/** It turns us away, or nobody can read the file. Asking again does not help. */
+const REFUSED = /status code 4[01]\d|invalid/i;
 
 /** Remembers a great many keys by their 64-bit hashes. */
 class Seen {
@@ -210,10 +214,15 @@ async function again<T>(what: string, task: () => Promise<T>): Promise<T> {
   }
 }
 
+/** Node says in a short code what went wrong. */
+type Coded = Error & { code?: string };
+
 const dns = new Resolver({ timeout: 3000, tries: 3 });
+/** Why websites did not answer, and how many of them. */
+const silent = new Map<string, number>();
 
 /** What a team says about its tokens in the stellar.toml of its website. */
-async function tomlOf(site: string) {
+async function tomlOf(site: string): Promise<StellarToml.Api.StellarToml | 'gone' | 'silent'> {
   for (let attempt = 1; ; attempt++) {
     try {
       // Without this, the names that are gone hold up the others. Node looks up four at a time.
@@ -221,7 +230,13 @@ async function tomlOf(site: string) {
       const options = { timeout: 15_000, allowedRedirects: 3 };
       return await StellarToml.Resolver.resolve(site, options);
     } catch (error) {
-      if (attempt === 3 || FINAL.test((error as Error).message)) return undefined;
+      const { message, code, cause } = error as Coded & { cause?: Coded };
+      if (GONE.test(message)) return 'gone';
+      if (attempt === 3 || REFUSED.test(message)) {
+        const why = code ?? cause?.code ?? message.split(/ - |: /)[0]!;
+        silent.set(why, (silent.get(why) ?? 0) + 1);
+        return 'silent';
+      }
       await sleep(4000 * attempt);
     }
   }
@@ -335,20 +350,28 @@ const trusted = [...holders].filter(([, count]) => count >= MANY).map(([name]) =
 const withSite = trusted.filter((name) => sites.has(issuerIn(name)));
 const bySite = Map.groupBy(withSite, (name) => sites.get(issuerIn(name))!);
 /** Tokens whose own team says that there will never be more than so many, see SEP-1. */
-const promises = new Map<string, { site: string; most: string }>();
+const promises = new Map<string, { site: string; most: string; readAt: string }>();
+const now = new Date().toISOString();
 let answered = 0;
 await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
   const file = await tomlOf(site);
-  if (!file) return;
+  if (file === 'gone') return;
+  if (file === 'silent') {
+    const before = last.promised.filter((one) => one.site === site && names.includes(one.token));
+    for (const one of before) promises.set(one.token, one);
+    return;
+  }
   answered++;
   for (const { code, issuer, fixed_number, max_number } of [file.CURRENCIES ?? []].flat()) {
     const name = `${code}:${issuer}`;
     const most = Number(fixed_number ?? max_number);
     if (!names.includes(name) || !(most > 0 && most < MOST_OF_ALL)) continue;
-    promises.set(name, { site, most: fromUnits(toUnits(most.toFixed(7))) });
+    promises.set(name, { site, most: fromUnits(toUnits(most.toFixed(7))), readAt: now });
   }
 });
-console.log(`${answered} of ${bySite.size} websites answered, ${promises.size} promises`);
+const kept = [...promises.values()].filter((one) => one.readAt !== now).length;
+console.log(`${answered} of ${bySite.size} websites have a file. The silent ones:`, silent);
+console.log(`${promises.size} promises, ${kept} of them from earlier counts`);
 
 /** Both amounts are in tokens here, not in units. */
 const promised: {
@@ -358,8 +381,9 @@ const promised: {
   most: string;
   supply: string;
   locked: boolean;
+  readAt: string;
 }[] = [];
-await inParallel([...promises], 2, async ([name, { site, most }]) => {
+await inParallel([...promises], 2, async ([name, { site, most, readAt }]) => {
   const [code, issuer] = name.split(':') as [string, string];
   const supply = fromUnits(await again(name, () => supplyOf(net, new Asset(code, issuer))));
   promised.push({
@@ -369,13 +393,14 @@ await inParallel([...promises], 2, async ([name, { site, most }]) => {
     most,
     supply,
     locked: locked.has(issuer),
+    readAt,
   });
 });
 
 const result = {
   network: 'mainnet',
   ledger: state.currentLedger,
-  readAt: new Date().toISOString(),
+  readAt: now,
   buckets: chosen.length,
   bytesRead: seen.bytes,
   entriesRead: seen.entries,

@@ -19,6 +19,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Where a website does not answer, the new count keeps what it said in the last one.
+      - run: node scripts/latest-count.ts https://mithileshofficial06.github.io/dudkey/census.json
       - run: node --max-old-space-size=12000 scripts/census.ts
       - uses: actions/upload-artifact@v7
         with:

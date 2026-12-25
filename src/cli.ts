@@ -83,7 +83,10 @@ async function showWays(token: Asset): Promise<void> {
   say(`${code} on ${net.network.name}, ledger ${ledger.toLocaleString('en')}`);
   say(`${net.link('asset', `${code}-${issuerOf(token)}`)}\n`);
   say(`There are ${pretty(supply)} ${code}.`);
-  if (promised) say(`The website of its team says never more than ${pretty(promised)}.`);
+  if (promised) {
+    const { most, readAt } = promised;
+    say(`Never more than ${pretty(most)}, said the website of its team on ${readAt.slice(0, 10)}.`);
+  }
   say();
   listWays(report);
 }

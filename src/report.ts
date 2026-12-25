@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits } from './amount.ts';
-import { promiseOf } from './census.ts';
+import { type Promised, promiseOf } from './census.ts';
 import { type Findings, type Way, find, inWords, statsOf } from './find.ts';
 import { type Net, type Network, Refused } from './network.ts';
 import { type Pot, readPots } from './pot.ts';
@@ -27,8 +27,8 @@ export interface Report extends Findings {
   verdict: Verdict;
   supply: bigint;
   trustlines: number;
-  /** The most that there will ever be, says the website of its team. As of the last count. */
-  promised?: bigint | undefined;
+  /** What the website of its team promises, as of the last count. */
+  promised?: Promised | undefined;
   /** All pots of the token, oldest first. Mainnet has none yet. */
   pots: Pot[];
 }

@@ -364,8 +364,8 @@ export class Story {
             el(
               'p',
               {},
-              `Its website promises at most ${pretty(promised)}.`,
-              supply > promised ? ' There are more already.' : '',
+              `Its website promises at most ${pretty(promised.most)}.`,
+              supply > promised.most ? ' There are more already.' : '',
             ),
           ]
         : []),

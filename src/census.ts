@@ -14,8 +14,16 @@ export interface Census {
   /**
    * Tokens with a hundred holders or more whose team says, in a file on its website, that there
    * will never be more than `most`. Nothing holds it to that, and some have a larger supply.
+   * If the website did not answer this time, `readAt` is the time when it last did.
    */
-  promised: { token: string; site: string; most: string; supply: string; locked: boolean }[];
+  promised: {
+    token: string;
+    site: string;
+    most: string;
+    supply: string;
+    locked: boolean;
+    readAt: string;
+  }[];
 }
 
 /** Who may take units of a token from its locked issuer, as far as this count knows. */
@@ -24,10 +32,18 @@ export const spendersAt = ({ leaking }: Census, token: string): string[] =>
     .filter((one) => one.token === token)
     .flatMap(({ ways }) => ways.flatMap(({ spender }) => spender ?? []));
 
-/** The most units that there will ever be, says the website of the token's team. */
-export function promiseOf({ promised }: Census, token: string): bigint | undefined {
+export interface Promised {
+  /** The website of the token's team. */
+  site: string;
+  /** The most units that there will ever be, it says. */
+  most: bigint;
+  /** When we read it there. */
+  readAt: string;
+}
+
+export function promiseOf({ promised }: Census, token: string): Promised | undefined {
   const found = promised.find((one) => one.token === token);
-  return found && toUnits(found.most);
+  return found && { site: found.site, most: toUnits(found.most), readAt: found.readAt };
 }
 
 /** The numbers that people care about, in words. */
@@ -42,13 +58,16 @@ export function summary({ tokens, leaking, entriesRead, readAt }: Census) {
     holders: thousands(Math.max(0, ...selling.map(({ holders }) => holders))),
     /** Millions of ledger entries that were read for it. */
     entries: thousands(Math.round(entriesRead / 1e6)),
-    day: new Date(readAt).toLocaleDateString('en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-      timeZone: 'UTC',
-    }),
+    day: dayOf(readAt),
   };
 }
+
+export const dayOf = (time: string) =>
+  new Date(time).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 export const thousands = (number: number) => pretty(BigInt(number) * 10_000_000n);

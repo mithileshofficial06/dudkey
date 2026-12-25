@@ -22,8 +22,8 @@ Nobody has to judge the claim: a contract watches it happen and pays.
 A team says "our supply is fixed". Stellar has
 [a standard field](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md)
 for this promise, in a file on the team's website. Nothing stands behind that line. We compared
-these files with the ledger: 576 tokens with a hundred holders or more have such a promise,
-and of **300** there are more already. Most of these borrow names like XRP and USDT. Their line
+these files with the ledger: 608 tokens with a hundred holders or more have such a promise,
+and of **313** there are more already. Most of these borrow names like XRP and USDT. Their line
 looks like everybody else's.
 
 So teams go further. They take the other signers away and turn the master key off, and explorers
@@ -37,7 +37,7 @@ working:
 
 We read the whole mainnet ledger to see how common this is, all 135 million entries, on
 25 December 2026 ([result](data/mainnet-census.json), [script](scripts/census.ts),
-[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51774965436)):
+[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51782433342)):
 
 | On mainnet                     | Tokens that somebody holds                                                                       | With 100 holders or more |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------ |
@@ -82,9 +82,9 @@ honest team pays for the wait, and about 0.15 XLM in fees.
 
 **Teams whose supply is fixed, and who have to be believed.** Take
 [MOBI](https://mithileshofficial06.github.io/dudkey/token/?MOBI-GA6HCMBLTZS5VYYBCATRBRZ3BZJMAFUDKYYF6AH6MVCMGWMRDNSWJPIH),
-which 23,806 accounts hold. Its website says: "There will only ever be 888 million MOBI." Its
-master key is off, but any three of five other keys can make more. It is one of 408 tokens
-with a hundred holders or more whose team promises an end while its issuer can go on. 43 of
+which 23,804 accounts hold. Its website says: "There will only ever be 888 million MOBI." Its
+master key is off, but any three of five other keys can make more. It is one of 430 tokens
+with a hundred holders or more whose team promises an end while its issuer can go on. 51 of
 these are at nine tenths of their promise or beyond, and could be sealed today. Where the last
 key is off already it is too late, because a pot has to come before that.
 
@@ -227,7 +227,7 @@ documents on 25 December 2026:
 | Closes it on a live token         | Yes                                                                       | Takes the signers off                           | No, it makes new tokens that are closed from the start | Yes                                                         |
 | More units after that             | Up to a limit, or after a public wait                                     | If enough post-quantum keys agree               | Never                                                  | Never                                                       |
 | What speaks for it                | Proofs of the limit, and a search through every order of up to five moves | Tests and a recorded run                        | Evidence, and a comparison of four scanners            | Every attack we know, every day, and money for the next one |
-| Mainnet tokens it has read        | The 1,000 best rated                                                      | The 100 best rated                              | 11                                                     | All 399,833 that somebody holds                             |
+| Mainnet tokens it has read        | The 1,000 best rated                                                      | The 100 best rated                              | 11                                                     | All 399,867 that somebody holds                             |
 
 If more units have to come, use one of the first two. Dudkey is for the other case.
 
