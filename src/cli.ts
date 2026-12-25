@@ -6,7 +6,7 @@ import { stdin, stdout } from 'node:process';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { type Asset, Keypair, StrKey } from '@stellar/stellar-sdk';
-import { fromUnits, pretty, toUnits } from './amount.ts';
+import { pretty, toUnits } from './amount.ts';
 import {
   type Findings,
   find,
@@ -14,11 +14,12 @@ import {
   inWords,
   siblings,
   supplyOf,
-  topHolders,
   workingSigners,
 } from './find.ts';
 import { type Answer, MAINNET, Net, type Party, TESTNET, own } from './network.ts';
-import { type Pot, type Proof, claimPot, readPots, refundPot } from './pot.ts';
+import { type Pot, claimPot, readPots, refundPot } from './pot.ts';
+import { investigate } from './proof.ts';
+import { homeOf, inspect, toJson } from './report.ts';
 import { furnish } from './rooms.ts';
 import { canPay, seal } from './seal.ts';
 import { issuerOf, parseToken } from './token.ts';
@@ -44,7 +45,7 @@ Each question can be answered in advance. Put two dashes before the options:
   --spender ADDRESS    look for an allowance of this address, however old
   --yes                seal: do not ask whether you mean it
   --testnet            find: look on testnet even if mainnet has such an issuer
-  --json               find: answer in JSON
+  --json               find: answer in JSON, with the supply and the pots
 
 Keys are asked for and not shown. A script can hand them over in DUDKEY_KEYS.
 `;
@@ -73,13 +74,10 @@ const day = (time: number) => new Date(time * 1000).toISOString().slice(0, 10);
 // ---- Commands ----
 
 async function showWays(token: Asset): Promise<void> {
-  const net = await homeOf(token);
-  const found = await find(net, token, flags.spender.map(address));
-  if (flags.json) {
-    const plain = (_: string, value: unknown) =>
-      typeof value === 'bigint' ? fromUnits(value) : value;
-    return say(JSON.stringify({ network: net.network.name, ...found }, plain, 2));
-  }
+  const net = flags.testnet ? testnet : await homeOf(token, mainnet, testnet);
+  const spenders = flags.spender.map(address);
+  if (flags.json) return say(toJson(await inspect(net, token, spenders)));
+  const found = await find(net, token, spenders);
   say(`${token.getCode()} on ${net.network.name}, ledger ${found.ledger.toLocaleString('en')}`);
   say(`${net.link('asset', `${token.getCode()}-${issuerOf(token)}`)}\n`);
   listWays(found);
@@ -252,24 +250,7 @@ async function claimPots(token: Asset): Promise<void> {
     await askKey('\nA key that may still open it, or nothing to try without one:'),
   ];
   const mine = key?.publicKey();
-  const { ways } = await find(testnet, token, mine ? [mine] : []);
-  const holders = await topHolders(testnet, token);
-  const held = holders.reduce((sum, { units }) => sum + units, 0n);
-  const to = holders[0]?.holder;
-  const signs = ways.some(
-    (way) => way.way === 'sign' && way.signers.some((signer) => signer.key === mine),
-  );
-  const proofFor = ({ most }: Pot): Proof | undefined => {
-    if (ways.some(({ way }) => way === 'admin')) return { by: 'admin' };
-    if (held > most) return { by: 'holders', holders: holders.map(({ holder }) => holder) };
-    if (!to || !mine) return undefined;
-    if (signs) return { by: 'issuer', to };
-    if (ways.some((way) => way.way === 'allowance' && way.spender === mine)) {
-      return { by: 'allowance', spender: mine, to };
-    }
-    return undefined;
-  };
-
+  const { ways, proofFor } = await investigate(testnet, token, mine);
   const winnable = open.flatMap(({ pot, number }) => {
     const proof = proofFor(pot);
     return proof ? [{ pot, number, proof }] : [];
@@ -328,15 +309,6 @@ async function makeToken(): Promise<void> {
 // ---- Networks, addresses and keys ----
 
 const KEPT = new URL('../.dudkey/', import.meta.url);
-
-/** Tokens do not say where they live. Mainnet comes first if both have the issuer. */
-async function homeOf(token: Asset): Promise<Net> {
-  if (flags.testnet) return testnet;
-  const [main, test] = await Promise.all(
-    [mainnet, testnet].map((net) => net.account(issuerOf(token))),
-  );
-  return test && !main ? testnet : mainnet;
-}
 
 /** A new account with free test XLM, to pay for a transaction that anybody may send. */
 async function passerBy(): Promise<Party> {

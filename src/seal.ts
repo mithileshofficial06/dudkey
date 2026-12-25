@@ -35,6 +35,8 @@ export type Step =
 export interface SealOptions {
   /** Keys that can sign for the issuer now. */
   keys: Keypair[];
+  /** Has others sign for the issuer, such as a wallet. They are needed for the swap only. */
+  ask?: Party['ask'];
   /** The new key. Keep it until the lock is done: without it nobody can finish. */
   fresh: Keypair;
   /** Where the money goes: spare XLM now, and the pot if nobody wins it. */
@@ -53,7 +55,7 @@ export interface SealOptions {
 export async function* seal(net: Net, token: Asset, options: SealOptions): AsyncGenerator<Step> {
   const issuer = issuerOf(token);
   const { fresh, refundTo, spenders = [] } = options;
-  const before: Party = { address: issuer, keys: options.keys };
+  const before: Party = { address: issuer, keys: options.keys, ask: options.ask };
   const after: Party = { address: issuer, keys: [fresh] };
 
   const found = await find(net, token, spenders);

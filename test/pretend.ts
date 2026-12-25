@@ -4,9 +4,12 @@
  */
 
 import {
+  Account,
   Address,
   Asset,
   Keypair,
+  type Transaction,
+  TransactionBuilder,
   type xdr,
   nativeToScVal,
   scValToNative,
@@ -45,6 +48,8 @@ export class Pretend {
   wiped = false;
   readonly offers = new Map<string, string>();
   readonly allowances = new Map<string, bigint>();
+  /** Who owns how much of the token. */
+  readonly holders = new Map<string, string>();
   readonly pots: { funder: string; refund_to: string; most: bigint; xlm: bigint; ends: bigint }[] =
     [];
   /** The transactions so far: what each did, in short. */
@@ -92,16 +97,29 @@ export class Pretend {
         price: '0.5000000',
       }));
     }
+    if (url.includes('/accounts?asset=')) {
+      return [...this.holders].map(([account_id, balance]) => ({
+        account_id,
+        balances: [{ ...token, balance }],
+      }));
+    }
     if (!url.includes('/assets')) return [];
     const none = '0.0000000';
-    const balances = {
-      authorized: this.supply,
-      authorized_to_maintain_liabilities: none,
-      unauthorized: none,
-    };
     const [claimable_balances_amount, liquidity_pools_amount, contracts_amount] =
       Array(3).fill(none);
-    return [{ balances, claimable_balances_amount, liquidity_pools_amount, contracts_amount }];
+    return [
+      {
+        accounts: { authorized: 3, authorized_to_maintain_liabilities: 0, unauthorized: 1 },
+        balances: {
+          authorized: this.supply,
+          authorized_to_maintain_liabilities: none,
+          unauthorized: none,
+        },
+        claimable_balances_amount,
+        liquidity_pools_amount,
+        contracts_amount,
+      },
+    ];
   }
 
   // ---- What `Net` offers ----
@@ -185,9 +203,19 @@ export class Pretend {
 
   // ---- Transactions ----
 
-  #land({ address, keys }: Party, operations: xdr.Operation[]): Answer {
+  async #land({ address, keys, ask }: Party, operations: xdr.Operation[]): Promise<Answer> {
+    const signed = keys.map((key) => key.publicKey());
+    if (ask) {
+      const transaction = this.transaction(operations);
+      await ask(transaction);
+      const hash = transaction.hash();
+      for (const { signature } of transaction.signatures) {
+        const by = (key: string) => Keypair.fromPublicKey(key).verify(hash, signature);
+        signed.push([...this.signers.keys()].find(by) ?? 'a stranger');
+      }
+    }
     this.meanwhile();
-    const weight = keys.reduce((sum, key) => sum + (this.signers.get(key.publicKey()) ?? 0), 0);
+    const weight = signed.reduce((sum, key) => sum + (this.signers.get(key) ?? 0), 0);
     if (address !== this.issuer || weight < Math.max(1, ...this.thresholds)) {
       return { ok: false, said: 'tx_bad_auth' };
     }
@@ -203,6 +231,15 @@ export class Pretend {
     for (const { name, args } of did) this.#apply(name, args);
     this.landed.push(words);
     return DONE;
+  }
+
+  /** The issuer's next transaction, before anybody signed it. */
+  transaction(operations: xdr.Operation[]): Transaction {
+    const { passphrase } = this.network;
+    const source = new Account(this.issuer, '1');
+    const builder = new TransactionBuilder(source, { fee: '100', networkPassphrase: passphrase });
+    for (const operation of operations) builder.addOperation(operation);
+    return builder.setTimeout(60).build();
   }
 
   #inShort(name: string, args: any): string {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
-import { Keypair, StrKey } from '@stellar/stellar-sdk';
+import { Keypair, StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { find } from '../src/find.ts';
 import { type SealOptions, type Step, seal } from '../src/seal.ts';
 import { Pretend } from './pretend.ts';
@@ -117,6 +117,25 @@ suite('the seal', () => {
     room.young = room.hasContract = false;
     await run(room);
     assert.equal(room.pots[0]!.most, 10_000_000_000n);
+  });
+
+  test('a wallet signs once, and the new key does the rest', async () => {
+    const room = used();
+    let asked = 0;
+    const ask = async (transaction: Transaction) => {
+      asked++;
+      transaction.sign(room.master);
+    };
+    await run(room, { keys: [], ask });
+    assert.equal(asked, 1);
+    assert.deepEqual(await waysInto(room), []);
+  });
+
+  test('a wallet that says no changes nothing', async () => {
+    const room = used();
+    const ask = () => Promise.reject(new Error('You said no'));
+    await assert.rejects(run(room, { keys: [], ask }), /You said no/);
+    assert.deepEqual(room.landed, []);
   });
 
   test('works without a pot', async () => {

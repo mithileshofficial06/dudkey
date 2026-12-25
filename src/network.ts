@@ -71,10 +71,12 @@ export interface Prepared {
   trial: rpc.Api.SimulateTransactionSuccessResponse;
 }
 
-/** An account and the keys that sign for it. */
+/** An account and whoever signs for it. */
 export interface Party {
   address: string;
   keys: Keypair[];
+  /** Has somebody else sign too, such as a wallet. Adds the signatures to the transaction. */
+  ask?: ((transaction: Transaction) => Promise<void>) | undefined;
 }
 
 /** An account as the network stores it, in its standard JSON form. */
@@ -104,6 +106,10 @@ export const own = (key: Keypair): Party => ({ address: key.publicKey(), keys: [
 /** Highest fee offered per operation, in units of 0.0000001 XLM. */
 const FEE = '100000';
 const SECONDS_TO_LAND = 60;
+/** People need longer than keys. They may have to find a hardware wallet, or each other. */
+const SECONDS_TO_SIGN = 60 * 60;
+/** Servers forget a transaction that found no room in a few ledgers. */
+const SECONDS_TO_SEND_AGAIN = 25;
 /** How long a signature inside a contract call stays valid. */
 const LEDGERS_TO_SIGN = 100;
 /** What fetch says when nobody answers. Each browser has its own words for it. */
@@ -164,9 +170,9 @@ export class Net {
   /** Sends classic operations in one transaction, paid by `from`. */
   send(from: Party, operations: xdr.Operation[], others: Keypair[] = []): Promise<Answer> {
     return this.#queue(from, async () => {
-      const builder = this.#from(await this.#payer(from.address));
+      const builder = this.#from(await this.#payer(from.address), from.ask && SECONDS_TO_SIGN);
       for (const operation of operations) builder.addOperation(operation);
-      return this.#submit(builder.build(), [...from.keys, ...others]);
+      return this.#submit(builder.build(), from, others);
     });
   }
 
@@ -265,15 +271,21 @@ export class Net {
   async #land(from: Party, { operation, trial }: Prepared): Promise<Answer> {
     return this.#queue(from, async () => {
       const account = await this.#payer(from.address);
-      const draft = this.#from(account).addOperation(operation).build();
-      return this.#submit(rpc.assembleTransaction(draft, trial).build(), from.keys);
+      const time = from.ask && SECONDS_TO_SIGN;
+      const draft = this.#from(account, time).addOperation(operation).build();
+      return this.#submit(rpc.assembleTransaction(draft, trial).build(), from);
     });
   }
 
-  async #submit(transaction: Transaction, signers: Keypair[]): Promise<Answer> {
-    for (const signer of signers) transaction.sign(signer);
+  async #submit(
+    transaction: Transaction,
+    { keys, ask }: Party,
+    others: Keypair[] = [],
+  ): Promise<Answer> {
+    for (const key of [...keys, ...others]) transaction.sign(key);
+    await ask?.(transaction);
     // It cannot land any more once its time is over.
-    let deadline = Date.now() + SECONDS_TO_LAND * 1000;
+    let deadline = Number(transaction.timeBounds!.maxTime) * 1000;
     let missing = 'the transaction was dropped';
     let lost = false;
     for (;;) {
@@ -296,6 +308,7 @@ export class Net {
       await sleep(1500);
     }
     const hash = toHex(transaction.hash());
+    let sentAt = Date.now();
     for (;;) {
       const found = await this.ask((server) => server.getTransaction(hash));
       if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
@@ -307,6 +320,11 @@ export class Net {
         return { ok: false, hash, said };
       }
       if (Date.now() > deadline + 10_000) return { ok: false, said: missing };
+      if (Date.now() > sentAt + SECONDS_TO_SEND_AGAIN * 1000) {
+        sentAt = Date.now();
+        // Sending it twice does no harm, and what matters is what the ledger says.
+        await this.server.sendTransaction(transaction).catch(() => {});
+      }
       await sleep(1000);
     }
   }
@@ -317,11 +335,11 @@ export class Net {
     return new Account(address, account.seq_num);
   }
 
-  #from(account: Account): TransactionBuilder {
+  #from(account: Account, seconds = SECONDS_TO_LAND): TransactionBuilder {
     return new TransactionBuilder(account, {
       fee: FEE,
       networkPassphrase: this.network.passphrase,
-    }).setTimeout(SECONDS_TO_LAND);
+    }).setTimeout(seconds);
   }
 
   #queue<T>({ address }: Party, task: () => Promise<T>): Promise<T> {

@@ -1,6 +1,14 @@
 /** Finds every way in which more of a token can still be made. */
 
-import { Address, type Asset, Contract, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import {
+  Address,
+  type Asset,
+  Contract,
+  type Transaction,
+  type rpc,
+  scValToNative,
+  xdr,
+} from '@stellar/stellar-sdk';
 import { pretty, toUnits } from './amount.ts';
 import { type AccountEntry, type Net, accountKey, sleep } from './network.ts';
 import { contractOf, issuerOf } from './token.ts';
@@ -111,6 +119,14 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
 /** How much weight it takes to change everything about an account. */
 export function fullWeight(account: AccountEntry): number {
   return Math.max(1, ...weights(account).slice(2));
+}
+
+/** How much weight a transaction of ours needs from its account. */
+export function needs(account: AccountEntry, { operations }: Transaction): number {
+  const [, low, medium, high] = weights(account);
+  // New signers and new weights take the high one. Payments, offers and calls take the medium.
+  const each = operations.map(({ type }) => (type === 'setOptions' ? high : medium));
+  return Math.max(1, low, ...each);
 }
 
 /** Whoever can sign for an account. Nobody, if all of them together weigh too little. */
@@ -281,28 +297,44 @@ async function readAllowances(net: Net, token: Asset, spenders: string[]): Promi
   return ways;
 }
 
+export interface Stats {
+  /** How many units exist, as far as anybody counts them. */
+  supply: bigint;
+  /** How many accounts have opened a line for the token, also if they own none now. */
+  trustlines: number;
+}
+
 /**
- * How many units exist, as far as anybody counts them. The public statistics are a
- * few seconds behind, so this waits until they include the ledger `since`.
+ * The public statistics of a token. They are a few seconds behind, so this waits
+ * until they include the ledger `since`. Nothing, if nobody has ever held any.
  *
  * What a contract owns leaves these statistics when nobody touches it for months,
  * and comes back when somebody does. A token without a contract, or a young one,
  * cannot have that problem.
  */
-export async function supplyOf(net: Net, token: Asset, since = 0): Promise<bigint> {
+export async function statsOf(net: Net, token: Asset, since = 0): Promise<Stats | undefined> {
   const query = `asset_code=${token.getCode()}&asset_issuer=${token.getIssuer()}`;
   const page: AssetPage = await getJson(`${net.network.horizon}/assets?${query}`, since);
   const [stats] = page._embedded.records;
-  if (!stats) return 0n;
-  const { authorized, authorized_to_maintain_liabilities, unauthorized } = stats.balances;
-  return [
-    authorized,
-    authorized_to_maintain_liabilities,
-    unauthorized,
+  if (!stats) return undefined;
+  const { accounts, balances } = stats;
+  const amounts = [
+    ...LINES.map((kind) => balances[kind]),
     stats.claimable_balances_amount,
     stats.liquidity_pools_amount,
     stats.contracts_amount,
-  ].reduce((sum, amount) => sum + toUnits(amount), 0n);
+  ];
+  return {
+    supply: amounts.reduce((sum, amount) => sum + toUnits(amount), 0n),
+    trustlines: LINES.reduce((sum, kind) => sum + accounts[kind], 0),
+  };
+}
+
+/** The issuer may have to say yes to an account before it can hold or trade the token. */
+const LINES = ['authorized', 'authorized_to_maintain_liabilities', 'unauthorized'] as const;
+
+export async function supplyOf(net: Net, token: Asset, since = 0): Promise<bigint> {
+  return (await statsOf(net, token, since))?.supply ?? 0n;
 }
 
 /** The other tokens of the same issuer. Whoever locks one of them locks them all. */
@@ -375,7 +407,8 @@ type OfferPage = Page<{
 type AccountPage = Page<{ account_id: string; balances: (NamedAsset & { balance: string })[] }>;
 type AssetPage = Page<{
   asset_code: string;
-  balances: Record<'authorized' | 'authorized_to_maintain_liabilities' | 'unauthorized', string>;
+  accounts: Record<(typeof LINES)[number], number>;
+  balances: Record<(typeof LINES)[number], string>;
   claimable_balances_amount: string;
   liquidity_pools_amount: string;
   contracts_amount: string;
