@@ -6,6 +6,7 @@ evidence/
 dist/
 target/
 web/public/
+web/scene/heap.json
 web/src/scene/*.json
 src/letters.json
 test/recorded/

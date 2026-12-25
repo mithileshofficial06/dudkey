@@ -48,4 +48,22 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+
+  page:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - run: npm run build:web
+      - name: Three visitors go through all steps, with a mouse, a finger and a keyboard
+        run: npm run test:page
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: where-they-got-stuck
+          path: test-results/

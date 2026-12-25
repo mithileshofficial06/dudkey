@@ -1,5 +1,5 @@
-# The demo of the README on a computer that knows nothing about this project. It fails
-# if the network gives any answer that we did not expect.
+# The demo of the README on a computer that knows nothing about this project, and a visit to the
+# page. Both fail if the network gives any answer that we did not expect.
 name: Demo
 
 on:
@@ -33,3 +33,25 @@ jobs:
         with:
           name: testnet-run
           path: evidence/
+
+  visit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Testnet has bad minutes. Only two bad visits in a row say something about the page.
+      - name: A browser goes through the published page, and then asks the ledger
+        run: npm run test:page || npm run test:page
+        env:
+          LIVE: 1
+          PAGE: https://mithileshofficial06.github.io/dudkey/
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: where-it-got-stuck
+          path: test-results/
