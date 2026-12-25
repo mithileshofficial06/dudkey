@@ -72,6 +72,10 @@ export class Pretend {
   readonly holders = new Map<string, string>();
   readonly pots: { funder: string; refund_to: string; most: bigint; xlm: bigint; ends: bigint }[] =
     [];
+  /** Pots with these numbers are put away. Only a call finds them. */
+  readonly away = new Set<number>();
+  /** How many questions were asked so far. */
+  asked = 0;
   /** The transactions so far: what each did, in short. */
   readonly landed: string[][] = [];
   /** Runs right before transaction number `landed.length`. Others are faster sometimes. */
@@ -155,6 +159,7 @@ export class Pretend {
   // ---- What `Net` offers ----
 
   ask<T>(question: (server: never) => Promise<T>): Promise<T> {
+    this.asked++;
     return question(this as never);
   }
 
@@ -175,8 +180,12 @@ export class Pretend {
   }
 
   async read(_: string, name: string, __: xdr.ScVal, number?: xdr.ScVal): Promise<unknown> {
-    if (name === 'count') return this.pots.length;
-    return { issuer: this.issuer, state: ['Open'], ...this.pots[scValToNative(number!)] };
+    this.asked++;
+    return name === 'count' ? this.pots.length : this.#pot(scValToNative(number!));
+  }
+
+  #pot(number: number) {
+    return { issuer: this.issuer, state: ['Open'], ...this.pots[number] };
   }
 
   // ---- What its server offers ----
@@ -206,8 +215,13 @@ export class Pretend {
         const isThere = isToken ? this.hasContract : !this.wiped;
         return isThere ? { type: 'contractData', value: { val: instance } } : [];
       }
-      const { spender } = scValToNative(key.value.key)[1];
-      const amount = this.allowances.get(spender);
+      const [kind, about, number] = scValToNative(key.value.key);
+      if (kind === 'Pot') {
+        if (this.away.has(number)) return [];
+        const pot = nativeToScVal(this.#pot(number));
+        return { type: 'contractData', value: { key: key.value.key, val: pot } };
+      }
+      const amount = this.allowances.get(about.spender);
       if (amount === undefined) return [];
       const stored = nativeToScVal({ amount, live_until_ledger: 5_000_001 });
       return { type: 'contractData', value: { key: key.value.key, val: stored } };

@@ -3,7 +3,7 @@ import { suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
 import type { Way } from '../src/find.ts';
 import type { Net } from '../src/network.ts';
-import type { Pot } from '../src/pot.ts';
+import { type Pot, readPots } from '../src/pot.ts';
 import { investigate } from '../src/proof.ts';
 import { homeOf, inspect, judge, toJson } from '../src/report.ts';
 import { COUNT, Pretend } from './pretend.ts';
@@ -106,6 +106,36 @@ suite('the report', () => {
     const plain = JSON.parse(toJson(await read(new Pretend())));
     assert.equal(plain.verdict, 'open');
     assert.equal(plain.ways[0].words, 'one key can still sign for the issuer');
+  });
+});
+
+suite('the pots of a token', () => {
+  /** A token with so many pots. The number of each is also its amount. */
+  const withPots = (count: number) => {
+    const room = new Pretend();
+    for (let number = 0; number < count; number++) {
+      const [funder, refund_to] = [room.issuer, room.issuer];
+      room.pots.push({ funder, refund_to, most: 1n, xlm: BigInt(number), ends: 1n });
+    }
+    return room;
+  };
+  const inOrder = (pots: Pot[]) => pots.every(({ xlm }, number) => xlm === BigInt(number));
+
+  test('come 200 at a time, so that worthless ones cannot hold up a page', async () => {
+    const room = withPots(450);
+    const pots = await readPots(room.net, room.token);
+    assert.equal(pots.length, 450);
+    assert.ok(inOrder(pots));
+    assert.equal(room.asked, 4); // How many there are, and three times up to 200.
+  });
+
+  test('are complete, even if the network has put some away', async () => {
+    const room = withPots(30);
+    for (const number of [0, 7, 29]) room.away.add(number);
+    const pots = await readPots(room.net, room.token);
+    assert.equal(pots.length, 30);
+    assert.ok(inOrder(pots));
+    assert.deepEqual(await readPots(withPots(0).net, room.token), []);
   });
 });
 

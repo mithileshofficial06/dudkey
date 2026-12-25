@@ -1,6 +1,6 @@
 /** The pot contract: money behind the promise that no more of a token will be made. */
 
-import { type Asset, Contract, xdr } from '@stellar/stellar-sdk';
+import { Address, type Asset, Contract, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type Net, type Party, deploy, invoke, val, xlmContract } from './network.ts';
 import { contractOf } from './token.ts';
 
@@ -88,21 +88,49 @@ export function refundPot(net: Net, token: Asset, number: number): xdr.Operation
   return invoke(potContract(net), 'refund', contract, val.u32(number));
 }
 
-/** All pots a token has had, oldest first. */
+/** One question to a server has room for this many entries of the ledger. */
+const ENTRIES_AT_ONCE = 200;
+/** A few at a time keep the server happy. */
+const CALLS_AT_ONCE = 20;
+
+/** All pots a token has had, oldest first. Anybody can open some, so there may be many. */
 export async function readPots(net: Net, token: Asset): Promise<Pot[]> {
-  const contract = val.address(contractOf(net, token));
-  const count = Number(await net.read(potContract(net), 'count', contract));
+  const contract = potContract(net);
+  const about = val.address(contractOf(net, token));
+  const count = Number(await net.read(contract, 'count', about));
   const numbers = Array.from({ length: count }, (_, number) => number);
-  const pots: Pot[] = [];
-  // Anybody can open pots, so there may be many. A few at a time keep the server happy.
-  while (numbers.length > 0) {
-    const batch = numbers.splice(0, 20).map(async (number) => {
-      const stored = await net.read(potContract(net), 'pot', contract, val.u32(number));
-      return potFrom(stored as StoredPot);
-    });
-    pots.push(...(await Promise.all(batch)));
+  const found = new Map<number, StoredPot>();
+  for (let first = 0; first < count; first += ENTRIES_AT_ONCE) {
+    const keys = numbers
+      .slice(first, first + ENTRIES_AT_ONCE)
+      .map((number) => potKey(contract, about, number));
+    const { entries } = await net.ask((server) => server.getLedgerEntries(...keys));
+    for (const { val: entry } of entries) {
+      if (entry.type !== 'contractData') continue;
+      found.set(scValToNative(entry.value.key)[2], scValToNative(entry.value.val));
+    }
   }
-  return pots;
+  // The network puts away what nobody has used for half a year. A call brings it back.
+  const away = numbers.filter((number) => !found.has(number));
+  while (away.length > 0) {
+    const calls = away.splice(0, CALLS_AT_ONCE).map(async (number) => {
+      const stored = await net.read(contract, 'pot', about, val.u32(number));
+      found.set(number, stored as StoredPot);
+    });
+    await Promise.all(calls);
+  }
+  return numbers.map((number) => potFrom(found.get(number)!));
+}
+
+/** Where the contract keeps a pot. */
+function potKey(contract: string, about: xdr.ScVal, number: number): xdr.LedgerKey {
+  return xdr.LedgerKey.contractData(
+    new xdr.LedgerKeyContractData({
+      contract: new Address(contract).toScAddress(),
+      key: val.variant('Pot', about, val.u32(number)),
+      durability: xdr.ContractDataDurability.persistent,
+    }),
+  );
 }
 
 interface StoredPot {
