@@ -95,6 +95,44 @@ suite('when the answer to a transaction gets lost', () => {
   });
 });
 
+suite('when others change the ledger first', () => {
+  const { SUCCESS, FAILED } = rpc.Api.GetTransactionStatus;
+  const said = 'trying to access contract data key outside of the footprint';
+  const error = [{ symbol: 'error' }, { error: { storage: 'exceeded_limit' } }];
+  const overtaken = {
+    status: FAILED,
+    diagnosticEventsXdr: [{ event: { body: { v0: { topics: error, data: { string: said } } } } }],
+  };
+
+  /** Calls a contract while somebody else is faster that many times. */
+  const call = async (t: TestContext, times: number) => {
+    const net = new Net(TESTNET);
+    const operation = invoke(Asset.native().contractId(TESTNET.passphrase), 'decimals');
+    const transactionData = new SorobanDataBuilder();
+    const trial = { _parsed: true, transactionData, minResourceFee: '1', result: { auth: [] } };
+    t.mock.method(net, 'account', async () => ({ seq_num: '7' }));
+    t.mock.method(net, 'prepare', async () => ({ operation, trial }));
+    t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => ({ status: 'PENDING' }));
+    const asked = t.mock.method(rpc.Server.prototype, 'getTransaction', async () =>
+      times-- > 0 ? overtaken : { status: SUCCESS },
+    );
+    const answer = await net.call(own(Keypair.random()), operation);
+    return { ...answer, tries: asked.mock.callCount() };
+  };
+
+  test('a call looks at the ledger again and goes on', async (t) => {
+    const { ok, tries } = await call(t, 7);
+    assert.ok(ok);
+    assert.equal(tries, 8);
+  });
+
+  test('but not for ever', async (t) => {
+    const { ok, tries } = await call(t, Infinity);
+    assert.ok(!ok);
+    assert.equal(tries, 10);
+  });
+});
+
 test('a call for one token becomes the same call for another', () => {
   const [one, other, holder] = [1, 2, 3].map(() => Keypair.random().publicKey());
   const pay = (from: string) => {

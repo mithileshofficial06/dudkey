@@ -122,6 +122,8 @@ const SECONDS_TO_LAND = 60;
 const SECONDS_TO_SIGN = 60 * 60;
 /** Servers forget a transaction that found no room in a few ledgers. */
 const SECONDS_TO_SEND_AGAIN = 25;
+/** How often a call may find that others were faster. Only one of them gets through per ledger. */
+const OVERTAKEN = 10;
 /** How long a signature inside a contract call stays valid. */
 const LEDGERS_TO_SIGN = 100;
 /** What fetch says when nobody answers. Each browser has its own words for it. */
@@ -199,7 +201,7 @@ export class Net {
         // Somebody else changed the ledger since the trial run, so the call went
         // for something it had not announced.
         const outdated = !answer.ok && answer.said.includes('outside of the footprint');
-        if (!outdated || attempt === 5) return answer;
+        if (!outdated || attempt === OVERTAKEN) return answer;
       }
     } catch (error) {
       if (error instanceof Refused) return { ok: false, said: error.message };
