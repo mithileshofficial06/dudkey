@@ -1,6 +1,7 @@
 """Prepares the two typefaces for the page.
 
-Writes small WOFF2 files, and the outlines of the letters that hang from the wires.
+Writes small WOFF2 files, and the outlines of the letters that hang from the wires and
+stand on the badge.
 """
 
 import json
@@ -13,7 +14,7 @@ from fontTools.varLib.instancer import instantiateVariableFont
 
 WEB = Path(__file__).resolve().parent.parent
 LATIN = ''.join(map(chr, range(0x20, 0x7F))) + '\u00a0\u2019\u201c\u201d\u00d7'
-HANGING = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,?!'&"
+DRAWN = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.,?!'&"
 
 
 def shrink(font, target, name=None):
@@ -40,7 +41,7 @@ def outlines(font):
     if not high:
         high = 1434
     letters = {}
-    for sign in HANGING:
+    for sign in DRAWN:
         pen = DecomposingRecordingPen(glyphs)
         glyphs[names[ord(sign)]].draw(pen)
         steps = []
@@ -67,8 +68,8 @@ def outlines(font):
 
 def main():
     league = instantiateVariableFont(TTFont(WEB / 'fonts' / 'LeagueGothic.ttf'), {'wdth': 100})
-    file = WEB / 'src' / 'scene' / 'glyphs.json'
-    file.write_text(json.dumps(outlines(league), separators=(',', ':')) + '\n')
+    file = WEB.parent / 'src' / 'letters.json'
+    file.write_text(json.dumps(outlines(league), separators=(',', ':')) + '\n', newline='\n')
     print(file.name, file.stat().st_size, 'bytes')
     shrink(league, WEB / 'src' / 'fonts' / 'league-gothic.woff2')
     for file, name in (('routed-gothic', 'Dudkey Engraved'), ('routed-gothic-wide', 'Dudkey Engraved Wide')):

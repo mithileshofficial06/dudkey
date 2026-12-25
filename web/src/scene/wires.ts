@@ -1,7 +1,7 @@
 /** Headlines that hang from the telephone wires, letter by letter, and swing. */
 
 import * as THREE from 'three';
-import glyphs from './glyphs.json' with { type: 'json' };
+import glyphs from '../../../src/letters.json' with { type: 'json' };
 import type { Stage } from './stage.ts';
 
 type Step = [string, ...number[]];
