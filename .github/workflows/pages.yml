@@ -1,22 +1,46 @@
+# Publishes the page whenever it changes. Every Sunday it counts the locked tokens of mainnet
+# first. The page keeps that count, and nothing is committed here.
 name: Page
 
 on:
   push:
     branches: [main]
-    paths: [web/**, src/**, deployments/**, package-lock.json, .github/workflows/pages.yml]
+    paths:
+      - web/**
+      - src/**
+      - data/**
+      - artifacts/**
+      - deployments/**
+      - scripts/latest-count.ts
+      - package-lock.json
+      - .github/workflows/pages.yml
+  schedule:
+    - cron: '17 3 * * 0'
   workflow_dispatch:
+    inputs:
+      count:
+        description: Count the tokens of mainnet first
+        type: boolean
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
 
 jobs:
+  census:
+    if: github.event_name == 'schedule' || inputs.count
+    uses: ./.github/workflows/census.yml
+
   publish:
+    needs: census
+    # Without a new count there is still a page. Without a page there is nothing to publish.
+    if: always() && !cancelled()
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -27,6 +51,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - if: needs.census.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: mainnet-census
+          path: data
+      - run: node scripts/latest-count.ts https://mithileshofficial06.github.io/dudkey/census.json
       - run: npm run build:web
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

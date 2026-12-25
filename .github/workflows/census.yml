@@ -1,14 +1,15 @@
+# Reads the whole mainnet ledger, about 5 GB. The page does this every Sunday, see pages.yml.
 name: Census
 
-# Reads the whole mainnet ledger, about 5 GB. Started by hand.
 on:
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  census:
+  count:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     steps:
