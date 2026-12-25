@@ -4,6 +4,15 @@ import * as THREE from 'three';
 
 const LEVELS = 6;
 
+/**
+ * Light can be stronger than white. This takes half the room of the usual numbers for that, and
+ * small graphics cards spend most of their time with reading and writing. Not all can draw it.
+ */
+export const lightIn = ({ extensions }: THREE.WebGLRenderer): THREE.RenderTargetOptions =>
+  extensions.has('EXT_color_buffer_float')
+    ? { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type }
+    : { type: THREE.HalfFloatType };
+
 const COVER = /* glsl */ `
 varying vec2 vAt;
 void main() {
@@ -34,8 +43,13 @@ export class Lens {
 
   constructor(renderer: THREE.WebGLRenderer, samples: number) {
     this.#renderer = renderer;
-    const options = { type: THREE.HalfFloatType, depthBuffer: false };
-    this.#picture = new THREE.WebGLRenderTarget(4, 4, { ...options, depthBuffer: true, samples });
+    const options = { ...lightIn(renderer), depthBuffer: false };
+    this.#picture = new THREE.WebGLRenderTarget(4, 4, {
+      type: THREE.HalfFloatType,
+      // Nobody reads the depths afterwards, and to smooth them too is slow on small cards.
+      resolveDepthBuffer: false,
+      samples,
+    });
     for (let i = 0; i < LEVELS; i++) {
       this.#down.push(new THREE.WebGLRenderTarget(4, 4, options));
       if (i < LEVELS - 1) this.#up.push(new THREE.WebGLRenderTarget(4, 4, options));

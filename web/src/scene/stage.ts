@@ -1,7 +1,7 @@
 /** Points a camera at the motel and draws it, and whatever hangs in front of it. */
 
 import * as THREE from 'three';
-import { Lens } from './lens.ts';
+import { Lens, lightIn } from './lens.ts';
 import type { Motel } from './motel.ts';
 import { makePatterns } from './patterns.ts';
 
@@ -19,6 +19,8 @@ const EYE = 1.55;
 const DISTANCE = 4;
 /** The mirror image begins a little below the ground and goes far up into the sky. */
 const MIRROR_LOW = -0.05;
+/** Whatever is on this layer hangs so high that no puddle shows it. */
+export const HIGH = 1;
 
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -49,8 +51,9 @@ export class Stage {
     this.renderer.toneMapping = THREE.NoToneMapping;
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.#lens = new Lens(this.renderer, 4);
+    this.camera.layers.enable(HIGH);
     this.#mirror = new THREE.WebGLRenderTarget(4, 4, {
-      type: THREE.HalfFloatType,
+      ...lightIn(this.renderer),
       generateMipmaps: true,
       minFilter: THREE.LinearMipmapLinearFilter,
     });
@@ -145,9 +148,15 @@ export class Stage {
     ground.visible = true;
     motel.switches.uMirrored.value = 0;
 
-    renderer.setRenderTarget(this.#lens.picture);
+    const { picture } = this.#lens;
+    const { samples } = picture;
+    renderer.setRenderTarget(picture);
     renderer.clear();
+    // three.js smooths the edges after each scene. That is a third of all the work for a
+    // small graphics card, and once is enough. So it does not hear of it the first time.
+    picture.samples = 0;
     renderer.render(motel.scene, this.camera);
+    picture.samples = samples;
     renderer.clearDepth();
     renderer.render(this.overlay, this.overlayCamera);
     this.#lens.develop(time, this.exposure);

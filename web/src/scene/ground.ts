@@ -147,9 +147,12 @@ export function makeGround(
         // Puddles: a still surface, a breeze now and then, and the last drops.
         vec2 breeze = texture2D(uNoise, at * vec2(0.35, 0.9) + vec2(uTime * 0.011, uTime * 0.017)).rg
           + texture2D(uNoise, at * vec2(0.52, 1.3) - vec2(uTime * 0.013, uTime * 0.009)).gr - 1.0;
-        vec2 lean = breeze * 0.016 + rings(at) * 0.035;
-        vec2 puddle = from + vec2(lean.x * 0.35, lean.y) * scale;
-        vec3 water = textureLod(uMirror, clamp(puddle, 0.002, 0.995), 0.4).rgb * fresnel(slope + lean.y);
+        vec3 water = vec3(0.0);
+        if (wet > 0.0) {
+          vec2 lean = breeze * 0.016 + rings(at) * 0.035;
+          vec2 puddle = from + vec2(lean.x * 0.35, lean.y) * scale;
+          water = textureLod(uMirror, clamp(puddle, 0.002, 0.995), 0.4).rgb * fresnel(slope + lean.y);
+        }
 
         // Damp asphalt: every stone leans a little differently and shows another part of the picture.
         vec2 stone = (grit.rg - 0.5) * 0.35 + (coarse.rg - 0.5) * 0.25;
@@ -182,5 +185,7 @@ export function makeGround(
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 110), material);
   ground.rotation.x = -Math.PI / 2;
   ground.position.set(8, 0, 57);
+  // After the motel, which hides a part of it.
+  ground.renderOrder = 7;
   return { ground, uniforms };
 }

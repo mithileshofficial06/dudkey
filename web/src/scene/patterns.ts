@@ -52,7 +52,7 @@ export function makePatterns(renderer: THREE.WebGLRenderer): Patterns {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(corners, 3));
   const camera = new THREE.Camera();
-  const sharp = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const sharp = Math.min(4, renderer.capabilities.getMaxAnisotropy());
 
   const draw = (width: number, height: number, main: string): THREE.Texture => {
     const target = new THREE.WebGLRenderTarget(width, height, {

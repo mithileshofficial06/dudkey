@@ -109,7 +109,8 @@ void main() {
   // Even good enamel is a little wavy.
   vec3 waved = normalize(facing + vec3(rub, near.r - 0.5, stain) * 0.05 * (1.0 - metal));
   vec3 mirrored = reflect(way, waved);
-  float edge = pow(1.0 - clamp(dot(-way, waved), 0.0, 1.0), 5.0);
+  float edge = 1.0 - clamp(dot(-way, waved), 0.0, 1.0);
+  edge *= edge * edge * edge * edge;
   vec3 shine = mix(vec3(0.04), vColour, metal);
   shine += (max(vec3(1.0 - rough), shine) - shine) * edge;
   // Corners that get no light show no reflections either.
@@ -121,12 +122,14 @@ void main() {
   vec3 colour = paint * light * mix(1.0, 0.7, metal) + seen;
   // Two lamps that only smooth things notice: a warm one on the left, a cool one on the right.
   float polish = 1.0 - smoothstep(0.15, 0.5, rough);
-  vec3 tint = mix(vec3(0.5), vColour, metal);
-  float tight = mix(60.0, 2.6, metal);
-  float warm = pow(max(dot(mirrored, normalize(vec3(-0.55, 0.62, 0.56))), 0.0), tight);
-  float cool = pow(max(dot(mirrored, normalize(vec3(0.80, 0.25, 0.55))), 0.0), tight * 0.8);
-  colour += tint * polish * mix(0.45, 1.0, metal)
-    * (vec3(1.0, 0.72, 0.42) * warm * uLamps * 0.62 + vec3(0.55, 0.75, 0.82) * cool * uDay * 0.30);
+  if (polish > 0.0) {
+    vec3 tint = mix(vec3(0.5), vColour, metal);
+    float tight = mix(60.0, 2.6, metal);
+    float warm = pow(max(dot(mirrored, normalize(vec3(-0.55, 0.62, 0.56))), 0.0), tight);
+    float cool = pow(max(dot(mirrored, normalize(vec3(0.80, 0.25, 0.55))), 0.0), tight * 0.8);
+    colour += tint * polish * mix(0.45, 1.0, metal)
+      * (vec3(1.0, 0.72, 0.42) * warm * uLamps * 0.62 + vec3(0.55, 0.75, 0.82) * cool * uDay * 0.30);
+  }
   gl_FragColor = vec4(colour, 1.0);
 }`;
 

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import glyphs from '../../../src/letters.json' with { type: 'json' };
 import { UNIT } from './glsl.ts';
-import type { Stage } from './stage.ts';
+import { HIGH, type Stage } from './stage.ts';
 
 type Step = [string, ...number[]];
 const GLYPHS = glyphs as unknown as Record<string, { width: number; steps: Step[] }>;
@@ -246,6 +246,7 @@ export class Wires {
       this.#group.add(wire);
       return { letters, width, wire };
     });
+    this.#group.traverse((object) => object.layers.set(HIGH));
   }
 
   #place(): void {

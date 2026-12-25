@@ -59,7 +59,8 @@ export function makeSky(night: THREE.IUniform<number>, switches: Switches): THRE
   });
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2400, 900), material);
   sky.position.set(0, 330, -700);
-  sky.renderOrder = -10;
+  // After everything that hides a part of it, so that nobody paints what nobody sees.
+  sky.renderOrder = 10;
   return sky;
 }
 

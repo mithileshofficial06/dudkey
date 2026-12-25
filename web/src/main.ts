@@ -104,7 +104,7 @@ async function run(scenery: Scenery): Promise<void> {
     if (pace.still) return sketch();
     scenery.draw(now / 1000);
 
-    if (pace.tooSlow(passed)) {
+    if (pace.changes(passed)) {
       if (pace.still) scenery.calm = walk.calm = true;
       else scenery.resize(innerWidth, innerHeight, pace.ratio);
     }

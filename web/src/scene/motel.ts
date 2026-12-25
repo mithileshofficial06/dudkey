@@ -178,8 +178,10 @@ export async function loadMotel(
     else if (part.startsWith('glass')) {
       mesh.material = panes;
       mesh.renderOrder = 5;
-    } else if (part === 'far') mesh.material = farPaint(paint, file, night, switches);
-    else if (paint === 'curtain') mesh.material = cloth;
+    } else if (part === 'far') {
+      mesh.material = farPaint(paint, file, night, switches);
+      mesh.renderOrder = 8;
+    } else if (paint === 'curtain') mesh.material = cloth;
     else if (paint.startsWith('shade')) mesh.material = shade(switches);
     else mesh.material = shining(paint);
     if (part === 'board') board = mesh;
@@ -193,6 +195,7 @@ export async function loadMotel(
   );
   verge.rotation.x = -Math.PI / 2;
   verge.position.set(20, -0.02, -2);
+  verge.renderOrder = 8;
   scene.add(verge);
   const pictures = [...wall, ...floor, around, paints];
   return {

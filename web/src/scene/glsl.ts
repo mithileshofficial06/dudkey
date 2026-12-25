@@ -30,8 +30,10 @@ vec3 unpack(vec3 packed, float white) {
 /** Lamps stand close to the wall, so its bumps throw shadows. relief says how much. */
 vec3 bakedLight(vec2 at, float relief) {
   vec3 rooms = unpack(texture2D(uRoomLight, at).rgb, uWhite.z) * uRooms;
-  vec3 open = unpack(texture2D(uOpenLight, at).rgb, uOpenWhite) * uOpen;
-  rooms += open;
+  // Most of the time all doors are shut.
+  if (uOpen.x + uOpen.y + uOpen.z > 0.0) {
+    rooms += unpack(textureLod(uOpenLight, at, 0.0).rgb, uOpenWhite) * uOpen;
+  }
   return unpack(texture2D(uSkyLight, at).rgb, uWhite.x) * uDay
     + unpack(texture2D(uLampLight, at).rgb, uWhite.y) * uLamps * (1.0 + relief)
     + rooms.r * vec3(1.2, 0.74, 0.32) + rooms.g * vec3(1.02, 0.55, 0.23) + rooms.b * vec3(1.2, 0.58, 0.27);
