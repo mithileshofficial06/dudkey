@@ -19,7 +19,7 @@
 
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
-import { createGunzip } from 'node:zlib';
+import { createGunzip, gunzipSync } from 'node:zlib';
 import { Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
 import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
@@ -232,6 +232,31 @@ for (const hash of chosen) {
   );
 }
 
+/** When a ledger was closed. The archive has a file for every 64 of them, up to this one. */
+async function closedAt(ledger: number): Promise<Date> {
+  const hex = ledger.toString(16).padStart(8, '0');
+  const path = `${hex.slice(0, 2)}/${hex.slice(2, 4)}/${hex.slice(4, 6)}/ledger-${hex}.xdr.gz`;
+  const response = await fetch(`${ARCHIVE}/ledger/${path}`);
+  if (!response.ok) throw new Error(`ledger ${ledger}: ${response.status}`);
+  const file = gunzipSync(await response.arrayBuffer());
+  const first = file.subarray(4, 4 + (file.readUInt32BE(0) & 0x7fffffff));
+  const { header } = xdr.LedgerHeaderHistoryEntry.fromXdr(first);
+  return new Date(Number(header.scpValue.closeTime) * 1000);
+}
+
+/** The first ledger of that day or later, give or take 64. */
+async function ledgerOf(day: Date): Promise<number> {
+  let before = 0;
+  let after = (state.currentLedger + 1) / 64;
+  while (after - before > 1) {
+    const middle = Math.floor((before + after) / 2);
+    const ledger = middle * 64 + 63;
+    if ((await again(`ledger ${ledger}`, () => closedAt(ledger))) < day) before = middle;
+    else after = middle;
+  }
+  return after * 64;
+}
+
 const nameOf = (token: string) => {
   const issuer = StrKey.encodeEd25519PublicKey(Buffer.from(token.slice(0, 32), 'latin1'));
   return `${token.slice(33)}:${issuer}`;
@@ -243,6 +268,11 @@ console.log(`${holders.size} tokens of ${issuers.length} issuers`);
 /** What the network says about each issuer right now. */
 const net = new Net(MAINNET);
 const locked = new Set<string>();
+/** Issuers that did not exist a year ago. Whoever locked one of them did it since then. */
+const young = new Set<string>();
+const aYearAgo = new Date();
+aYearAgo.setFullYear(aYearAgo.getFullYear() - 1);
+const firstOfTheYear = await ledgerOf(aYearAgo);
 const gone = new Set(issuers);
 const batches = Array.from({ length: Math.ceil(issuers.length / 200) }, (_, n) =>
   issuers.slice(n * 200, (n + 1) * 200),
@@ -255,7 +285,12 @@ await inParallel(batches, AT_ONCE, async (batch) => {
     if (val.type !== 'account') continue;
     const account = val.value.toJson() as unknown as AccountEntry;
     gone.delete(account.account_id);
-    if (workingSigners(account).length === 0) locked.add(account.account_id);
+    if (workingSigners(account).length > 0) continue;
+    locked.add(account.account_id);
+    // An account numbers its transactions from the ledger that made it, times 2^32. A few
+    // have jumped ahead, some of them further than any ledger.
+    const madeIn = Number(BigInt(account.seq_num) >> 32n);
+    if (madeIn >= firstOfTheYear && madeIn <= state.currentLedger) young.add(account.account_id);
   }
 });
 
@@ -293,6 +328,7 @@ const bySize = [1, 10, 100, 1000].map((atLeast) => {
     holdersAtLeast: atLeast,
     tokens: tokens.length,
     locked: among(locked),
+    lockedWithinAYear: among(young),
     gone: among(gone),
   };
 });
@@ -300,6 +336,7 @@ const bySize = [1, 10, 100, 1000].map((atLeast) => {
 const result = {
   network: 'mainnet',
   ledger: state.currentLedger,
+  ledgerAYearAgo: firstOfTheYear,
   readAt: new Date().toISOString(),
   buckets: chosen.length,
   bytesRead: seen.bytes,

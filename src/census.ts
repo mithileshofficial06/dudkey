@@ -8,7 +8,14 @@ export interface Census {
   readAt: string;
   entriesRead: number;
   /** How many tokens have at least so many holders, and what became of their issuers. */
-  tokens: { holdersAtLeast: number; tokens: number; locked: number; gone: number }[];
+  tokens: {
+    holdersAtLeast: number;
+    tokens: number;
+    locked: number;
+    /** Those of the locked ones whose issuer did not even exist a year before the count. */
+    lockedWithinAYear?: number;
+    gone: number;
+  }[];
   /** Tokens whose issuer is locked, and of which more can be made all the same. */
   leaking: { token: string; holders: number; ways: { way: string; spender?: string }[] }[];
 }
