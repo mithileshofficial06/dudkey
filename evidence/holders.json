@@ -1,0 +1,13 @@
+{
+  "network": "testnet",
+  "ranAt": "2026-12-25T14:49:51.020Z",
+  "pot": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
+  "token": "CROWD:GCK53CVRL2XP724PG7I27DK37WLE3EYMLTZJUWSCTMKP43F43HJR6R3G",
+  "holders": 199,
+  "held": "1990",
+  "promised": "1989.9999999",
+  "claim": "1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5",
+  "entries": 206,
+  "instructions": 30437727,
+  "fee": "0.0615746"
+}

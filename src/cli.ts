@@ -425,10 +425,11 @@ async function claimPots(token: Asset): Promise<void> {
   let finder: string | undefined;
   let signers: Keypair[] | undefined;
   let won = 0;
+  say();
   for (const { pot, number } of open) {
     const found = await against(pot);
     if ('why' in found) {
-      say(`\nPot ${number}: ${found.why}.`);
+      say(`Pot ${number}: ${found.why}.`);
       continue;
     }
     const { proof } = found;
@@ -441,7 +442,9 @@ async function claimPots(token: Asset): Promise<void> {
     if (proof.by === 'allowance') {
       signer.push(own(keys.find((key) => key.publicKey() === proof.spender)!));
     }
-    finder ??= await want(flags.to, 'Who gets the money?', address, addresses[0]);
+    // Never the issuer by itself: others may have its key too.
+    const usual = proof.by === 'allowance' ? proof.spender : undefined;
+    finder ??= await want(flags.to, 'Who gets the money?', existing, usual);
     const claim = claimPot(testnet, token, number, finder, proof);
     const answer = await testnet.call(payer, claim, signer);
     if (!answer.ok) throw new Error(`Pot ${number}: ${answer.said}`);
@@ -533,6 +536,12 @@ async function passerBy(): Promise<Party> {
 
 function address(text: string): string {
   if (!StrKey.isValidEd25519PublicKey(text)) throw new Error(`Not an account address: ${text}`);
+  return text;
+}
+
+/** An account that can take XLM. */
+async function existing(text: string): Promise<string> {
+  if (!(await testnet.account(address(text)))) throw new Error(`There is no account ${text}`);
   return text;
 }
 
