@@ -11,15 +11,21 @@ import {
 } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from './amount.ts';
 import { spendersAt } from './census.ts';
-import { type AccountEntry, type Net, accountKey, sleep } from './network.ts';
+import {
+  type NamedAsset,
+  type Offer,
+  type Page,
+  RECORDS_PER_PAGE,
+  getJson,
+  pagesOf,
+} from './horizon.ts';
+import { type AccountEntry, type Net, accountKey } from './network.ts';
 import { contractOf, issuerOf } from './token.ts';
 
 /** An allowance dies after this many ledgers at the latest, about 180 days. */
 const LONGEST_ALLOWANCE = 3_110_400;
 /** One request for events looks at this many ledgers at most. */
 const LEDGERS_PER_REQUEST = 10_000;
-/** What Horizon puts on one page. */
-const RECORDS_PER_PAGE = 200;
 /** A transaction can read 200 accounts and balances. One of them is the token itself. */
 export const HOLDERS_AT_ONCE = 199;
 
@@ -206,22 +212,18 @@ async function readIssuer(net: Net, token: Asset) {
   return { account, contract, ledger: latestLedger };
 }
 
-/** Horizon knows the offers. It is a little behind, so this waits for the ledger `since`. */
+/** The offers of the issuer that sell the token, no older than the ledger `since`. */
 async function readOffers(net: Net, token: Asset, since: number): Promise<Way[]> {
   const ways: Way[] = [];
-  let url: string | undefined =
-    `${net.network.horizon}/accounts/${token.getIssuer()}/offers?limit=${RECORDS_PER_PAGE}`;
-  while (url) {
-    const page: OfferPage = await getJson(url, since);
-    const records = page._embedded.records;
-    for (const { id, selling, buying, amount, price } of records) {
+  const url = `${net.network.horizon}/accounts/${token.getIssuer()}/offers?limit=${RECORDS_PER_PAGE}`;
+  for await (const offers of pagesOf<Offer>(url, since)) {
+    for (const { id, selling, buying, amount, price } of offers) {
       if (selling.asset_code !== token.getCode() || selling.asset_issuer !== token.getIssuer()) {
         continue;
       }
       const wants = buying.asset_code ? `${buying.asset_code}:${buying.asset_issuer}` : 'XLM';
       ways.push({ way: 'offer', id: String(id), amount: toUnits(amount), wants, price });
     }
-    url = nextOf(page);
   }
   return ways;
 }
@@ -348,7 +350,7 @@ export interface Stats {
  */
 export async function statsOf(net: Net, token: Asset, since = 0): Promise<Stats | undefined> {
   const query = `asset_code=${token.getCode()}&asset_issuer=${token.getIssuer()}`;
-  const page: AssetPage = await getJson(`${net.network.horizon}/assets?${query}`, since);
+  const page: Page<AssetRecord> = await getJson(`${net.network.horizon}/assets?${query}`, since);
   const [stats] = page._embedded.records;
   if (!stats) return undefined;
   const { accounts, balances } = stats;
@@ -375,11 +377,8 @@ export async function supplyOf(net: Net, token: Asset, since = 0): Promise<bigin
 export async function siblings(net: Net, token: Asset): Promise<string[]> {
   const codes: string[] = [];
   const query = `asset_issuer=${token.getIssuer()}&limit=${RECORDS_PER_PAGE}`;
-  let url: string | undefined = `${net.network.horizon}/assets?${query}`;
-  while (url) {
-    const page: AssetPage = await getJson(url);
-    codes.push(...page._embedded.records.map(({ asset_code }) => asset_code));
-    url = nextOf(page);
+  for await (const assets of pagesOf<AssetRecord>(`${net.network.horizon}/assets?${query}`)) {
+    codes.push(...assets.map(({ asset_code }) => asset_code));
   }
   return codes.filter((code) => code !== token.getCode());
 }
@@ -402,22 +401,20 @@ export async function belongings(net: Net, address: string): Promise<string[]> {
 export async function largestHolders(net: Net, token: Asset, most: bigint) {
   let best: Line[] = [];
   let held = 0n;
-  let url: string | undefined = holdersOf(net, token);
-  while (url && held <= most) {
-    const page: AccountPage = await getJson(url);
-    best = [...best, ...linesOn(page, token)]
+  for await (const accounts of pagesOf<AccountRecord>(holdersOf(net, token))) {
+    best = [...best, ...linesOf(accounts, token)]
       .sort((a, b) => Number(b.units - a.units))
       .slice(0, HOLDERS_AT_ONCE);
     held = best.reduce((sum, { units }) => sum + units, 0n);
-    url = nextOf(page);
+    if (held > most) break;
   }
   return { holders: best.map(({ holder }) => holder), held };
 }
 
 /** Somebody with room for one more unit. That is where the contract has it made. */
 export async function someHolder(net: Net, token: Asset): Promise<string | undefined> {
-  const page: AccountPage = await getJson(holdersOf(net, token));
-  return linesOn(page, token).find(({ hasRoom }) => hasRoom)?.holder;
+  const page: Page<AccountRecord> = await getJson(holdersOf(net, token));
+  return linesOf(page._embedded.records, token).find(({ hasRoom }) => hasRoom)?.holder;
 }
 
 const holdersOf = ({ network }: Net, token: Asset) =>
@@ -429,8 +426,8 @@ interface Line {
   hasRoom: boolean;
 }
 
-function linesOn(page: AccountPage, token: Asset): Line[] {
-  return page._embedded.records.flatMap(({ account_id, balances }) => {
+function linesOf(accounts: AccountRecord[], token: Asset): Line[] {
+  return accounts.flatMap(({ account_id, balances }) => {
     const own = balances.find(
       ({ asset_code, asset_issuer }) =>
         asset_code === token.getCode() && asset_issuer === token.getIssuer(),
@@ -443,49 +440,6 @@ function linesOn(page: AccountPage, token: Asset): Line[] {
   });
 }
 
-/** Horizon links to a next page even after the last one, so a page that is not full is the end. */
-function nextOf<T>({ _embedded, _links }: Page<T>): string | undefined {
-  return _embedded.records.length === RECORDS_PER_PAGE ? _links.next.href : undefined;
-}
-
-async function getJson<T>(url: string, since = 0): Promise<T> {
-  let refusals = 0;
-  const deadline = Date.now() + 60_000;
-  for (;;) {
-    const response = await fetch(url, { cache: 'no-store' }).catch(() => undefined);
-    // Horizon does not know an account that was deleted. It has no offers then.
-    if (response?.status === 404) return { _embedded: { records: [] } } as T;
-    if (response?.ok) {
-      if (Number(response.headers.get('latest-ledger')) >= since) return response.json();
-      if (Date.now() > deadline) throw new Error('Horizon is too far behind the ledger');
-      await sleep(1500);
-      continue;
-    }
-    const { status = 503 } = response ?? {};
-    const [tries, pause] = status === 429 ? [6, 5000] : status >= 500 ? [4, 1000] : [0, 0];
-    if (++refusals >= tries) {
-      throw new Error(response ? `Horizon said ${status}` : 'Horizon gave no answer');
-    }
-    await sleep(pause * refusals);
-  }
-}
-
-interface Page<T> {
-  _links: { next: { href: string } };
-  _embedded: { records: T[] };
-}
-interface NamedAsset {
-  asset_type: string;
-  asset_code?: string;
-  asset_issuer?: string;
-}
-type OfferPage = Page<{
-  id: string;
-  selling: NamedAsset;
-  buying: NamedAsset;
-  amount: string;
-  price: string;
-}>;
 interface AccountRecord {
   account_id: string;
   balances: (NamedAsset & {
@@ -495,12 +449,12 @@ interface AccountRecord {
     is_authorized?: boolean;
   })[];
 }
-type AccountPage = Page<AccountRecord>;
-type AssetPage = Page<{
+
+interface AssetRecord {
   asset_code: string;
   accounts: Record<(typeof LINES)[number], number>;
   balances: Record<(typeof LINES)[number], string>;
   claimable_balances_amount: string;
   liquidity_pools_amount: string;
   contracts_amount: string;
-}>;
+}

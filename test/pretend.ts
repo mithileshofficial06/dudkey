@@ -72,6 +72,9 @@ export class Pretend {
   /** The other tokens of the same issuer. */
   siblings: string[] = [];
   readonly offers = new Map<string, string>();
+  /** XLM that others offer for the token, and that lies in its pool. */
+  bids: string[] = [];
+  pool: string | undefined;
   readonly allowances = new Map<string, bigint>();
   /** Whether it is so long ago that the network only remembers the allowances themselves. */
   forgetful = false;
@@ -112,11 +115,11 @@ export class Pretend {
       const url = new URL(String(input));
       this.urls.push(url.href);
       if (this.silent?.test(url.href)) return new Response('', { status: 400 });
-      const ghosts = url.pathname.endsWith('/offers') ? this.ghosts : undefined;
+      const ghosts = /accounts\/\w+\/offers$/.test(url.pathname) ? this.ghosts : undefined;
       if (ghosts) this.ghosts = undefined;
       const headers = { 'latest-ledger': ghosts ? '4999999' : '5000000' };
       // Horizon answers in pages, and links to the next one even if there is none.
-      const all = this.#horizon(url.href, ghosts);
+      const all = this.#horizon(decodeURIComponent(url.href), ghosts);
       const first = Number(url.searchParams.get('cursor') ?? 0);
       const records = all.slice(first, first + Number(url.searchParams.get('limit') ?? 10));
       url.searchParams.set('cursor', String(first + records.length));
@@ -146,11 +149,23 @@ export class Pretend {
       const id = String((this.young ? 4_998_000n : 1_000_000n) << 32n);
       return [{ id, type: 'create_account', account: this.issuer }];
     }
-    if (url.includes('/offers')) {
+    const xlm = { asset_type: 'native' };
+    const name = `ROOM:${this.issuer}`;
+    if (url.includes(`/offers?selling=native&buying=${name}&`)) {
+      return this.bids.map((amount) => ({ selling: xlm, buying: token, amount }));
+    }
+    if (url.includes(`/liquidity_pools?reserves=native,${name}`)) {
+      const reserves = [
+        { asset: 'native', amount: this.pool },
+        { asset: name, amount: '7.0000000' },
+      ];
+      return this.pool ? [{ reserves }] : [];
+    }
+    if (url.includes(`/accounts/${this.issuer}/offers`)) {
       return [...offers].map(([id, amount]) => ({
         id,
         selling: token,
-        buying: { asset_type: 'native' },
+        buying: xlm,
         amount,
         price: '0.5000000',
       }));
