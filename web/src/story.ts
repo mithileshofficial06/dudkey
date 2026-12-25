@@ -2,7 +2,8 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty } from '../../src/amount.ts';
-import type { Findings, Way } from '../../src/find.ts';
+import type { Way } from '../../src/find.ts';
+import type { Report } from '../../src/report.ts';
 import type { Step } from '../../src/seal.ts';
 import { $, away, change, el, line, rounded, shorten, sorry, waiting } from './parts.ts';
 import type { Look } from './scene/props.ts';
@@ -324,16 +325,15 @@ export class Story {
     found.replaceChildren(el('p', { className: 'waits' }, el('span', {}, 'Reading the ledger')));
     try {
       const { look } = await network();
-      const { token, findings } = await look(text);
+      const { token, report } = await look(text);
       if (turn !== this.#looked) return;
-      this.#show(token, findings);
+      this.#show(token, report);
     } catch (error) {
       if (turn === this.#looked) found.replaceChildren(...sorry(error, '').childNodes);
     }
   }
 
-  #show(token: Asset, findings: Findings): void {
-    const { ways, complete } = findings;
+  #show(token: Asset, { ways, complete, ledger, supply, promised }: Report): void {
     const code = token.getCode();
     const rail = el('div', { className: 'rail', id: 'rail-103' });
     const shown = ways.slice(0, 4);
@@ -350,17 +350,30 @@ export class Story {
       ways.length > 0
         ? `${count(ways.length)} to make more ${code}`
         : `We found no way to make more ${code}`;
-    const doubt = complete
-      ? 'Allowances are counted too.'
-      : 'An allowance from before last week could be missing: the network keeps no list of them.';
+    // Whoever can sign for the issuer can make any amount. Then one allowance does not matter.
+    const doubt = ways.some(({ way }) => way === 'sign')
+      ? ''
+      : complete
+        ? 'Allowances are counted too. '
+        : 'An allowance from before last week could be missing: the network keeps no list of them. ';
     $('#found').replaceChildren(
       el('h3', {}, verdict),
       ...(ways.length > 0 ? [rail] : []),
+      ...(promised
+        ? [
+            el(
+              'p',
+              {},
+              `Its website promises at most ${pretty(promised)}.`,
+              supply > promised ? ' There are more already.' : '',
+            ),
+          ]
+        : []),
       el(
         'p',
         { className: 'small' },
         ...(ways.length > shown.length ? [`And ${ways.length - shown.length} more. `] : []),
-        `Read at ledger ${findings.ledger.toLocaleString('en')}. ${doubt} `,
+        `Read at ledger ${ledger.toLocaleString('en')}. ${doubt}`,
         away(pageOf(token), `The page of ${code}`),
       ),
     );

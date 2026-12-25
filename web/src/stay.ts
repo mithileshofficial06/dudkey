@@ -7,9 +7,10 @@
 
 import { type Asset, Keypair, Operation } from '@stellar/stellar-sdk';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from '../../src/attacks.ts';
-import { type Findings, find, supplyOf } from '../../src/find.ts';
+import { supplyOf } from '../../src/find.ts';
 import { type Answer, type Party, type Prepared, TESTNET, own, sleep } from '../../src/network.ts';
 import { type Pot, claimPot, openPot, readPots } from '../../src/pot.ts';
+import { type Report, inspect } from '../../src/report.ts';
 import { type Room, SUPPLY, furnish, lockByTheBook, must } from '../../src/rooms.ts';
 import { type Step, seal } from '../../src/seal.ts';
 import { contractOf, issuerOf, parseToken } from '../../src/token.ts';
@@ -36,9 +37,9 @@ const TRIES: Record<Item, { name: string; open: string; empty: string }> = {
 };
 
 /** Looks at any token of the real network. Only reads. */
-export async function look(text: string): Promise<{ token: Asset; findings: Findings }> {
+export async function look(text: string): Promise<{ token: Asset; report: Report }> {
   const token = parseToken(text);
-  return { token, findings: await find(await mainnet(), token) };
+  return { token, report: await inspect(await mainnet(), token) };
 }
 
 export interface Entry {
