@@ -771,20 +771,27 @@ export class Scenery {
 
   /** The enamel signs stay on the wall, also when the camera moves. */
   #moveTags(): void {
+    /** Where the first sign on the counter ends. */
+    let end = 0;
     for (const { sign, place, wide, up } of this.#tags.values()) {
-      const { x, y, scale } = this.stage.toPage(place.x, place.z, place.y);
+      const { x, y: middle, scale } = this.stage.toPage(place.x, place.z, place.y);
+      let y = middle;
       const size = clamp(scale / 118, 0.8, 1.35);
       const long = wide * size;
       let from = x - long / 2;
       from = Math.min(Math.max(from, x - place.left * scale), x + place.right * scale - long);
-      // As long as its place is in the picture, all of it is.
-      if (x > 0 && x < this.stage.width)
-        from = Math.max(MARGIN, Math.min(from, this.stage.width - MARGIN - long));
-      // Half a sign says nothing.
+      // As long as its place is in the picture, all of it is. Half a sign says nothing.
+      const inside = x > 0 && x < this.stage.width;
+      from = Math.max(MARGIN, Math.min(from, this.stage.width - MARGIN - long));
+      // A phone has no room for both of them side by side, so one goes above the other.
+      if (place.only && up) {
+        if (from < end - 2 * MARGIN) y -= 36 * size;
+        else end = from + long;
+      }
       const { left, right, low } = this.#plates;
       const top = y - 17 * size;
       const covered = top < low && (from < left || from + long > right);
-      const seen = top > 0 && !covered && (!place.only || place.only === this.#here);
+      const seen = inside && top > 0 && !covered && (!place.only || place.only === this.#here);
       sign.classList.toggle('up', up && seen);
       const where = `translate(${from.toFixed(1)}px, ${y.toFixed(1)}px) scale(${size.toFixed(3)}) translateY(-50%)`;
       if (sign.style.transform !== where) sign.style.transform = where;
