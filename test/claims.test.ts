@@ -22,10 +22,10 @@ suite('the census', () => {
   const { locked, selling, holders, entries, day } = summary(census);
 
   test('is told right on the page', () => {
-    assert.ok(page.includes(`${locked} tokens on the real network`));
+    assert.ok(page.includes(`${locked} tokens on the real network have a locked issuer`));
     assert.ok(page.includes(`${selling} of them can still make new units`));
     assert.ok(page.includes(`One of the ${selling} has ${holders} holders`));
-    assert.ok(page.includes(`All ${entries} million entries of the ledger, ${day}.`));
+    assert.ok(page.includes(`All ${entries} million entries of the ledger, ${day} .`));
   });
 
   test('is told right in the README', () => {

@@ -1,3 +1,4 @@
+import { recount } from './census.ts';
 import { FEWEST, Pace } from './pace.ts';
 import { type Scenery } from './scenery.ts';
 import { Sound } from './sound.ts';
@@ -12,6 +13,7 @@ const scenery = await build();
 if (scenery) run(scenery);
 else readOnly();
 new Story(scenery);
+recount().catch(() => {}); // The numbers on the page are a little older then.
 $('#curtain').classList.add('up');
 Object.assign(window, { ready: true });
 
