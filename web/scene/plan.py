@@ -128,11 +128,9 @@ for x, y in ((31, 31), (WIDE - 31, 31), (31, HIGH - 31), (WIDE - 31, HIGH - 31))
 
 COLUMNS = [52, 334, 616, 898]
 COLUMN = 252
-TITLES = ['FIND', 'SEAL', 'POT', 'AND THEN']
+TITLES = ['FIND', 'SEAL', 'POT', 'WARRANTY']
 for n, (x, title) in enumerate(zip(COLUMNS, TITLES)):
-    if n < 3:
-        x = loud.write(str(n + 1), x, 112, 52, RED) + 12
-    loud.write(title, x, 112, 52)
+    loud.write(title, loud.write(str(n + 1), x, 112, 47, RED) + 11, 112, 47)
 
 box(40, FLOOR, WIDE - 80, 5, INK)
 
@@ -166,35 +164,56 @@ path(ring(0, 0, 13) + ring(-3, 0, 4.5) + 'M12 -3h13l4 3l-6 3H12z', RED, fill_rul
      transform=f'translate({x + 152} {FLOOR - 15}) rotate(9)')
 path('M0 -3h24v6h-5v8h-5v-8h-5v6h-5v-6H0l5 -3z', RED, transform=f'translate({x + 196} {FLOOR - 13}) rotate(-14)')
 
-# ---- 4. What can happen ----
+# ---- 4. What waits for the buyer ----
+
+
+def suitcase(x, floor):
+    """The buyer, on the way to the next town."""
+    path(f'M{x + 22} {floor - 43}v-9h20v9', stroke=INK, width=4)
+    box(x, floor - 43, 64, 43, MUSTARD, INK, 4)
+    for at in (13, 46):
+        box(x + at, floor - 43, 5, 43, INK)
+
+
+def shop(x, floor):
+    """The seller, who stays."""
+    path(f'M{x} {floor}v-40h64v40z', LIGHT, INK, 4)
+    path(f'M{x - 5} {floor - 38}l7 -16h60l7 16z', GREEN, INK, 4)
+    box(x + 38, floor - 26, 15, 26, INK)
+
 
 x = COLUMNS[3]
-SHELF = 246
-box(x, SHELF, COLUMN - 14, 4, INK)
-key(x + 20, SHELF - 36, RED, 0, 44)
-arrow(x + 90, SHELF - 36)
-coins(x + 146, SHELF, [5, 8, 3])
-path(ring(x + 21, FLOOR - 42, 19), 'none', INK, 3.5)
-path(f'M{x + 21} {FLOOR - 54}v12h9', stroke=INK, width=3.5)
-arrow(x + 90, FLOOR - 42, paint=GREEN)
-path(f'M{x + 146} {FLOOR}v-46l45 -34l45 34v46z', LIGHT, INK, 4)
-box(x + 181, FLOOR - 34, 20, 34, GREEN, INK, 3)
+SHELF = 222
+coins(x + 8, SHELF, [2])
+loud.write('10', x + 11, SHELF - 27, 22)
+box(x + 84, SHELF - 78, 134, 78, LIGHT)
+coins(x + 92, SHELF, [3, 5, 4, 2])
+box(x + 84, SHELF - 78, 134, 78, stroke=INK, width=7)
+loud.write('40 WAIT', x + 116, SHELF - 53, 17, RED)
+box(x, SHELF, COLUMN - 14, 5, INK)
+key(x + 20, SHELF + 41, RED, 0, 44)
+arrow(x + 98, SHELF + 41, 44)
+suitcase(x + 162, SHELF + 65)
+path(ring(x + 40, FLOOR - 32, 19), 'none', INK, 3.5)
+path(f'M{x + 40} {FLOOR - 44}v12h9', stroke=INK, width=3.5)
+arrow(x + 98, FLOOR - 32, 44, GREEN)
+shop(x + 162, FLOOR)
 
 # ---- In words ----
 
 FIRST = 416
 lines('The usual lock turns off keys. What they handed out before goes on working. Dudkey lists it.', COLUMNS[0], FIRST, COLUMN)
 lines('One transaction turns every old key off and one new key on. The new one clears out the rest.', COLUMNS[1], FIRST, COLUMN)
-lines('The new key puts money behind the promise that no more will be made. Then it turns itself off.', COLUMNS[2], FIRST, COLUMN)
-end = lines('Somebody makes one more unit. The contract sees it and pays them everything.', COLUMNS[3], FIRST, COLUMN)
-lines('Or nobody can, and the money goes home.', COLUMNS[3], end + 36, COLUMN)
+lines('The new key puts money behind the promise that no more will be made, and turns itself off. Whoever makes one more takes it all.', COLUMNS[2], FIRST, COLUMN)
+lines('A buyer pays 50 XLM, and 40 of them wait. If somebody takes the pot in time, every buyer gets them back. If not, the seller does.', COLUMNS[3], FIRST, COLUMN)
 
 told = (
     'How Dudkey works. 1, find: the usual lock turns off keys, but allowances, open offers and other '
     'admins go on working, and Dudkey lists them. 2, seal: one transaction turns every old key off and '
     'one new key on, which clears out the rest. 3, pot: the new key puts money behind the promise that '
-    'no more will be made, and turns itself off. Then somebody makes one more unit, and the contract '
-    'pays them everything, or nobody can, and the money goes home.'
+    'no more will be made, and turns itself off. Whoever makes one more unit takes it all. '
+    '4, warranty: a buyer pays 50 XLM, and 40 of them wait. If somebody takes the pot in time, every '
+    'buyer gets them back. If not, the seller does.'
 )
 svg = (
     f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {WIDE} {HIGH}" width="{WIDE}" height="{HIGH}" role="img">'
