@@ -17,15 +17,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
 import { Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { MAINNET, Net, sleep } from '../src/network.ts';
-import {
-  type AccountEntry,
-  type Way,
-  accountKey,
-  find,
-  supplyOf,
-  workingSigners,
-} from '../src/find.ts';
+import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
+import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
 
 const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
 const AT_ONCE = 4;

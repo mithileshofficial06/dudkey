@@ -7,6 +7,7 @@ import {
   Networks,
   Operation,
   SorobanDataBuilder,
+  StrKey,
   type Transaction,
   TransactionBuilder,
   authorizeEntry,
@@ -72,12 +73,35 @@ export interface Party {
   keys: Keypair[];
 }
 
+/** An account as the network stores it, in its standard JSON form. */
+export interface AccountEntry {
+  account_id: string;
+  seq_num: string;
+  /** Units of XLM. */
+  balance: string;
+  /** Four bytes in hex. */
+  thresholds: string;
+  signers: { key: string; weight: number }[];
+  /** Signers, trustlines, offers and data. Each ties up half an XLM. */
+  num_sub_entries: number;
+  ext:
+    | 'v0'
+    | {
+        v1: {
+          liabilities: { selling: string };
+          ext: 'v0' | { v2: { num_sponsored: number; num_sponsoring: number } };
+        };
+      };
+}
+
 /** An account that signs with its own key. */
 export const own = (key: Keypair): Party => ({ address: key.publicKey(), keys: [key] });
 
 /** Highest fee offered per operation, in units of 0.0000001 XLM. */
 const FEE = '100000';
 const SECONDS_TO_LAND = 60;
+/** How often a question is asked before we believe that nobody answers. */
+const PATIENCE = 6;
 /** How long a signature inside a contract call stays valid. */
 const LEDGERS_TO_SIGN = 100;
 /** Trial runs that only read need a source account, but not a real one. */
@@ -86,6 +110,8 @@ const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 export class Net {
   readonly network: Network;
   server: rpc.Server;
+  /** Milliseconds before a question is asked again. It doubles each time. */
+  pause = 300;
   /** How many servers have refused to answer so far. */
   #turn = 0;
   /** The last transaction of each account. An account can only have one under way. */
@@ -96,7 +122,10 @@ export class Net {
     this.server = new rpc.Server(network.rpc[0]);
   }
 
-  /** Asks something that only reads. A server that is too busy is passed over. */
+  /**
+   * Asks something that may be asked twice. A server that is too busy is passed
+   * over, or asked again if it is the only one.
+   */
   async ask<T>(question: (server: rpc.Server) => Promise<T>): Promise<T> {
     const { rpc: servers } = this.network;
     for (let attempt = 1; ; attempt++) {
@@ -104,20 +133,28 @@ export class Net {
       try {
         return await question(this.server);
       } catch (error) {
-        if (attempt >= servers.length * 2) throw error;
+        // The SDK throws what the server said, and that is not always an Error.
+        if (attempt === PATIENCE) throw new Error((error as Error).message, { cause: error });
         // Questions run side by side. Only the first one that fails changes the server.
         if (turn === this.#turn) {
           this.server = new rpc.Server(servers[++this.#turn % servers.length]!);
         }
-        await sleep(300 * attempt);
+        await sleep(this.pause * 2 ** (attempt - 1));
       }
     }
+  }
+
+  /** What the network keeps about an account. Nothing, if there is none. */
+  async account(address: string): Promise<AccountEntry | undefined> {
+    const { entries } = await this.ask((server) => server.getLedgerEntries(accountKey(address)));
+    const val = entries[0]?.val;
+    return val?.type === 'account' ? (val.value.toJson() as unknown as AccountEntry) : undefined;
   }
 
   /** Sends classic operations in one transaction, paid by `from`. */
   send(from: Party, operations: xdr.Operation[], others: Keypair[] = []): Promise<Answer> {
     return this.#queue(from, async () => {
-      const builder = this.#from(await this.server.getAccount(from.address));
+      const builder = this.#from(await this.#payer(from.address));
       for (const operation of operations) builder.addOperation(operation);
       return this.#submit(builder.build(), [...from.keys, ...others]);
     });
@@ -153,7 +190,7 @@ export class Net {
   /** A trial run. Shows what a call touches, and throws `Refused` if it cannot work. */
   async prepare(source: string, operation: xdr.Operation): Promise<Prepared> {
     const transaction = this.#from(new Account(source, '0')).addOperation(operation).build();
-    const trial = await this.server.simulateTransaction(transaction);
+    const trial = await this.ask((server) => server.simulateTransaction(transaction));
     if (rpc.Api.isSimulationError(trial)) {
       throw new Refused(refusal(trial.events) ?? trial.error.split('\n')[0]);
     }
@@ -170,16 +207,20 @@ export class Net {
   async fund(address: string): Promise<void> {
     if (!this.network.friendbot) throw new Error(`${this.network.name} has no free XLM`);
     for (let attempt = 1; ; attempt++) {
-      const response = await fetch(`${this.network.friendbot}?addr=${address}`);
-      if (response.ok) return;
-      if (attempt === 4)
-        throw new Error(`Friendbot said ${response.status}. Try again in a minute.`);
+      const url = `${this.network.friendbot}?addr=${address}`;
+      const response = await fetch(url).catch(() => undefined);
+      // It may have worked before, and only the answer got lost.
+      if (response?.ok || (attempt > 1 && (await this.account(address)))) return;
+      if (attempt === 4) {
+        const said = response ? `said ${response.status}` : 'gave no answer';
+        throw new Error(`Friendbot ${said}. Try again in a minute`);
+      }
       await sleep(2000 * attempt);
     }
   }
 
   async ledger(): Promise<number> {
-    return (await this.server.getLatestLedger()).sequence;
+    return (await this.ask((server) => server.getLatestLedger())).sequence;
   }
 
   /** The page for a transaction, account, token or contract in a public explorer. */
@@ -213,7 +254,7 @@ export class Net {
 
   async #land(from: Party, { operation, trial }: Prepared): Promise<Answer> {
     return this.#queue(from, async () => {
-      const account = await this.server.getAccount(from.address);
+      const account = await this.#payer(from.address);
       const draft = this.#from(account).addOperation(operation).build();
       return this.#submit(rpc.assembleTransaction(draft, trial).build(), from.keys);
     });
@@ -221,17 +262,32 @@ export class Net {
 
   async #submit(transaction: Transaction, signers: Keypair[]): Promise<Answer> {
     for (const signer of signers) transaction.sign(signer);
-    const deadline = Date.now() + SECONDS_TO_LAND * 1000;
+    // It cannot land any more once its time is over.
+    let deadline = Date.now() + SECONDS_TO_LAND * 1000;
+    let missing = 'the transaction was dropped';
+    let lost = false;
     for (;;) {
-      const sent = await this.server.sendTransaction(transaction);
+      const sent = await this.ask((server) =>
+        server.sendTransaction(transaction).catch((error) => {
+          lost = true;
+          throw error;
+        }),
+      );
       if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') break;
-      if (sent.status === 'ERROR') return { ok: false, said: word(sent.errorResult?.result) };
+      if (sent.status === 'ERROR') {
+        const said = word(sent.errorResult?.result);
+        if (!lost) return { ok: false, said };
+        // It may have arrived the first time, and only the answer got lost.
+        missing = said;
+        deadline = Date.now();
+        break;
+      }
       if (Date.now() > deadline) return { ok: false, said: 'the network is busy' };
       await sleep(1500);
     }
     const hash = toHex(transaction.hash());
     for (;;) {
-      const found = await this.server.getTransaction(hash);
+      const found = await this.ask((server) => server.getTransaction(hash));
       if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
         const value = found.returnValue && scValToNative(found.returnValue);
         return { ok: true, hash, said: 'success', value };
@@ -240,10 +296,15 @@ export class Net {
         const said = refusal(found.diagnosticEventsXdr ?? []) ?? word(found.resultXdr.result);
         return { ok: false, hash, said };
       }
-      // It cannot land any more once its time is over.
-      if (Date.now() > deadline + 10_000) return { ok: false, said: 'the transaction was dropped' };
+      if (Date.now() > deadline + 10_000) return { ok: false, said: missing };
       await sleep(1000);
     }
+  }
+
+  async #payer(address: string): Promise<Account> {
+    const account = await this.account(address);
+    if (!account) throw new Error(`There is no account ${address}`);
+    return new Account(address, account.seq_num);
   }
 
   #from(account: Account): TransactionBuilder {
@@ -258,6 +319,12 @@ export class Net {
     this.#lanes.set(address, run);
     return run;
   }
+}
+
+/** Where the network stores an account. */
+export function accountKey(address: string): xdr.LedgerKey {
+  const key = xdr.PublicKey.publicKeyTypeEd25519(StrKey.decodeEd25519PublicKey(address));
+  return xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: key }));
 }
 
 /** The network would not carry out the call. */

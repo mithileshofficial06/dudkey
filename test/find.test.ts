@@ -1,15 +1,7 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
-import {
-  type AccountEntry,
-  type Findings,
-  find,
-  fullWeight,
-  inWords,
-  tiedUp,
-  workingSigners,
-} from '../src/find.ts';
-import { MAINNET, Net, TESTNET } from '../src/network.ts';
+import { type Findings, find, fullWeight, inWords, tiedUp, workingSigners } from '../src/find.ts';
+import { type AccountEntry, MAINNET, Net, TESTNET } from '../src/network.ts';
 import { parseToken } from '../src/token.ts';
 import { recorded } from './recorded.ts';
 
@@ -72,6 +64,7 @@ suite('who can sign', () => {
   const [ME, YOU, ALL] = ['GME', 'GYOU', 'GALL'];
   const account = (thresholds: string, signers: [string, number][] = []): AccountEntry => ({
     account_id: ME,
+    seq_num: '1',
     balance: '0',
     thresholds,
     signers: signers.map(([key, weight]) => ({ key, weight })),

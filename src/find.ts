@@ -1,8 +1,8 @@
 /** Finds every way in which more of a token can still be made. */
 
-import { Address, type Asset, StrKey, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, type Asset, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from './amount.ts';
-import { type Net, sleep } from './network.ts';
+import { type AccountEntry, type Net, accountKey, sleep } from './network.ts';
 import { contractOf, issuerOf } from './token.ts';
 
 /** An allowance dies after this many ledgers at the latest, about 180 days. */
@@ -133,45 +133,15 @@ function weights({ thresholds }: AccountEntry) {
 
 type Four = [number, number, number, number];
 
-/** An account as the network stores it, in its standard JSON form. */
-export interface AccountEntry {
-  account_id: string;
-  /** Units of XLM. */
-  balance: string;
-  /** Four bytes in hex. */
-  thresholds: string;
-  signers: { key: string; weight: number }[];
-  /** Signers, trustlines, offers and data. Each ties up half an XLM. */
-  num_sub_entries: number;
-  ext: 'v0' | { v1: { liabilities: { selling: string }; ext: 'v0' | { v2: Sponsored } } };
-}
-
-interface Sponsored {
-  num_sponsored: number;
-  num_sponsoring: number;
-}
-
 export const HALF_XLM = 5_000_000n;
 
 /** XLM that an account cannot give away: its reserve, and what its offers promise. */
 export function tiedUp({ num_sub_entries, ext }: AccountEntry): bigint {
   const more = ext === 'v0' ? undefined : ext.v1;
-  const { num_sponsoring = 0, num_sponsored = 0 } =
-    more && more.ext !== 'v0' ? more.ext.v2 : ({} as Partial<Sponsored>);
+  const sponsors = more && more.ext !== 'v0' ? more.ext.v2 : undefined;
+  const { num_sponsoring, num_sponsored } = sponsors ?? { num_sponsoring: 0, num_sponsored: 0 };
   const things = 2 + num_sub_entries + num_sponsoring - num_sponsored;
   return BigInt(things) * HALF_XLM + BigInt(more?.liabilities.selling ?? 0);
-}
-
-/** Where the network stores an account. */
-export function accountKey(address: string): xdr.LedgerKey {
-  const key = xdr.PublicKey.publicKeyTypeEd25519(StrKey.decodeEd25519PublicKey(address));
-  return xdr.LedgerKey.account(new xdr.LedgerKeyAccount({ accountId: key }));
-}
-
-export async function readAccount(net: Net, address: string): Promise<AccountEntry | undefined> {
-  const { entries } = await net.ask((server) => server.getLedgerEntries(accountKey(address)));
-  const val = entries[0]?.val;
-  return val?.type === 'account' ? (val.value.toJson() as unknown as AccountEntry) : undefined;
 }
 
 async function readIssuer(net: Net, token: Asset) {
@@ -355,19 +325,21 @@ async function getJson<T>(url: string, since = 0): Promise<T> {
   let refusals = 0;
   const deadline = Date.now() + 60_000;
   for (;;) {
-    const response = await fetch(url, { cache: 'no-store' });
+    const response = await fetch(url, { cache: 'no-store' }).catch(() => undefined);
     // Horizon does not know an account that was deleted. It has no offers then.
-    if (response.status === 404) return { _embedded: { records: [] } } as T;
-    if (response.ok) {
+    if (response?.status === 404) return { _embedded: { records: [] } } as T;
+    if (response?.ok) {
       if (Number(response.headers.get('latest-ledger')) >= since) return response.json();
       if (Date.now() > deadline) throw new Error('Horizon is too far behind the ledger');
       await sleep(1500);
       continue;
     }
-    if (response.status !== 429 || ++refusals === 6) {
-      throw new Error(`Horizon said ${response.status}`);
+    const { status = 503 } = response ?? {};
+    const [tries, pause] = status === 429 ? [6, 5000] : status >= 500 ? [4, 1000] : [0, 0];
+    if (++refusals >= tries) {
+      throw new Error(response ? `Horizon said ${status}` : 'Horizon gave no answer');
     }
-    await sleep(5000 * refusals);
+    await sleep(pause * refusals);
   }
 }
 

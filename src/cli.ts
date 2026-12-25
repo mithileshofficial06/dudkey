@@ -7,15 +7,7 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { type Asset, Keypair, StrKey } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
-import {
-  type Findings,
-  find,
-  fullWeight,
-  inWords,
-  readAccount,
-  topHolders,
-  workingSigners,
-} from './find.ts';
+import { type Findings, find, fullWeight, inWords, topHolders, workingSigners } from './find.ts';
 import { type Answer, MAINNET, Net, type Party, TESTNET, own } from './network.ts';
 import { type Pot, type Proof, claimPot, readPots, refundPot } from './pot.ts';
 import { furnish } from './rooms.ts';
@@ -99,7 +91,7 @@ function listWays({ ways, complete, allowancesSince }: Findings): void {
 
 async function sealToken(token: Asset): Promise<void> {
   const issuer = issuerOf(token);
-  const account = await readAccount(testnet, issuer);
+  const account = await testnet.account(issuer);
   if (!account) throw new Error('There is no such issuer on testnet. Mainnet has to wait.');
   const spenders = flags.spender.map(address);
   const found = await find(testnet, token, spenders);
@@ -122,7 +114,7 @@ async function sealToken(token: Asset): Promise<void> {
     'Who gets the spare XLM now, and the pot if nobody wins it?',
     async (text) => {
       if (address(text) === issuer) throw new Error('That one is about to be locked.');
-      if (!(await readAccount(testnet, text))) throw new Error('There is no such account.');
+      if (!(await testnet.account(text))) throw new Error('There is no such account.');
       return text;
     },
   );
@@ -303,7 +295,7 @@ const KEPT = new URL('../.dudkey/', import.meta.url);
 async function homeOf(token: Asset): Promise<Net> {
   if (flags.testnet) return testnet;
   const [main, test] = await Promise.all(
-    [mainnet, testnet].map((net) => readAccount(net, issuerOf(token))),
+    [mainnet, testnet].map((net) => net.account(issuerOf(token))),
   );
   return test && !main ? testnet : mainnet;
 }

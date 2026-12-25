@@ -11,8 +11,14 @@ import {
   nativeToScVal,
   scValToNative,
 } from '@stellar/stellar-sdk';
-import type { AccountEntry } from '../src/find.ts';
-import { type Answer, type Net, type Party, TESTNET, val } from '../src/network.ts';
+import {
+  type AccountEntry,
+  type Answer,
+  type Net,
+  type Party,
+  TESTNET,
+  val,
+} from '../src/network.ts';
 
 const DONE: Answer = { ok: true, hash: 'hash', said: 'success' };
 
@@ -87,6 +93,10 @@ export class Pretend {
     return question(this as never);
   }
 
+  async account(): Promise<AccountEntry | undefined> {
+    return this.gone ? undefined : this.#entry();
+  }
+
   async ledger(): Promise<number> {
     return 5_000_000;
   }
@@ -120,7 +130,7 @@ export class Pretend {
   async getLedgerEntries(...keys: xdr.LedgerKey[]) {
     const entries = keys.flatMap((key) => {
       if (key.type === 'account') {
-        return this.gone ? [] : { type: 'account', value: { toJson: () => this.#account() } };
+        return this.gone ? [] : { type: 'account', value: { toJson: () => this.#entry() } };
       }
       if (key.type !== 'contractData') return [];
       if (key.value.key.type === 'scvLedgerKeyContractInstance') {
@@ -140,11 +150,12 @@ export class Pretend {
     };
   }
 
-  #account(): AccountEntry {
+  #entry(): AccountEntry {
     const others = [...this.signers].filter(([key]) => key !== this.issuer);
     const bytes = [this.signers.get(this.issuer) ?? 0, ...this.thresholds];
     return {
       account_id: this.issuer,
+      seq_num: '1',
       balance: String(this.balance),
       thresholds: bytes.map((byte) => byte.toString(16).padStart(2, '0')).join(''),
       signers: others.map(([key, weight]) => ({ key, weight })),

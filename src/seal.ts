@@ -12,7 +12,7 @@
 
 import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
 import { fromUnits } from './amount.ts';
-import { HALF_XLM, type Way, find, inWords, readAccount, supplyOf, tiedUp } from './find.ts';
+import { HALF_XLM, type Way, find, inWords, supplyOf, tiedUp } from './find.ts';
 import type { Answer, Net, Party } from './network.ts';
 import { type Terms, openPot, readPots } from './pot.ts';
 import { approve, deployContract, issuerOf, parseToken } from './token.ts';
@@ -140,7 +140,7 @@ export async function canPay(net: Net, issuer: string, ways: Way[], xlm: bigint)
 }
 
 async function read(net: Net, address: string) {
-  const account = await readAccount(net, address);
+  const account = await net.account(address);
   if (!account) throw new Error(`There is no account ${address}`);
   return account;
 }
