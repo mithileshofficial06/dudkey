@@ -1,5 +1,6 @@
 # The demo of the README on a computer that knows nothing about this project, and a visit to the
-# page. Both fail if the network gives any answer that we did not expect.
+# page. Both fail if the network gives any answer that we did not expect. On a day when Stellar's
+# test network is down there is nothing to try. Then both are skipped, and the run says why.
 name: Demo
 
 on:
@@ -14,9 +15,32 @@ concurrency:
   group: demo
 
 jobs:
-  testnet:
+  network:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 10
+    outputs:
+      up: ${{ steps.ask.outputs.up }}
+    steps:
+      - id: ask
+        name: Is the test network there?
+        run: |
+          ask() { curl -fsS --max-time 20 --retry 6 --retry-delay 30 --retry-all-errors "$@"; }
+          up=true
+          ask -o /dev/null https://horizon-testnet.stellar.org/ || up=false
+          ask -H 'content-type: application/json' \
+            -d '{"jsonrpc":"2.0","id":1,"method":"getHealth"}' \
+            https://soroban-testnet.stellar.org/ | grep -q '"healthy"' || up=false
+          echo "up=$up" >> "$GITHUB_OUTPUT"
+          if [ "$up" = false ]; then
+            echo 'The test network of Stellar does not answer. Nothing was tried.' \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+  testnet:
+    needs: network
+    if: needs.network.outputs.up == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,7 +48,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run demo -- --save
+      # Testnet has bad minutes. Only two bad runs in a row say something about the code.
+      - run: npm run demo -- --save || npm run demo -- --save
       - name: Show every transaction on the page of this run
         run: |
           sed 's/in \[testnet-run.json\](testnet-run.json)/in the file attached to this run/' \
@@ -35,6 +60,8 @@ jobs:
           path: evidence/
 
   visit:
+    needs: network
+    if: needs.network.outputs.up == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -44,7 +71,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Testnet has bad minutes. Only two bad visits in a row say something about the page.
       - name: A browser goes through the published page, and then asks the ledger
         run: npm run test:page || npm run test:page
         env:
