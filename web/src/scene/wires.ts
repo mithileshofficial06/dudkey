@@ -92,9 +92,8 @@ export class Wires {
   constructor(stage: Stage, headline: Headline) {
     this.#stage = stage;
     this.#headline = headline;
-    const { uAround, uWhite, uAroundLight } = stage.motel.switches;
     this.#ink = new THREE.ShaderMaterial({
-      uniforms: { uNight: stage.motel.night, uAround, uWhite, uAroundLight },
+      uniforms: { uNight: stage.motel.night },
       vertexShader: /* glsl */ `
         ${UNIT}
         varying vec3 vFacing;

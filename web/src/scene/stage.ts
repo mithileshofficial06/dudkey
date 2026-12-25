@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Lens } from './lens.ts';
 import type { Motel } from './motel.ts';
+import { makePatterns } from './patterns.ts';
 
 /** Where the camera stands: along the front, and how much of it is in the picture. */
 export interface View {
@@ -16,6 +17,8 @@ export interface View {
 const EYE = 1.55;
 /** A long lens from far away keeps the front flat, like a drawing. */
 const DISTANCE = 4;
+/** The mirror image begins a little below the ground and goes far up into the sky. */
+const MIRROR_LOW = -0.05;
 
 export class Stage {
   readonly renderer: THREE.WebGLRenderer;
@@ -27,6 +30,8 @@ export class Stage {
   width = 1;
   height = 1;
   view: View = { x: 0, high: 8, bottom: -2 };
+  /** How far the eye steps aside, in metres. The front stays, everything else moves a little. */
+  aside = 0;
   exposure = 1;
   readonly #lens: Lens;
   readonly #mirrorCamera = new THREE.PerspectiveCamera();
@@ -50,6 +55,24 @@ export class Stage {
       minFilter: THREE.LinearMipmapLinearFilter,
     });
     motel.ground.uniforms.uMirror.value = this.#mirror.texture;
+    const { noise, grit, clouds } = makePatterns(this.renderer);
+    motel.switches.uNoise.value = noise;
+    motel.switches.uGrit.value = grit;
+    motel.switches.uClouds.value = clouds;
+  }
+
+  /** Teaches the graphics card everything before the curtain goes up. */
+  async prepare(): Promise<void> {
+    const { renderer, motel, camera, overlay, overlayCamera } = this;
+    const pause = () => new Promise((done) => setTimeout(done));
+    for (const picture of motel.pictures) {
+      renderer.initTexture(picture);
+      await pause();
+    }
+    await Promise.all([
+      renderer.compileAsync(motel.scene, camera),
+      renderer.compileAsync(overlay, overlayCamera),
+    ]);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -74,27 +97,33 @@ export class Stage {
 
   /** Where a point of the motel is on the page, in CSS pixels. x to the right, z up, y away. */
   toPage(x: number, z: number, y = 0): { x: number; y: number; scale: number } {
-    const { view } = this;
+    const { view, aside } = this;
     const distance = view.high * DISTANCE;
-    const zoom = (this.height / view.high) * (distance / (distance + y));
-    const middle = this.width / 2;
-    const eye = this.height - ((EYE - view.bottom) * this.height) / view.high;
-    return { x: middle + (x - view.x) * zoom, y: eye - (z - EYE) * zoom, scale: zoom };
+    const metre = this.height / view.high;
+    const zoom = metre * (distance / (distance + y));
+    const middle = this.width / 2 + aside * metre;
+    const eye = this.height - (EYE - view.bottom) * metre;
+    return { x: middle + (x - view.x - aside) * zoom, y: eye - (z - EYE) * zoom, scale: zoom };
   }
 
   draw(time: number): void {
     const { renderer, motel, view } = this;
-    const aspect = this.width / this.height;
-    this.#aim(this.camera, view, aspect, EYE);
+    const { ground, uniforms } = motel.ground;
+    this.#aim(this.camera, EYE, view.bottom, view.bottom + view.high);
     // The mirror world is what an eye below the ground would see.
-    this.#aim(this.#mirrorCamera, view, aspect, -EYE);
+    const low = MIRROR_LOW * view.high;
+    this.#aim(this.#mirrorCamera, -EYE, low, low + view.high);
+    uniforms.uMirrorAt.value = -view.bottom / view.high - MIRROR_LOW;
+    uniforms.uView.value.set(view.high, view.high * DISTANCE);
 
     motel.switches.uTime.value = time;
-    motel.ground.ground.visible = false;
+    ground.visible = false;
+    motel.switches.uMirrored.value = 1;
     renderer.setRenderTarget(this.#mirror);
     renderer.clear();
     renderer.render(motel.scene, this.#mirrorCamera);
-    motel.ground.ground.visible = true;
+    ground.visible = true;
+    motel.switches.uMirrored.value = 0;
 
     renderer.setRenderTarget(this.#lens.picture);
     renderer.clear();
@@ -104,23 +133,24 @@ export class Stage {
     this.#lens.develop(time, this.exposure);
   }
 
-  /** The lens is shifted, not tilted, so that upright lines stay upright. */
-  #aim(camera: THREE.PerspectiveCamera, view: View, aspect: number, eye: number): void {
+  /**
+   * Shows the wall from one height to another. The lens is shifted, not tilted, so that
+   * upright lines stay upright.
+   */
+  #aim(camera: THREE.PerspectiveCamera, eye: number, from: number, to: number): void {
+    const { view, aside } = this;
     const distance = view.high * DISTANCE;
     // Nothing is closer than the ground at the lower edge of the picture.
     const near = distance * Math.min(0.2, (0.8 * EYE) / (EYE - view.bottom));
     const k = near / distance;
-    const sign = Math.sign(eye);
-    const top = (view.bottom + view.high - EYE) * k;
-    const bottom = (view.bottom - EYE) * k;
-    const half = ((view.high * aspect) / 2) * k;
-    camera.position.set(view.x, eye, distance);
+    const half = (view.high * this.width) / this.height / 2;
+    camera.position.set(view.x + aside, eye, distance);
     camera.updateMatrixWorld();
     camera.projectionMatrix.makePerspective(
-      -half,
-      half,
-      sign > 0 ? top : -bottom,
-      sign > 0 ? bottom : -top,
+      (-half - aside) * k,
+      (half - aside) * k,
+      (to - eye) * k,
+      (from - eye) * k,
       near,
       1500,
     );

@@ -1,7 +1,7 @@
 /** Keys, fobs, a letter, a coin and a bell. One unit is the length of a key. */
 
 import * as THREE from 'three';
-import { BAKED, NOISE, UNIT } from './glsl.ts';
+import { BAKED, PATTERNS, UNIT } from './glsl.ts';
 import type { Switches } from './paint.ts';
 
 export type ThingKind = 'key' | 'letter' | 'coin';
@@ -48,7 +48,7 @@ export function prop(
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
-      ${NOISE}
+      ${PATTERNS}
       ${UNIT}
       ${BAKED}
       uniform vec3 uColour, uInk;
@@ -71,7 +71,7 @@ export function prop(
           rough = mix(rough, 0.7, written);
         #endif
         // Dull from years in pockets, here more and there less.
-        float worn = cloud(vPlace.xy * vec2(7.0, 5.0)) - 0.48;
+        float worn = texture2D(uNoise, vPlace.xy * vec2(0.55, 0.4) + 0.2).g - 0.48;
         rough = clamp(rough + worn * 0.55 * uMetal * uWorn, 0.04, 1.0);
         vec3 mirrored = reflect(way, n);
         float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 4.0);
@@ -88,7 +88,7 @@ export function prop(
         vec3 tint = mix(vec3(0.8), paint, uMetal);
         vec3 colour = paint * light * mix(1.0, 0.45, uMetal) + seen;
         colour += tint * (1.0 - rough) * (vec3(1.0, 0.76, 0.5) * warm * 0.95 + vec3(0.6, 0.8, 0.85) * cool * 0.35);
-        colour = mix(colour, vec3(3.4, 0.95, 0.16) * (0.75 + 0.5 * noise(vPlace.xy * 24.0)), uHot);
+        colour = mix(colour, vec3(3.4, 0.95, 0.16) * (0.75 + 0.5 * texture2D(uNoise, vPlace.xy * 1.4).g), uHot);
         gl_FragColor = vec4(colour, 1.0);
       }`,
   });

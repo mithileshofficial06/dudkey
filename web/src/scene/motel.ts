@@ -1,9 +1,9 @@
 /** Loads the motel that Blender built, and hands out its moving parts. */
 
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { type GroundLight, makeGround } from './ground.ts';
-import { type SceneFile, type Switches, glow, lights, paint } from './paint.ts';
+import { loadModel } from './model.ts';
+import { type SceneFile, type Switches, glass, glow, lights, palette, surface } from './paint.ts';
 import { farPaint, makeSky } from './sky.ts';
 
 export type Number = '101' | '102' | '103';
@@ -25,11 +25,16 @@ export interface Motel {
   };
   /** The white board of the road sign. */
   board: THREE.Mesh;
+  /** All pictures, so that the graphics card can take them one after the other. */
+  pictures: THREE.Texture[];
 }
 
 /** Left side of each room, and where its door hangs. */
 export const ROOM_X: Record<Number, number> = { '101': 0.6, '102': 6.9, '103': 12.6 };
 const HINGE = 0.456;
+
+const LIGHTS = ['motel-sky', 'motel-lamps', 'motel-rooms', 'motel-open'] as const;
+const GROUND_LIGHTS = ['ground-sky', 'ground-lamps', 'ground-rooms', 'ground-open', 'ground-roof'];
 
 /** `small` loads the light in half the size, for phones. */
 export async function loadMotel(
@@ -37,139 +42,142 @@ export async function loadMotel(
   small: boolean,
   onProgress: (part: number) => void,
 ): Promise<Motel> {
-  const file = (await (await fetch(`${base}scene.json`)).json()) as SceneFile;
   let done = 0;
-  const all = 9;
+  const all = LIGHTS.length + GROUND_LIGHTS.length + 2;
   const step = <T>(value: T): T => {
     onProgress(++done / all);
     return value;
   };
   const picture = (name: string) => loadPicture(`${base}${name}.webp`).then(step);
   const light = (name: string) => picture(small ? `small/${name}` : name);
-  const [model, sky, lamps, rooms, around, gSky, gLamps, gRooms, gRoof] = await Promise.all([
-    loadModel(`${base}motel.glb.gz`).then(step),
-    light('motel-sky'),
-    light('motel-lamps'),
-    light('motel-rooms'),
+  const [file, model, around, wall, floor] = await Promise.all([
+    fetch(`${base}scene.json`).then((answer) => answer.json() as Promise<SceneFile>),
+    loadModel(`${base}motel.shape.gz`).then(step),
     picture('around'),
-    light('ground-sky'),
-    light('ground-lamps'),
-    light('ground-rooms'),
-    light('ground-roof'),
+    Promise.all(LIGHTS.map(light)),
+    Promise.all(GROUND_LIGHTS.map(light)),
   ]);
-
-  around.generateMipmaps = true;
-  around.minFilter = THREE.LinearMipmapLinearFilter;
   around.wrapS = THREE.RepeatWrapping;
 
-  const switches = lights({ sky, lamps, rooms, around }, file);
+  const [sky, lamps, rooms, open] = wall as [
+    THREE.Texture,
+    THREE.Texture,
+    THREE.Texture,
+    THREE.Texture,
+  ];
+  const paints = palette(model.paints, file.paints);
+  const switches = lights({ sky, lamps, rooms, open, around }, paints, file);
   const night = { value: 0 };
   const scene = new THREE.Scene();
-  scene.add(makeSky(night, switches.uTime));
-  const groundLight: GroundLight = { sky: gSky, lamps: gLamps, rooms: gRooms, roof: gRoof };
+  scene.add(makeSky(night, switches));
+  const [gSky, gLamps, gRooms, gOpen, gRoof] = floor as THREE.Texture[];
+  const groundLight: GroundLight = {
+    sky: gSky!,
+    lamps: gLamps!,
+    rooms: gRooms!,
+    open: gOpen!,
+    roof: gRoof!,
+  };
   const ground = makeGround(file, groundLight, switches, night);
   scene.add(ground.ground);
 
   const byNumber = <T>(make: (number: Number) => T) =>
     Object.fromEntries(NUMBERS.map((number) => [number, make(number)])) as Record<Number, T>;
+  const tube = () => glow(switches, { colour: '#ff1e0c', core: '#ff7a5c', power: 5 });
   const neon: Motel['neon'] = {
-    no: byNumber(() => glow('#ff3a1c', 3.4)),
-    vacancy: byNumber(() => glow('#ff3a1c', 3.4)),
-    name: glow('#ff3a1c', 3.2),
-    bulbs: glow('#ffc46b', 3.6, switches.uTime),
+    no: byNumber(tube),
+    vacancy: byNumber(tube),
+    name: tube(),
+    bulbs: glow(switches, { colour: '#ffb04a', core: '#ffe2a8', power: 3.4, runs: true }),
   };
-  const doors = byNumber((number) => {
-    const door = new THREE.Group();
-    door.position.set(ROOM_X[number] + HINGE, 0, -0.042);
-    scene.add(door);
-    return door;
-  });
-  const coins = byNumber(() => {
-    const heap = new THREE.Group();
-    scene.add(heap);
-    return heap;
-  });
-
-  const paints = new Map<string, THREE.Material>();
-  const paintFor = (part: string, name: string): THREE.Material => {
-    // Sand near the motel has baked light, sand on the horizon has none.
-    const key = part === 'far' ? `far ${name}` : name;
-    const known = paints.get(key);
-    if (known) return known;
-    const made = choosePaint(part, name);
-    paints.set(key, made);
+  const group = () => {
+    const made = new THREE.Group();
+    scene.add(made);
     return made;
   };
-  const choosePaint = (part: string, name: string): THREE.Material => {
-    const [, word, number] = /^neon (name|no|vacancy)(\d*)$/.exec(name) ?? [];
+  const doors = byNumber((number) => {
+    const door = group();
+    door.position.set(ROOM_X[number] + HINGE, 0, -0.042);
+    return door;
+  });
+  const coins = byNumber(group);
+
+  const painted = surface(switches, THREE.FrontSide);
+  const cloth = surface(switches, THREE.DoubleSide);
+  const panes = glass(switches);
+  /** Things that shine, by the name of their paint. */
+  const shining = (paint: string): THREE.Material => {
+    const [, word, number] = /^neon (name|no|vacancy)(\d*)$/.exec(paint) ?? [];
     if (word === 'name') return neon.name;
     if (word) return neon[word as 'no' | 'vacancy'][number as Number];
-    if (name === 'arrowbulb') return neon.bulbs;
-    if (name === 'officebulb' || name === 'boardlamp') return glow('#ffd9a0', 2.6);
-    if (name === 'machineface') return glow('#c9fff0', 1.25);
-    if (name === 'board') return glow('#fff0d2', 1.15);
-    if (part === 'far') return farPaint(name, file, night);
-    return paint(name, file, switches);
+    if (paint === 'arrowbulb') return neon.bulbs;
+    if (paint === 'machineface')
+      return glow(switches, { colour: '#c4f5e6', power: 0.25, dim: 0.62 });
+    if (paint === 'board') return glow(switches, { colour: '#ffeccb', power: 0.1, dim: 0.58 });
+    return glow(switches, { colour: '#ffcf8e', core: '#fff0cc', power: 2.6 });
   };
 
+  let board: THREE.Mesh | undefined;
+  for (const [name, mesh] of model.meshes) {
+    const [part = '', paint = ''] = name.split('|');
+    const number = part.slice(-3) as Number;
+    // The ground draws these itself.
+    if (part === 'lines') continue;
+    if (part.startsWith('door')) {
+      mesh.material = painted;
+      mesh.position.sub(doors[number].position);
+      doors[number].add(mesh);
+      continue;
+    }
+    if (part.startsWith('coins')) {
+      mesh.material = painted;
+      coins[number].add(mesh);
+      continue;
+    }
+    if (part.startsWith('still')) mesh.material = painted;
+    else if (part.startsWith('glass')) {
+      mesh.material = panes;
+      mesh.renderOrder = 5;
+    } else if (part === 'far') mesh.material = farPaint(paint, file, night, switches);
+    else if (paint === 'curtain') mesh.material = cloth;
+    else if (paint.startsWith('shade')) mesh.material = shade(switches);
+    else mesh.material = shining(paint);
+    if (part === 'board') board = mesh;
+    scene.add(mesh);
+  }
+
   // Where the asphalt ends, the desert has not begun yet.
-  const verge = new THREE.Mesh(new THREE.PlaneGeometry(320, 8), paintFor('far', 'sand'));
+  const verge = new THREE.Mesh(
+    new THREE.PlaneGeometry(320, 8),
+    farPaint('sand', file, night, switches),
+  );
   verge.rotation.x = -Math.PI / 2;
   verge.position.set(20, -0.02, -2);
   scene.add(verge);
-
-  let board: THREE.Mesh | undefined;
-  const pieces: THREE.Mesh[] = [];
-  model.traverse((thing) => {
-    if (thing instanceof THREE.Mesh) pieces.push(thing);
-  });
-  for (const mesh of pieces) {
-    const [part = '', name = ''] = nameOf(mesh).split('|');
-    // The page draws these itself, or leaves them out.
-    if (part === 'boardletters' || part === 'lines' || part.startsWith('glass')) continue;
-    mesh.material = paintFor(part, name);
-    mesh.matrixAutoUpdate = true;
-    const number = part.slice(-3) as Number;
-    if (part.startsWith('door')) {
-      const door = doors[number];
-      mesh.position.sub(door.position);
-      door.add(mesh);
-    } else if (part.startsWith('coins')) {
-      coins[number].add(mesh);
-    } else {
-      scene.add(mesh);
-    }
-    if (part === 'board') board = mesh;
-  }
-  return { scene, switches, night, ground, doors, coins, neon, board: board! };
+  const pictures = [...wall, ...floor, around, paints];
+  return { scene, switches, night, ground, doors, coins, neon, board: board!, pictures };
 }
 
-const nameOf = (thing: THREE.Object3D): string => thing.userData.name ?? thing.name;
-
-async function loadModel(url: string): Promise<THREE.Group> {
-  const response = await fetch(url);
-  if (!response.ok || !response.body) throw new Error(`${url}: ${response.status}`);
-  const bytes = new Uint8Array(await response.arrayBuffer());
-  // Some servers unpack it on the way.
-  const packed = bytes[0] === 0x1f && bytes[1] === 0x8b;
-  const stream = new Blob([bytes]).stream();
-  const open = packed ? stream.pipeThrough(new DecompressionStream('gzip')) : stream;
-  const { scene } = await new GLTFLoader().parseAsync(await new Response(open).arrayBuffer(), '');
-  return scene;
+/** The lamp on the dresser, seen from both sides. */
+function shade(switches: Switches): THREE.ShaderMaterial {
+  const paint = glow(switches, { colour: '#ffae58', core: '#ffdca6', power: 0.7, dim: 0.9 });
+  paint.side = THREE.DoubleSide;
+  return paint;
 }
 
-function loadPicture(url: string): Promise<THREE.Texture> {
-  return new Promise((done, fail) => {
-    new THREE.TextureLoader().load(
-      url,
-      (texture) => {
-        // These are numbers, not colours. The shader unpacks them.
-        texture.colorSpace = THREE.NoColorSpace;
-        texture.anisotropy = 4;
-        done(texture);
-      },
-      undefined,
-      () => fail(new Error(`${url} did not load`)),
-    );
+async function loadPicture(url: string): Promise<THREE.Texture> {
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(`${url}: ${answer.status}`);
+  // These are numbers, not colours. The shader unpacks them. So nobody may improve them.
+  const bitmap = await createImageBitmap(await answer.blob(), {
+    colorSpaceConversion: 'none',
+    premultiplyAlpha: 'none',
   });
+  const texture = new THREE.Texture(bitmap);
+  texture.flipY = false;
+  texture.colorSpace = THREE.NoColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
 }

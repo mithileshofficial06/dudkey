@@ -1,15 +1,13 @@
-/** The car park after the rain. It mirrors the motel, more in the puddles and less where it dried. */
+/** The car park after the rain. It mirrors the motel: sharp in the puddles, smeared where it dried. */
 
 import * as THREE from 'three';
-import { BAKED, NOISE } from './glsl.ts';
+import { BAKED, EVENING, PATTERNS } from './glsl.ts';
 import type { SceneFile, Switches } from './paint.ts';
 
-export interface GroundLight {
-  sky: THREE.Texture;
-  lamps: THREE.Texture;
-  rooms: THREE.Texture;
-  roof: THREE.Texture;
-}
+export type GroundLight = Record<'sky' | 'lamps' | 'rooms' | 'open' | 'roof', THREE.Texture>;
+
+/** How many places of the mirror image the damp asphalt mixes. */
+const LOOKS = 9;
 
 export function makeGround(
   file: SceneFile,
@@ -23,6 +21,7 @@ export function makeGround(
     uSkyLight: { value: light.sky },
     uLampLight: { value: light.lamps },
     uRoomLight: { value: light.rooms },
+    uOpenLight: { value: light.open },
     uWhite: {
       value: new THREE.Vector4(
         white['ground-sky'],
@@ -31,6 +30,7 @@ export function makeGround(
         white.around,
       ),
     },
+    uOpenWhite: { value: white['ground-open'] ?? 0 },
     uRoofLight: { value: light.roof },
     uRoofWhite: { value: white['ground-roof'] },
     /** How bright VACANCY and NO are over each room. */
@@ -38,6 +38,10 @@ export function makeGround(
     uNo: { value: new THREE.Vector3(0, 0, 0) },
     uNight: night,
     uMirror: { value: null as THREE.Texture | null },
+    /** Where the ground is in the mirror image. */
+    uMirrorAt: { value: 0 },
+    /** Metres at the wall that the page is high, and how far away the eye is. */
+    uView: { value: new THREE.Vector2(8, 32) },
     uStrip: { value: new THREE.Vector4(...strip) },
     uSize: { value: new THREE.Vector2(1, 1) },
   };
@@ -51,21 +55,61 @@ export function makeGround(
         gl_Position = projectionMatrix * viewMatrix * world;
       }`,
     fragmentShader: /* glsl */ `
-      ${NOISE}
+      ${PATTERNS}
       ${BAKED}
+      ${EVENING}
       uniform sampler2D uRoofLight, uMirror;
-      uniform float uRoofWhite, uNight, uTime;
+      uniform float uRoofWhite, uTime, uMirrorAt;
       uniform vec3 uVacancy, uNo;
       uniform vec4 uStrip;
-      uniform vec2 uSize;
+      uniform vec2 uSize, uView;
       varying vec3 vWorld;
+
+      vec2 hash2(vec2 p) {
+        vec3 q = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.xx + q.yz) * q.zy);
+      }
+
+      /** How much light water sends back, for the sine of the angle at which it is hit. */
+      float fresnel(float low) {
+        float x = 1.0 - clamp(low, 0.0, 1.0);
+        return 0.02 + 0.98 * x * x * x * x * x;
+      }
+
+      /** Rings of the last drops. Each cell of a grid has one, now and then. */
+      vec2 rings(vec2 at) {
+        vec2 lean = vec2(0.0);
+        for (int layer = 0; layer < 2; layer++) {
+          vec2 p = at * (layer == 0 ? 0.62 : 0.87) + float(layer) * 17.3;
+          vec2 cell = floor(p);
+          float clock = uTime * 0.31 + hash2(cell + 3.0).x * 7.0;
+          float age = fract(clock) * 2.6;
+          vec2 to = fract(p) - (0.3 + 0.4 * hash2(cell + floor(clock) * 1.7));
+          float far = length(to);
+          float wave = (far - age * 0.16) * 52.0;
+          float fade = exp(-wave * wave * 0.022 - age * 2.0) * smoothstep(0.30, 0.18, far);
+          lean += to / max(far, 0.001) * sin(wave) * fade;
+        }
+        return lean;
+      }
 
       void main() {
         vec2 at = vec2(vWorld.x, -vWorld.z);
         vec2 spot = vec2((at.x - uStrip.x) / (uStrip.y - uStrip.x), (at.y - uStrip.z) / (uStrip.w - uStrip.z));
         vec2 inside = clamp(spot, 0.004, 0.996);
-        vec3 light = bakedLight(inside);
 
+        vec4 large = texture2D(uNoise, at * vec2(0.052, 0.105) + vec2(0.13, 0.37));
+        vec4 patches = texture2D(uNoise, at * vec2(0.21, 0.29) + 0.4);
+        vec4 grit = texture2D(uGrit, at * 0.62);
+        vec4 coarse = texture2D(uGrit, at.yx * 0.23 + 0.31);
+
+        // Water collects where the ground is low. Around it the tar is still soaked.
+        float low = large.r + (patches.g - 0.5) * 0.16;
+        float wet = smoothstep(0.505, 0.56, low);
+        float damp = smoothstep(0.30, 0.52, low);
+
+        vec3 light = bakedLight(inside, 0.0);
         // The red words on the roof. NO hangs to the left of VACANCY and is shorter.
         vec3 red = vec3(1.0, 0.105, 0.03);
         vec3 words = unpack(texture2D(uRoofLight, inside).rgb, uRoofWhite);
@@ -74,48 +118,64 @@ export function makeGround(
         float beyond = smoothstep(0.0, 0.05, min(min(spot.x, 1.0 - spot.x), spot.y));
         light = mix(vec3(0.10, 0.12, 0.13) * uDay, light, beyond);
 
-        // Where the water stands.
-        float low = cloud(at * vec2(0.30, 0.72) + 3.7);
-        float wet = smoothstep(0.40, 0.66, low);
-        float grit = noise(at * 34.0) * 0.5 + noise(at * 90.0) * 0.5;
-        float patchy = cloud(at * vec2(0.9, 1.4) + 40.0);
-
-        vec3 tar = vec3(0.030, 0.036, 0.039) * (0.65 + 0.7 * patchy) * (0.7 + 0.6 * grit);
-        // Cracks, filled with fresh tar.
-        float line = abs(noise(at * vec2(0.55, 0.8) + 9.0) - 0.5) + abs(noise(at * 2.7) - 0.5) * 0.06;
-        tar *= mix(0.45, 1.0, smoothstep(0.004, 0.016, line));
+        // Stones in tar, with patches that were mended.
+        float stones = mix(grit.b, coarse.b, 0.35);
+        vec3 tar = vec3(0.062, 0.066, 0.066) * (0.45 + 1.1 * stones) * (0.72 + 0.56 * patches.r);
+        tar *= mix(1.0, 0.55, damp);
+        float crack = texture2D(uNoise, at * vec2(0.085, 0.125) + 0.71).b;
+        tar *= mix(0.4, 1.0, smoothstep(0.02, 0.10, crack));
 
         // White lines, worn by tyres.
         float bay = (at.x - 0.6) / 2.75;
         float near = abs(fract(bay + 0.5) - 0.5) * 2.75;
-        float painted = step(near, 0.055) * step(-0.1, bay) * step(bay, 6.1) * step(-7.8, at.y) * step(at.y, -3.0);
-        float worn = smoothstep(0.30, 0.52, cloud(at * vec2(5.0, 3.0)));
-        tar = mix(tar, vec3(0.52, 0.49, 0.42) * (0.75 + 0.3 * grit), painted * worn * 0.8);
+        float width = fwidth(at.x) * 0.75;
+        float painted = smoothstep(0.055 + width, 0.055 - width, near)
+          * step(-0.1, bay) * step(bay, 6.1) * step(-7.8, at.y) * step(at.y, -3.0);
+        float worn = painted * smoothstep(0.34, 0.56, patches.a * 0.5 + grit.a * 0.3 + large.g * 0.3);
+        tar = mix(tar, vec3(0.50, 0.47, 0.40) * (0.7 + 0.35 * stones) * mix(1.0, 0.7, damp), worn * 0.85);
 
-        // The mirror image, smeared upwards the rougher the ground is.
-        vec2 screen = gl_FragCoord.xy / uSize;
-        vec2 ripple = vec2(noise(at * vec2(2.2, 9.0) + uTime * 0.25), noise(at * vec2(1.7, 7.0) - uTime * 0.2)) - 0.5;
-        float reach = clamp((-at.y - 1.9) / 9.0, 0.0, 1.0);
-        float smear = mix(0.085, 0.012, wet) * (0.25 + reach);
-        vec3 seen = vec3(0.0);
-        float total = 0.0;
-        float jitter = hash(gl_FragCoord.xy + fract(uTime)) - 0.5;
-        for (int i = -4; i <= 4; i++) {
-          float t = (float(i) + jitter) / 4.0;
-          float w = exp(-t * t * 1.6);
-          vec2 from = vec2(screen.x, 1.0 - screen.y);
-          from += vec2(ripple.x * mix(0.004, 0.0028, wet), ripple.y * mix(0.02, 0.012, wet) + t * smear);
-          seen += textureLod(uMirror, clamp(from, 0.001, 0.999), mix(3.2, 0.6, wet)).rgb * w;
-          total += w;
-        }
-        seen /= total;
+        // ---- What it mirrors ----
         vec3 way = normalize(vWorld - cameraPosition);
-        float graze = pow(1.0 - clamp(-way.y, 0.0, 1.0), 5.0);
-        float mirror = mix(0.10 + 0.16 * grit, 0.62, wet) * graze;
-        // Paint and grit break the image.
-        mirror *= 1.0 - 0.55 * painted * worn;
+        float slope = -way.y;
+        // Things that stand close to where they are mirrored smear less.
+        float reach = clamp((-at.y - 1.7) / uView.y, 0.004, 1.0);
+        vec2 screen = gl_FragCoord.xy / uSize;
+        vec2 from = vec2(screen.x, uMirrorAt - screen.y);
+        // One radian that a facet leans, in heights of the mirror image.
+        float scale = 2.0 * uView.y / uView.x * reach;
 
-        vec3 colour = tar * light * mix(3.1, 1.9, wet) + seen * mirror;
+        // Puddles: a still surface, a breeze now and then, and the last drops.
+        vec2 breeze = texture2D(uNoise, at * vec2(0.35, 0.9) + vec2(uTime * 0.011, uTime * 0.017)).rg
+          + texture2D(uNoise, at * vec2(0.52, 1.3) - vec2(uTime * 0.013, uTime * 0.009)).gr - 1.0;
+        vec2 lean = breeze * 0.016 + rings(at) * 0.035;
+        vec2 puddle = from + vec2(lean.x * 0.35, lean.y) * scale;
+        vec3 water = textureLod(uMirror, clamp(puddle, 0.002, 0.995), 0.4).rgb * fresnel(slope + lean.y);
+
+        // Damp asphalt: every stone leans a little differently and shows another part of the picture.
+        vec2 stone = (grit.rg - 0.5) * 0.35 + (coarse.rg - 0.5) * 0.25;
+        float rough = mix(0.125, 0.07, damp);
+        float shake = hash2(floor(at * vec2(90.0, 45.0))).x;
+        float fine = clamp(log2(rough * scale * uSize.y * 0.12), 0.0, 5.0);
+        vec3 sum = vec3(0.0);
+        float total = 0.0;
+        for (int i = 0; i < ${LOOKS}; i++) {
+          float q = (float(i) + shake) / ${LOOKS}.0 * 3.1 - 0.75;
+          float weight = exp(-0.5 * q * q);
+          total += weight;
+          float turn = rough * q + stone.y * 0.12;
+          vec2 there = from + vec2(stone.x * 0.05, turn) * scale;
+          // Facets that lean away look into the ground.
+          float open = smoothstep(-0.02, 0.03, slope + turn * 2.0);
+          vec3 seen = textureLod(uMirror, clamp(there, vec2(0.002, 0.03), vec2(0.998, 0.985)), fine).rgb;
+          sum += seen * fresnel(slope + turn) * weight * open;
+        }
+        vec3 shine = sum / total * mix(0.62, 1.0, damp) * (0.55 + 0.75 * grit.a);
+        shine *= 1.0 - 0.55 * worn;
+
+        vec3 colour = tar * light * mix(3.4, 1.4, wet) + mix(shine, water, wet);
+        // The edge of the water catches the light.
+        float rim = smoothstep(0.495, 0.512, low) * smoothstep(0.545, 0.515, low);
+        colour += shine * rim * 0.5;
         gl_FragColor = vec4(colour, 1.0);
       }`,
   });

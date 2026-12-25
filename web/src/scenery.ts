@@ -69,6 +69,8 @@ const SHOTS: Record<Stop, Record<ShotName, Shot>> = {
 };
 /** Seconds that the camera needs for about two thirds of the way. */
 const PUSH = 0.42;
+/** How far the eye steps aside at most, in heights of the picture. */
+const LEAN = 0.16;
 
 /** The billboard: from left to right, from bottom to top, and how far back. */
 const POSTER = { x0: 20.72, x1: 30.08, z0: 1.47, z1: 5.33, y: 1.1 };
@@ -171,6 +173,9 @@ export class Scenery {
   #here: Stop = 'sign';
   readonly #sound: Sound;
   #calm = false;
+  /** Where the pointer is, from -1 on the left of the page to 1 on the right. */
+  #pointer = 0;
+  #lean = 0;
   readonly #bell: ReturnType<typeof makeBell> & { box: HTMLElement; swing: number };
   readonly #hands: { hour: THREE.Object3D; minute: THREE.Object3D };
   #keys = 0;
@@ -188,7 +193,9 @@ export class Scenery {
       loadMotel(`${import.meta.env.BASE_URL}scene/`, phone, progress),
       ...fonts.map((name) => document.fonts.load(`20px "${name}"`)),
     ]);
-    return new Scenery(canvas, motel, sound, calm);
+    const scenery = new Scenery(canvas, motel, sound, calm);
+    await scenery.stage.prepare();
+    return scenery;
   }
 
   private constructor(canvas: HTMLCanvasElement, motel: Motel, sound: Sound, calm: boolean) {
@@ -215,6 +222,7 @@ export class Scenery {
     this.stage.overlay.add(this.#bell.group);
     this.#hands = this.#makeClock();
     addEventListener('pointermove', ({ clientX, clientY, movementX }) => {
+      this.#pointer = clamp((clientX / this.stage.width) * 2 - 1, -1, 1);
       for (const stop of STOPS) this.#wires[stop].brush(clientX, clientY, movementX);
     });
   }
@@ -500,6 +508,10 @@ export class Scenery {
       bottom: mix(a.bottom, b.bottom, t),
     };
     this.#dim(mix(NIGHT[here], NIGHT[next], t));
+    // The eye follows the pointer a little and is never quite still. So the depth is seen.
+    const lean = this.#calm ? 0 : this.#pointer * 0.7 + Math.sin(time * 0.23) * 0.3;
+    this.#lean += (lean - this.#lean) * Math.min(1, step * 1.6);
+    this.stage.aside = this.#lean * LEAN * this.stage.view.high;
 
     this.#player.move(step);
     this.#board.move(step);

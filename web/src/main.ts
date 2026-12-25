@@ -16,7 +16,7 @@ let go = (stop: Stop): void => void (location.hash = stop);
 if (!scenery) readOnly();
 explainWords();
 const story = new Story(scenery, (stop) => go(stop));
-if (scenery) run(scenery);
+if (scenery) await run(scenery);
 recount().catch(() => {}); // The numbers on the page are a little older then.
 $('#curtain').classList.add('up');
 Object.assign(window, { ready: true });
@@ -46,7 +46,8 @@ function readOnly(): void {
   jump();
 }
 
-function run(scenery: Scenery): void {
+/** Resolves when the first picture is on the screen. Before that the curtain stays down. */
+async function run(scenery: Scenery): Promise<void> {
   const walk = new Walk((stop) => {
     scenery.arrive(stop);
     story.arrive(stop);
@@ -113,16 +114,20 @@ function run(scenery: Scenery): void {
     scenery.draw(0);
   };
 
-  addEventListener('resize', fit);
-  walk.move(0);
-  fit();
-  requestAnimationFrame(frame);
-  void scenery.start();
-
   const toggle = $<HTMLButtonElement>('.sound');
   toggle.addEventListener('click', () => {
     sound.on = !sound.on;
     toggle.textContent = sound.on ? 'Sound on' : 'Sound off';
     toggle.ariaPressed = String(sound.on);
   });
+
+  addEventListener('resize', fit);
+  walk.move(0);
+  fit();
+  const picture = () => new Promise((shown) => requestAnimationFrame(shown));
+  last = await picture().then(() => performance.now());
+  requestAnimationFrame(frame);
+  await picture();
+  await picture();
+  void scenery.start();
 }

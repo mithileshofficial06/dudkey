@@ -16,9 +16,9 @@ void main() {
  * it. Nothing compares as true with a number that is none, so such a pixel is left out here.
  */
 const SANE = /* glsl */ `
-vec3 sane(vec3 c) {
-  bool good = c.r > -1.0 && c.g > -1.0 && c.b > -1.0 && c.r < 9999.0 && c.g < 9999.0 && c.b < 9999.0;
-  return good ? max(c, 0.0) : vec3(0.0);
+vec4 sane(vec4 c) {
+  vec4 low = vec4(-1.0), high = vec4(9999.0);
+  return all(greaterThan(c, low)) && all(lessThan(c, high)) ? max(c, 0.0) : vec4(0.0);
 }`;
 
 export class Lens {
@@ -62,14 +62,15 @@ export class Lens {
       uniform float uFirst;
       varying vec2 vAt;
       vec3 take(vec2 by) {
-        vec3 c = sane(texture2D(uFrom, vAt + by * uStep).rgb);
-        // Only what is brighter than paper spills over. Single sparks are held back.
+        vec4 c = sane(texture2D(uFrom, vAt + by * uStep));
+        // What is brighter than paper spills over, and what says so in the fourth number.
+        // Single sparks are held back.
         if (uFirst > 0.5) {
           float high = max(c.r, max(c.g, c.b));
-          c *= smoothstep(0.75, 1.9, high);
-          c /= 1.0 + 0.10 * high;
+          c.rgb *= smoothstep(0.75, 1.9, high) + max(c.a - 1.0, 0.0);
+          c.rgb /= 1.0 + 0.10 * high;
         }
-        return c;
+        return c.rgb;
       }
       void main() {
         vec3 sum = take(vec2(0.0)) * 4.0;
@@ -111,8 +112,8 @@ export class Lens {
         return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
       }
       void main() {
-        vec3 c = sane(texture2D(uPicture, vAt).rgb);
-        vec3 glow = sane(texture2D(uGlow, vAt).rgb);
+        vec3 c = sane(texture2D(uPicture, vAt)).rgb;
+        vec3 glow = sane(texture2D(uGlow, vAt)).rgb;
         c = c + glow * 0.22;
         c *= uExposure;
         vec2 off = (vAt - 0.5) * vec2(min(uAspect, 1.4), 1.0);
