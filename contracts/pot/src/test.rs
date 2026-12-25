@@ -660,6 +660,35 @@ fn a_holder_who_left_cannot_stop_a_claim() {
     assert_eq!(net.claim(&token, &net.someone(), &both), Ok(100 * XLM));
 }
 
+/// The finished code, as it is on testnet. CI builds it again and compares.
+const DEPLOYED: &[u8] = include_bytes!("../../../artifacts/dudkey_pot.wasm");
+
+#[test]
+fn a_sum_that_is_too_large_stops_the_deployed_code() {
+    let net = Net::new();
+    let issuer = net.account();
+    let token = net.token(&issuer);
+    // No account can own this much, but a contract can.
+    let [a, b] = [net.someone(), net.someone()];
+    net.env.mock_all_auths();
+    for holder in [&a, &b] {
+        StellarAssetClient::new(&net.env, &token).mint(holder, &i128::MAX);
+    }
+    // Only the build decides whether sums are checked, so this looks at what came out of it.
+    let id = net.env.register(DEPLOYED, (&net.xlm,));
+    let pot = DudkeyPotClient::new(&net.env, &id);
+    let net = Net { pot, ..net };
+    net.open(&token, 1);
+
+    let both = Proof::Holders(vec![&net.env, a.clone(), b]);
+    let both = net.claim(&token, &net.someone(), &both);
+    let one = net.claim(&token, &net.someone(), &Proof::Holders(vec![&net.env, a]));
+
+    // Unchecked, the sum would be -2, and the pot would say that this proves nothing.
+    assert!(!matches!(both, Ok(_) | Err(No::Pot(_))), "{both:?}");
+    assert_eq!(one, Ok(100 * XLM));
+}
+
 // ---- The money ----
 
 #[test]
