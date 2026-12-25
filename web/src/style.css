@@ -665,6 +665,7 @@ form label {
 .curtain.up {
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
 }
 .noscript {
   position: fixed;
