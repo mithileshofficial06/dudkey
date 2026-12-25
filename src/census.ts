@@ -16,6 +16,11 @@ export interface Census {
     lockedWithinAYear?: number;
     gone: number;
   }[];
+  /**
+   * Tokens with so many holders whose own team says, in a file on its website, that there will
+   * never be more than some number. The issuer is locked for some of them.
+   */
+  promises?: { holdersAtLeast: number; tokens: number; locked: number };
   /** Tokens whose issuer is locked, and of which more can be made all the same. */
   leaking: { token: string; holders: number; ways: { way: string; spender?: string }[] }[];
 }

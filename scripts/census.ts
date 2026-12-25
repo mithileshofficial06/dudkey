@@ -12,6 +12,9 @@
  * Whoever pays for it can use them again, so they count. The entries that matter here
  * look the same in both kinds of files.
  *
+ * Last it reads what the teams of larger tokens say about themselves, in the stellar.toml of
+ * their websites.
+ *
  *   node scripts/census.ts [number of buckets, for a quick try]
  *
  * Nothing is stored on disk except the result, data/mainnet-census.json.
@@ -20,12 +23,16 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip, gunzipSync } from 'node:zlib';
-import { Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Asset, StellarToml, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
 import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
 
 const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
 const AT_ONCE = 4;
+/** With so many holders a token counts as one that people have to trust. */
+const MANY = 100;
+/** Websites are asked once each, and many of them are gone. */
+const SITES_AT_ONCE = 100;
 
 /** Remembers a great many keys by their 64-bit hashes. */
 class Seen {
@@ -262,7 +269,8 @@ const nameOf = (token: string) => {
   return `${token.slice(33)}:${issuer}`;
 };
 const holders = new Map([...seen.tokens].map(([token, count]) => [nameOf(token), count]));
-const issuers = [...new Set([...holders.keys()].map((name) => name.split(':')[1]!))];
+const issuerIn = (name: string) => name.split(':')[1]!;
+const issuers = [...new Set([...holders.keys()].map(issuerIn))];
 console.log(`${holders.size} tokens of ${issuers.length} issuers`);
 
 /** What the network says about each issuer right now. */
@@ -274,6 +282,8 @@ const aYearAgo = new Date();
 aYearAgo.setFullYear(aYearAgo.getFullYear() - 1);
 const firstOfTheYear = await ledgerOf(aYearAgo);
 const gone = new Set(issuers);
+/** The websites that issuers name on the ledger. */
+const sites = new Map<string, string>();
 const batches = Array.from({ length: Math.ceil(issuers.length / 200) }, (_, n) =>
   issuers.slice(n * 200, (n + 1) * 200),
 );
@@ -283,8 +293,9 @@ await inParallel(batches, AT_ONCE, async (batch) => {
   );
   for (const { val } of entries) {
     if (val.type !== 'account') continue;
-    const account = val.value.toJson() as unknown as AccountEntry;
+    const account = val.value.toJson() as unknown as AccountEntry & { home_domain: string };
     gone.delete(account.account_id);
+    if (account.home_domain) sites.set(account.account_id, account.home_domain);
     if (workingSigners(account).length > 0) continue;
     locked.add(account.account_id);
     // An account numbers its transactions from the ledger that made it, times 2^32. A few
@@ -297,7 +308,7 @@ await inParallel(batches, AT_ONCE, async (batch) => {
 /** Tokens of locked issuers that something may still make, and their old spenders. */
 const suspects = new Map<string, Set<string>>();
 const suspect = (name: string, spender?: string) => {
-  if (!locked.has(name.split(':')[1]!)) return;
+  if (!locked.has(issuerIn(name))) return;
   const spenders = suspects.get(name) ?? new Set<string>();
   if (spender) spenders.add(spender);
   suspects.set(name, spenders);
@@ -323,7 +334,7 @@ await inParallel([...suspects], 2, async ([name, spenders]) => {
 /** How many tokens have at least so many holders, and what became of their issuers. */
 const bySize = [1, 10, 100, 1000].map((atLeast) => {
   const tokens = [...holders].filter(([, count]) => count >= atLeast).map(([name]) => name);
-  const among = (set: Set<string>) => tokens.filter((name) => set.has(name.split(':')[1]!)).length;
+  const among = (set: Set<string>) => tokens.filter((name) => set.has(issuerIn(name))).length;
   return {
     holdersAtLeast: atLeast,
     tokens: tokens.length,
@@ -332,6 +343,25 @@ const bySize = [1, 10, 100, 1000].map((atLeast) => {
     gone: among(gone),
   };
 });
+
+const trusted = [...holders].filter(([, count]) => count >= MANY).map(([name]) => name);
+const withSite = trusted.filter((name) => sites.has(issuerIn(name)));
+const bySite = Map.groupBy(withSite, (name) => sites.get(issuerIn(name))!);
+/** Tokens whose own team says that there will never be more than so many, see SEP-1. */
+const promised = new Set<string>();
+let answered = 0;
+await inParallel([...bySite], SITES_AT_ONCE, async ([site, names]) => {
+  const options = { timeout: 10_000, allowedRedirects: 3 };
+  const asked = StellarToml.Resolver.resolve(site, options);
+  const file = await asked.catch(() => undefined);
+  if (!file) return;
+  answered++;
+  for (const { code, issuer, fixed_number, max_number } of [file.CURRENCIES ?? []].flat()) {
+    const name = `${code}:${issuer}`;
+    if (names.includes(name) && (fixed_number ?? max_number) !== undefined) promised.add(name);
+  }
+});
+console.log(`${answered} of ${bySite.size} websites answered, ${promised.size} promises`);
 
 const result = {
   network: 'mainnet',
@@ -346,6 +376,14 @@ const result = {
   /** Deleted accounts. Whoever has the old key can pay for the account and is back. */
   goneIssuers: gone.size,
   tokens: bySize,
+  promises: {
+    holdersAtLeast: MANY,
+    websites: bySite.size,
+    answered,
+    tokens: promised.size,
+    /** These have kept to it as far as the usual lock goes. The others can make more. */
+    locked: [...promised].filter((name) => locked.has(issuerIn(name))).length,
+  },
   tokenContracts: seen.contracts.size,
   tokensWithAnotherAdmin: seen.admins.size,
   allowancesOfAnyKind: seen.allowances.size,
