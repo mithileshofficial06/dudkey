@@ -9,6 +9,8 @@ export interface Census {
   entriesRead: number;
   /** How many tokens have at least so many holders, and what became of their issuers. */
   tokens: { holdersAtLeast: number; tokens: number; locked: number; gone: number }[];
+  /** The names that most accounts know. In capitals, each with the token that most of them hold. */
+  names?: Record<string, Namesake>;
   /** Tokens whose issuer is locked, and of which more can be made all the same. */
   leaking: { token: string; holders: number; ways: { way: string; spender?: string }[] }[];
   /**
@@ -18,6 +20,11 @@ export interface Census {
   promised: (Told & { supply: string; locked: boolean })[];
   /** Promises of earlier counts that the websites do not make any more. */
   withdrawn?: Omit<Told, 'confirmed' | 'before'>[];
+}
+
+export interface Namesake {
+  token: string;
+  holders: number;
 }
 
 /** What a team ties itself to: a number that never changes, or one that is never passed. */
@@ -50,6 +57,16 @@ export const spendersAt = ({ leaking }: Census, token: string): string[] =>
   leaking
     .filter((one) => one.token === token)
     .flatMap(({ ways }) => ways.flatMap(({ spender }) => spender ?? []));
+
+/** Another token with the same name and more holders, if there is one. Anybody can use a name. */
+export function namesakeOf(
+  { names }: Census,
+  token: string,
+  holders: number,
+): Namesake | undefined {
+  const known = names?.[token.split(':')[0]!.toUpperCase()];
+  return known && known.token !== token && known.holders > holders ? known : undefined;
+}
 
 export interface Promised extends Pick<Told, 'site' | 'kind' | 'readAt' | 'confirmed'> {
   /** The most units that there will ever be, it says. */

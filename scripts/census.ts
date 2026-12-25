@@ -4,9 +4,8 @@
  *
  * The network has no list of allowances, so no scanner can tell what an issuer
  * allowed weeks ago. A history archive holds the complete ledger, though: about
- * 5 GB, in files called buckets. Buckets also keep outdated copies of entries.
- * This script collects candidates from all of them, and then asks the network
- * which ones are true today.
+ * 5 GB, in files called buckets. This script collects candidates from all of them,
+ * see ledger.ts, and then asks the network which ones are true today.
  *
  * Contracts that nobody used for months are in files of their own, the hot archive.
  * Whoever pays for it can use them again, so they count. The entries that matter here
@@ -22,11 +21,12 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { createGunzip } from 'node:zlib';
-import { Asset, StrKey, scValToNative, xdr } from '@stellar/stellar-sdk';
-import { fromUnits } from '../src/amount.ts';
+import { Asset } from '@stellar/stellar-sdk';
+import { fromUnits, toUnits } from '../src/amount.ts';
 import type { Census, Told } from '../src/census.ts';
 import { type AccountEntry, MAINNET, Net, accountKey, sleep } from '../src/network.ts';
 import { type Way, find, supplyOf, workingSigners } from '../src/find.ts';
+import { Ledger, nameOf } from './ledger.ts';
 import { ask } from './websites.ts';
 
 const ARCHIVE = 'https://history.stellar.org/prd/core-live/core_live_001';
@@ -35,6 +35,10 @@ const AT_ONCE = 4;
 const MANY = 100;
 /** How many of the largest locked tokens to name. */
 const LARGEST = 100;
+/** How many names to keep that others may borrow. */
+const NAMES = 500;
+/** So much XLM could be in a pot. */
+const POTS = [100, 1_000, 10_000, 100_000, 1_000_000];
 /** Websites are asked side by side, because thousands of them are gone. */
 const SITES_AT_ONCE = 100;
 
@@ -42,134 +46,8 @@ const file = new URL('../data/mainnet-census.json', import.meta.url);
 /** The count before this one. It knows what the websites said that do not answer now. */
 const last: Census = JSON.parse(await readFile(file, 'utf8'));
 
-/** Remembers a great many keys by their 64-bit hashes. */
-class Seen {
-  readonly #mask: number;
-  readonly #high: Uint32Array;
-  readonly #low: Uint32Array;
-
-  constructor(bits: number) {
-    this.#mask = 2 ** bits - 1;
-    this.#high = new Uint32Array(2 ** bits);
-    this.#low = new Uint32Array(2 ** bits);
-  }
-
-  /** Returns false if the bytes were added before. */
-  add(bytes: Buffer): boolean {
-    let high = 0x9e3779b9;
-    let low = 0x85ebca6b;
-    for (let at = 0; at < bytes.length; at += 4) {
-      const word = bytes.readInt32BE(at);
-      high = Math.imul(high ^ word, 0xcc9e2d51);
-      high ^= high >>> 15;
-      low = Math.imul(low + word, 0x1b873593);
-      low ^= low >>> 13;
-    }
-    low = Math.imul(low ^ (high >>> 7), 0xe6546b64) >>> 0 || 1; // Zero means an empty slot.
-    high >>>= 0;
-    for (let slot = high & this.#mask; ; slot = (slot + 1) & this.#mask) {
-      if (this.#low[slot] === 0) {
-        this.#high[slot] = high;
-        this.#low[slot] = low;
-        return true;
-      }
-      if (this.#low[slot] === low && this.#high[slot] === high) return false;
-    }
-  }
-}
-
-const seen = {
-  entries: 0,
-  bytes: 0,
-  trustlines: new Seen(process.argv[2] ? 22 : 27),
-  /** Tokens as "issuer|code", and how many accounts hold some. */
-  tokens: new Map<string, number>(),
-  /** Tokens that an offer of their own issuer makes, or made. */
-  offers: new Set<string>(),
-  /** The built-in contracts of classic tokens: contract to "CODE:ISSUER". */
-  contracts: new Map<string, string>(),
-  /** Tokens whose contract obeys somebody other than the issuer. */
-  admins: new Map<string, string>(),
-  /** contract, from, spender */
-  allowances: new Map<string, [string, string, string]>(),
-};
-
-/** One bucket entry. The checks go from cheap to costly: there are many millions. */
-function read(entry: Buffer): void {
-  const kind = entry.readInt32BE(0);
-  if (kind === 1 && entry.readInt32BE(4) === 1) seen.trustlines.add(entry.subarray(8)); // Deleted.
-  if (kind !== 0 && kind !== 2) return;
-  switch (entry.readInt32BE(8)) {
-    case 1:
-      return readTrustline(entry);
-    case 2:
-      return readOffer(entry);
-    case 6:
-      return readContractData(entry);
-  }
-}
-
-function readTrustline(entry: Buffer): void {
-  const token = tokenAt(entry, 48);
-  if (!token) return;
-  const balance = 48 + (entry.readInt32BE(48) === 1 ? 44 : 52);
-  if (!seen.trustlines.add(entry.subarray(12, balance))) return; // An outdated copy.
-  if (entry.readBigInt64BE(balance) > 0n) seen.tokens.set(token, (seen.tokens.get(token) ?? 0) + 1);
-}
-
-function readOffer(entry: Buffer): void {
-  const token = tokenAt(entry, 12 + 36 + 8);
-  if (token?.startsWith(entry.toString('latin1', 16, 48))) seen.offers.add(token);
-}
-
-/** An asset as "issuer|code", with the issuer as raw bytes. XLM and pool shares have none. */
-function tokenAt(entry: Buffer, asset: number): string | undefined {
-  const kind = entry.readInt32BE(asset);
-  if (kind !== 1 && kind !== 2) return undefined;
-  const code = asset + 4;
-  const issuer = code + (kind === 1 ? 4 : 12) + 4;
-  const name = entry.toString('latin1', code, issuer - 4).replace(/\0+$/, '');
-  return `${entry.toString('latin1', issuer, issuer + 32)}|${name}`;
-}
-
-/** A list of two that starts with the word "Allowance". */
-const ALLOWANCE = Buffer.from(
-  `${'00000010'}${'00000001'}${'00000002'}${'0000000f'}${'00000009'}416c6c6f77616e6365`,
-  'hex',
-);
-
-function readContractData(entry: Buffer): void {
-  if (entry.readInt32BE(16) !== 1) return; // Only contracts, which have 32 bytes of address.
-  const key = 20 + 32;
-  if (entry.length < key + 16) return;
-  const isAllowance = entry.subarray(key, key + ALLOWANCE.length).equals(ALLOWANCE);
-  const isTokenContract =
-    entry.readInt32BE(key) === 20 && // The entry that says what a contract is,
-    entry.readInt32BE(key + 8) === 19 &&
-    entry.readInt32BE(key + 12) === 1; // here the one that is built into the network.
-  if (!isAllowance && !isTokenContract) return;
-
-  const { value } = xdr.BucketEntry.fromXdr(entry) as { value: xdr.LedgerEntry };
-  const { value: data } = value.data as { value: xdr.ContractDataEntry };
-  const contract = StrKey.encodeContract(entry.subarray(20, 52));
-  if (isAllowance) {
-    const parts = scValToNative(data.key)[1];
-    if (typeof parts?.from !== 'string' || typeof parts.spender !== 'string') return;
-    const allowance: [string, string, string] = [contract, parts.from, parts.spender];
-    seen.allowances.set(allowance.join(), allowance);
-  } else if (data.val.type === 'scvContractInstance') {
-    let name = '';
-    let admin = '';
-    for (const { key, val } of data.val.value.storage ?? []) {
-      const word = scValToNative(key);
-      if (word === 'METADATA') name = scValToNative(val).name;
-      if (word?.[0] === 'Admin') admin = scValToNative(val);
-    }
-    if (!name.includes(':')) return;
-    seen.contracts.set(contract, name);
-    if (admin && !name.endsWith(admin)) seen.admins.set(name, admin);
-  }
-}
+const ledger = new Ledger(process.argv[2] ? 22 : 27);
+const read = { entries: 0, bytes: 0 };
 
 /** Every entry in a bucket has its length in front, with the highest bit set. */
 async function readBucket(hash: string): Promise<void> {
@@ -189,15 +67,15 @@ async function readBucket(hash: string): Promise<void> {
     while (at + 4 <= buffer.length) {
       const end = at + 4 + (buffer.readUInt32BE(at) & 0x7fffffff);
       if (end > buffer.length) break;
-      read(buffer.subarray(at + 4, end));
+      ledger.read(buffer.subarray(at + 4, end));
       entries++;
       at = end;
     }
     rest = Buffer.from(buffer.subarray(at));
   }
   if (rest.length) throw new Error(`bucket ${hash} ends too early`);
-  seen.bytes += bytes;
-  seen.entries += entries;
+  read.bytes += bytes;
+  read.entries += entries;
 }
 
 async function again<T>(what: string, task: () => Promise<T>): Promise<T> {
@@ -241,17 +119,13 @@ for (const hash of chosen) {
   // Reading a bucket twice after an error only finds the same things again.
   await again(`bucket ${hash.slice(0, 8)}`, () => readBucket(hash));
   const minutes = ((Date.now() - started) / 60_000).toFixed(1);
-  const size = (seen.bytes / 1e9).toFixed(2);
+  const size = (read.bytes / 1e9).toFixed(2);
   console.log(
-    `${++done}/${chosen.length} buckets, ${size} GB read, ${seen.entries} entries, ${minutes} min`,
+    `${++done}/${chosen.length} buckets, ${size} GB read, ${read.entries} entries, ${minutes} min`,
   );
 }
 
-const nameOf = (token: string) => {
-  const issuer = StrKey.encodeEd25519PublicKey(Buffer.from(token.slice(0, 32), 'latin1'));
-  return `${token.slice(33)}:${issuer}`;
-};
-const holders = new Map([...seen.tokens].map(([token, count]) => [nameOf(token), count]));
+const holders = new Map([...ledger.tokens].map(([token, count]) => [nameOf(token), count]));
 const issuerIn = (name: string) => name.split(':')[1]!;
 const issuers = [...new Set([...holders.keys()].map(issuerIn))];
 console.log(`${holders.size} tokens of ${issuers.length} issuers`);
@@ -286,21 +160,21 @@ const suspect = (name: string, spender?: string) => {
   if (spender) spenders.add(spender);
   suspects.set(name, spenders);
 };
-for (const offer of seen.offers) suspect(nameOf(offer));
-for (const name of seen.admins.keys()) suspect(name);
-for (const [contract, from, spender] of seen.allowances.values()) {
-  const name = seen.contracts.get(contract);
+for (const offer of ledger.offers) suspect(nameOf(offer));
+for (const name of ledger.admins.keys()) suspect(name);
+for (const [contract, from, spender] of ledger.allowances.values()) {
+  const name = ledger.contracts.get(contract);
   if (name?.endsWith(`:${from}`)) suspect(name, spender);
 }
 console.log(`${locked.size} locked, ${gone.size} gone, ${suspects.size} tokens to look at`);
 
-const leaking: { token: string; holders: number; supply: string; ways: Way[] }[] = [];
+const leaking: { token: string; holders: number; supply: bigint; ways: Way[] }[] = [];
 await inParallel([...suspects], 2, async ([name, spenders]) => {
   const [code, issuer] = name.split(':') as [string, string];
   const token = new Asset(code, issuer);
   const { ways } = await again(name, () => find(net, token, [...spenders]));
   if (ways.length === 0) return;
-  const supply = String(await again(name, () => supplyOf(net, token)));
+  const supply = await again(name, () => supplyOf(net, token));
   leaking.push({ token: name, holders: holders.get(name) ?? 0, supply, ways });
 });
 
@@ -339,7 +213,6 @@ const withdrawn = [...last.promised, ...(last.withdrawn ?? [])].flatMap(
       : [],
 );
 
-/** Both amounts are in tokens here, not in units. */
 const promised: (Census['promised'][number] & { holders: number })[] = [];
 await inParallel(promises, 2, async (told) => {
   const [code, issuer] = told.token.split(':') as [string, string];
@@ -354,30 +227,51 @@ await inParallel(promises, 2, async (told) => {
 
 /** Tokens of which nobody can make more. Anybody can put money on that. */
 const open = new Set(leaking.map(({ token }) => token));
-const largest = [...holders]
+const loot = new Map([...ledger.loot].map(([token, xlm]) => [nameOf(token), xlm]));
+const byHolders = [...holders].sort(([, a], [, b]) => b - a);
+const closed = byHolders
   .filter(([name]) => locked.has(issuerIn(name)) && !open.has(name))
-  .sort(([, a], [, b]) => b - a)
-  .slice(0, LARGEST)
-  .map(([token, count]) => ({ token, holders: count }));
+  .map(([token, count]) => ({ token, holders: count, loot: loot.get(token) ?? 0n }));
+const known = closed.filter(({ holders }) => holders >= MANY);
+
+/** The token that most accounts hold, for each name. Capitals make no other name of it. */
+const names: NonNullable<Census['names']> = {};
+for (const [token, count] of byHolders) {
+  names[token.split(':')[0]!.toUpperCase()] ??= { token, holders: count };
+  if (Object.keys(names).length === NAMES) break;
+}
 
 const result = {
   network: 'mainnet',
   ledger: state.currentLedger,
   readAt: new Date().toISOString(),
   buckets: chosen.length,
-  bytesRead: seen.bytes,
-  entriesRead: seen.entries,
+  bytesRead: read.bytes,
+  entriesRead: read.entries,
   issuers: issuers.length,
   lockedIssuers: locked.size,
   /** Deleted accounts. Whoever has the old key can pay for the account and is back. */
   goneIssuers: gone.size,
   tokens: bySize,
-  tokenContracts: seen.contracts.size,
-  tokensWithAnotherAdmin: seen.admins.size,
-  allowancesOfAnyKind: seen.allowances.size,
+  tokenContracts: ledger.contracts.size,
+  tokensWithAnotherAdmin: ledger.admins.size,
+  allowancesOfAnyKind: ledger.allowances.size,
   leaking: leaking.sort((a, b) => b.holders - a.holders),
-  /** The largest tokens with a locked issuer and no way left. */
-  largest,
+  /**
+   * The largest tokens with a locked issuer and no way left. `loot` is the XLM that waited for
+   * new units on the network's own markets. A pot should be worth more than that.
+   */
+  largest: closed.slice(0, LARGEST),
+  /** For how many tokens like these, with a hundred holders or more, such a pot is enough. */
+  pots: {
+    holdersAtLeast: MANY,
+    tokens: known.length,
+    enough: POTS.map((xlm) => ({
+      xlm,
+      tokens: known.filter(({ loot }) => loot < toUnits(String(xlm))).length,
+    })),
+  },
+  names,
   /** How the promises were found: of `tokens`, so many name a website, and so on. */
   websites: {
     holdersAtLeast: MANY,
@@ -390,9 +284,10 @@ const result = {
   promised: promised.sort((a, b) => b.holders - a.holders),
   withdrawn,
 };
+/** No amount is in units here. They are in tokens, or in XLM. */
 const text = JSON.stringify(
   result,
-  (_, value) => (typeof value === 'bigint' ? String(value) : value),
+  (_, value) => (typeof value === 'bigint' ? fromUnits(value) : value),
   2,
 );
 console.log(text);
