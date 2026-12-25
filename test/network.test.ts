@@ -57,7 +57,7 @@ suite('when a server refuses to answer', () => {
 });
 
 suite('when one of the servers lags behind', () => {
-  const { SUCCESS, NOT_FOUND } = rpc.Api.GetTransactionStatus;
+  const { SUCCESS } = rpc.Api.GetTransactionStatus;
   /** Answers from these ledgers, one after the other. The last one goes on for ever. */
   const from = (ledgers: number[]) => async () => {
     const latestLedger = ledgers.length > 1 ? ledgers.shift()! : ledgers[0]!;
@@ -100,20 +100,80 @@ suite('when one of the servers lags behind', () => {
     assert.equal(answers.length, 0);
   });
 
-  test('but nobody waits for ever', async (t) => {
+  test('nobody waits for ever, but old news is never an answer', async (t) => {
     const { net, send } = sender(t);
     await send();
-    assert.deepEqual(await net.ask(from([99])), { latestLedger: 99 });
+    await assert.rejects(net.ask(from([99])), /^Error: The network lags behind/);
   });
 
-  test('an account that is new has to be known too', async (t) => {
+  test('the number of the newest ledger can be old news too', async (t) => {
+    const { net, send } = sender(t);
+    await send();
+    const ledgers = [98, 99, 101];
+    t.mock.method(rpc.Server.prototype, 'getLatestLedger', async () => ({
+      sequence: ledgers.shift(),
+      closeTime: '1798207599',
+    }));
+    assert.deepEqual(await net.now(), { ledger: 101, time: 1798207599 });
+  });
+
+  test('whoever has seen a ledger can ask for news that is not older', async (t) => {
     const { net } = sender(t);
-    const fates = [{ status: NOT_FOUND }, { status: SUCCESS, ledger: 100 }];
-    const asked = t.mock.method(rpc.Server.prototype, 'getTransaction', async () => fates.shift());
-    t.mock.method(globalThis, 'fetch', async () => Response.json({ hash: 'ab' }));
-    await net.fund(Keypair.random().publicKey());
-    assert.deepEqual(asked.mock.calls[0]!.arguments, ['ab']);
-    assert.deepEqual(await net.ask(from([99, 100])), { latestLedger: 100 });
+    assert.deepEqual(await net.ask(from([98, 99, 100]), 99), { latestLedger: 99 });
+    await assert.rejects(net.ask(from([98]), 99), /lags behind/);
+  });
+});
+
+suite('a new account', () => {
+  const { SUCCESS, FAILED, NOT_FOUND } = rpc.Api.GetTransactionStatus;
+  type Fate = { status: string; ledger?: number };
+  /** Friendbot sends one transaction after the other, and these are their fates. */
+  const tap = (t: TestContext, fates: Fate[], status = 200) => {
+    const net = Object.assign(new Net(TESTNET), { pause: 1 });
+    let there = false;
+    const asked = t.mock.method(rpc.Server.prototype, 'getTransaction', async () => {
+      const fate = fates.length > 1 ? fates.shift()! : fates[0]!;
+      there ||= fate.status === SUCCESS;
+      return fate;
+    });
+    t.mock.method(net, 'account', async () => (there ? { seq_num: '7' } : undefined));
+    const url = t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ hash: 'ab' }, { status }),
+    );
+    return { net, asked: asked.mock, sent: url.mock };
+  };
+  const somebody = Keypair.random().publicKey();
+
+  test('has to be known by the server before we go on', async (t) => {
+    const { net, asked } = tap(t, [{ status: NOT_FOUND }, { status: SUCCESS, ledger: 100 }]);
+    await net.fund(somebody);
+    assert.deepEqual(asked.calls[0]!.arguments, ['ab']);
+    const ledgers = [99, 100];
+    const answer = await net.ask(async () => ({ latestLedger: ledgers.shift()! }));
+    assert.deepEqual(answer, { latestLedger: 100 });
+  });
+
+  test('is asked for again if the first transaction failed', async (t) => {
+    const fates = [
+      { status: FAILED, ledger: 99 },
+      { status: SUCCESS, ledger: 100 },
+    ];
+    const { net, sent } = tap(t, fates);
+    await net.fund(somebody);
+    assert.equal(sent.callCount(), 2);
+  });
+
+  test('is not taken for granted if it never arrives', async (t) => {
+    const { net, sent } = tap(t, [{ status: NOT_FOUND }]);
+    await assert.rejects(net.fund(somebody), /^Error: Friendbot said 200, but sent nothing/);
+    assert.equal(sent.callCount(), 4);
+  });
+
+  test('that exists already needs nothing', async (t) => {
+    const { net, sent } = tap(t, [{ status: SUCCESS, ledger: 100 }], 400);
+    t.mock.method(net, 'account', async () => ({ seq_num: '7' }));
+    await net.fund(somebody);
+    assert.equal(sent.callCount(), 1);
   });
 });
 

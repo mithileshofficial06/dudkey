@@ -155,28 +155,29 @@ export class Net {
   }
 
   /**
-   * Asks something that may be asked twice. A server that is too busy is passed
-   * over, or asked again if it is the only one. So is one that lags behind.
+   * Asks something that may be asked twice. A server that is too busy is passed over, or
+   * asked again if it is the only one. So is one that has not reached the ledger `since`:
+   * old news is an error in the end, never an answer.
    */
-  async ask<T>(question: (server: rpc.Server) => Promise<T>): Promise<T> {
+  async ask<T>(question: (server: rpc.Server) => Promise<T>, since = 0): Promise<T> {
     const { rpc: servers } = this.network;
     for (let attempt = 1; ; attempt++) {
       const turn = this.#turn;
+      let failure: Error;
       try {
         const answer = await question(this.server);
-        const { latestLedger = Infinity } = Object(answer) as { latestLedger?: number };
-        if (latestLedger >= this.#since || attempt >= this.patience) return answer;
+        if (ledgerOf(answer) >= Math.max(since, this.#since)) return answer;
+        failure = new Error('The network lags behind. Try again in a minute');
       } catch (error) {
-        if (attempt >= this.patience) {
-          // The SDK throws what the server said, and that is not always an Error.
-          const { message } = error as Error;
-          const said = UNANSWERED.test(message) ? 'The network gave no answer' : message;
-          throw new Error(said, { cause: error });
-        }
-        // Questions run side by side. Only the first one that fails changes the server.
-        if (turn === this.#turn) {
-          this.server = new rpc.Server(servers[++this.#turn % servers.length]!);
-        }
+        // The SDK throws what the server said, and that is not always an Error.
+        const { message } = error as Error;
+        const said = UNANSWERED.test(message) ? 'The network gave no answer' : message;
+        failure = new Error(said, { cause: error });
+      }
+      if (attempt >= this.patience) throw failure;
+      // Questions run side by side. Only the first one that fails changes the server.
+      if (turn === this.#turn) {
+        this.server = new rpc.Server(servers[++this.#turn % servers.length]!);
       }
       await sleep(this.pause * 2 ** (attempt - 1));
     }
@@ -249,20 +250,27 @@ export class Net {
       const response = await fetch(url).catch(() => undefined);
       if (response?.ok) {
         const { hash } = await response.json().catch(() => ({}));
-        return hash && this.#arrival(hash);
+        if (hash) await this.#arrival(hash);
       }
-      // It may have worked before, and only the answer got lost.
-      if (attempt > 1 && (await this.account(address))) return;
+      // Only the account counts. A kind answer can come before a transaction that fails,
+      // and a transaction that worked can lose its answer.
+      if (await this.account(address)) return;
       if (attempt === 4) {
-        const said = response ? `said ${response.status}` : 'gave no answer';
+        const said = response ? `said ${response.status}, but sent nothing` : 'gave no answer';
         throw new Error(`Friendbot ${said}. Try again in a minute`);
       }
-      await sleep(2000 * attempt);
+      await sleep(this.pause * 2 ** (attempt + 2));
     }
   }
 
+  /** The newest ledger, and when it was closed. Pots go by this clock, not by ours. */
+  async now(): Promise<{ ledger: number; time: number }> {
+    const { sequence, closeTime } = await this.ask((server) => server.getLatestLedger());
+    return { ledger: sequence, time: Number(closeTime) || Math.floor(Date.now() / 1000) };
+  }
+
   async ledger(): Promise<number> {
-    return (await this.ask((server) => server.getLatestLedger())).sequence;
+    return (await this.now()).ledger;
   }
 
   /** Whether a transaction is on the ledger, no matter who sent it and what became of it. */
@@ -373,12 +381,12 @@ export class Net {
     return found;
   }
 
-  /** Waits for a transaction that somebody else has put on the ledger. */
+  /** Waits a while for a transaction that somebody else has sent. */
   async #arrival(hash: string): Promise<void> {
-    for (let tries = 0; tries < 10; tries++) {
+    for (let tries = 0; tries < 12; tries++) {
       const { status } = await this.#fate(hash);
       if (status !== rpc.Api.GetTransactionStatus.NOT_FOUND) return;
-      await sleep(1000);
+      await sleep(this.pause * 3);
     }
   }
 
@@ -400,6 +408,13 @@ export class Net {
     this.#lanes.set(address, run);
     return run;
   }
+}
+
+/** The ledger that an answer is from. Some do not say, and then it does not matter. */
+function ledgerOf(answer: unknown): number {
+  type Dated = { latestLedger?: number; sequence?: number };
+  const { latestLedger, sequence = Infinity } = Object(answer) as Dated;
+  return latestLedger ?? sequence;
 }
 
 /** Where the network stores an account. */
