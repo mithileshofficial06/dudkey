@@ -1,12 +1,21 @@
-/* The motel. Nothing here is a card: words stand on the road, letters hang in the sky. */
+/* The motel. Words stand on slips of paper and enamel signs, letters hang in the sky. */
 
 @import './base.css';
 
 :root {
-  /* The stage tells how high the car park is, and where the billboard stands. */
-  --lot: 30vh;
-  /* The car park takes a fixed part of the height, and the words have to fit on it. */
   --text: clamp(13px, min(0.55vw + 0.75vh + 4px, 2.15vh), 28px);
+  /* The slip on the left, the keys on the right, and as much of the motel as possible. */
+  --slip-text: calc(var(--text) * 0.95);
+  --slip: min(calc(var(--slip-text) * 29.5), 40vw);
+  --slip-high: calc(var(--slip-text) * 24.5);
+  --rail: 26.5vh;
+  --edge: clamp(14px, 3.4vw, 64px);
+  --foot: clamp(12px, 2.8vh, 34px);
+  --paper: #f1e4c6;
+  --rule: rgb(31 93 91 / 0.38);
+  /* Coral and green, dark enough to be read on paper. */
+  --coral-ink: #a53a22;
+  --deep: #1f5d5b;
   color-scheme: dark;
 }
 
@@ -69,127 +78,571 @@ main {
   white-space: nowrap;
 }
 
-/* ---- The car park: words on the left, things to touch on the right ---- */
+/* ---- The slip of paper. It says what to do, always at the same place. ---- */
 
-.lot {
+.slip {
+  --margin: 6.6em;
   position: absolute;
-  inset: auto 0 0 0;
-  height: var(--lot);
-  display: grid;
-  grid-template-columns: minmax(22em, 0.55fr) 1fr;
-  gap: 2.4em;
-  padding: 1.35em clamp(18px, 3.4vw, 64px) clamp(12px, 2vh, 26px);
-}
-.words {
-  max-width: 33em;
+  left: var(--edge);
+  bottom: var(--foot);
+  width: var(--slip);
+  height: var(--slip-high);
+  display: flex;
+  flex-direction: column;
+  color: var(--ink);
+  font-size: var(--slip-text);
+  line-height: 1.34;
   pointer-events: auto;
-  overflow: auto;
+  filter: drop-shadow(0 10px 14px rgb(6 12 13 / 0.45));
+}
+.paper {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.7em 1.3em 1.05em 0;
+  overflow: hidden auto;
   scrollbar-width: thin;
-  scrollbar-color: var(--coral) transparent;
-  padding: 3px;
-  margin: -3px;
+  scrollbar-color: #c9b88f transparent;
+  background:
+    linear-gradient(
+        90deg,
+        transparent calc(var(--margin) - 4px),
+        rgb(194 74 48 / 0.45) calc(var(--margin) - 4px) calc(var(--margin) - 3px),
+        transparent calc(var(--margin) - 3px) calc(var(--margin) - 1px),
+        rgb(194 74 48 / 0.45) calc(var(--margin) - 1px) var(--margin),
+        transparent var(--margin)
+      )
+      0 2.24em no-repeat,
+    linear-gradient(176deg, #f5eacf, var(--paper) 45%, #eadbb8);
+  /* Torn off its block along the holes. */
+  mask:
+    radial-gradient(circle at 0 50%, transparent 3.5px, #000 4px) 0 0 / 12px 14px repeat-y,
+    linear-gradient(#000 0 0) 12px 0 / calc(100% - 12px) 100% no-repeat;
 }
-.words.wide {
-  max-width: none;
-  grid-column: 1 / -1;
-}
-/* The list of the check-in needs two columns. */
-#stop-office .lot {
-  grid-template-columns: 1fr 1fr;
-}
-#stop-office .words {
-  max-width: 38em;
-}
-.words > * + *,
-.before > * + *,
-.after > * + * {
-  margin-top: 0.55em;
-}
-.small {
-  font-size: 0.8em;
-  color: #d9d0bb;
-}
-.ask {
-  font-size: 1.15em;
-  color: var(--butter);
+.paper:focus {
+  outline: none;
 }
 
-[hidden],
-.closed .if-open,
-:not(.closed) > * .if-closed:not(.closed *) {
-  display: none !important;
-}
-.row {
+/* Stubs like those of index cards. The one in front has the title. */
+.stubs {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  gap: 3px;
+  padding-left: 12px;
+}
+.stub {
+  background: #cdbb91;
+  clip-path: polygon(0.45em 0, calc(100% - 0.45em) 0, 100% 100%, 0 100%);
+}
+.stub.now {
+  background: #f5eacf;
+}
+.stub h3,
+.stub button {
+  display: block;
+  font:
+    400 1.95em / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  padding: 0.24em 0.62em 0.02em;
+}
+.stub button {
+  border: 0;
+  background: none;
+  color: #5b4f3a;
+  cursor: pointer;
+  font-size: 1.5em;
+  padding: 0.22em 0.8em 0.08em;
+}
+.stub button:hover {
+  color: var(--coral-ink);
+}
+.stub button:focus-visible {
+  outline: none;
+  background: var(--ink);
+  color: var(--cream);
+}
+.stub b {
+  font-weight: 400;
+}
+.stub h3 b {
+  color: var(--coral-ink);
+  margin-right: 0.1em;
+}
+.stub.done b::after {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.42em;
+  margin-left: 0.18em;
+  background: #1f6b67;
+  clip-path: polygon(0 52%, 16% 34%, 38% 60%, 84% 0, 100% 14%, 40% 100%);
+}
+
+.head {
+  display: flex;
   justify-content: space-between;
   gap: 1em;
+  padding: 0 0 0.42em 1.5em;
+  margin-bottom: 0.15em;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.82em;
+  color: #5b5140;
 }
-.row .arrow {
+.then {
+  color: var(--coral-ink);
+}
+.rows .row {
+  display: grid;
+  grid-template-columns: calc(var(--margin) - 1em) minmax(0, 1fr);
+  column-gap: 1.75em;
+  padding: 0.42em 0;
+}
+.rows dt {
+  padding-top: 0.24em;
+  text-align: right;
+  font:
+    400 0.68em / 1.25 'Dudkey Engraved Wide',
+    'Dudkey Engraved',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--coral-ink);
+}
+.rows dd a,
+.pitch a:not(.arrow) {
+  color: var(--deep);
+}
+.rows dd a:hover,
+.pitch a:not(.arrow):hover {
+  color: var(--coral-ink);
+}
+.rows dd a + a {
+  margin-left: 1.1em;
+}
+.foot {
+  margin-top: auto;
+  padding: 0.7em 0 0 calc(var(--margin) + 0.75em);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5em 1.1em;
+  min-height: 3.3em;
+}
+.foot .arrow {
+  font-size: 1.06em;
+}
+.takes {
+  font-size: 0.8em;
+  color: #5b5140;
+}
+.takes.long {
+  flex: 1;
+  display: grid;
+  gap: 0.5em;
+}
+/* It fills while the network works. */
+.bar {
+  display: block;
+  height: 0.62em;
+  padding: 2px;
+  border: 1.5px solid var(--ink);
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(115deg, var(--coral) 0 0.5em, #d9694d 0.5em 1em);
+  transform-origin: 0 0;
+  animation: fill cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes fill {
+  from {
+    transform: scaleX(0.02);
+  }
+  to {
+    transform: scaleX(0.97);
+  }
+}
+.ticks {
+  display: grid;
+  gap: 0.24em;
+}
+.ticks li {
+  display: flex;
+  gap: 0.55em;
+  align-items: baseline;
+  color: #7a6d55;
+}
+.ticks li::before {
+  content: '';
   flex: none;
+  width: 0.56em;
+  height: 0.56em;
+  border: 1.5px solid currentColor;
+  transform: rotate(45deg);
+}
+.ticks li span {
+  flex: 1;
+}
+.ticks .doing {
+  color: var(--ink);
+}
+.ticks .doing::before {
+  border-color: var(--coral);
+  background: var(--coral);
+  animation: blink 1s ease-in-out infinite alternate;
+}
+.ticks .done {
+  color: var(--ink);
+}
+.ticks .done::before {
+  width: 0.8em;
+  height: 0.66em;
+  margin: 0 -0.12em;
+  border: 0;
+  background: #1f6b67;
+  clip-path: polygon(0 52%, 16% 34%, 38% 60%, 84% 0, 100% 14%, 40% 100%);
+  transform: none;
+}
+@keyframes blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+/* The rubber stamp of the front desk. It lands in the margin, where nothing is written. */
+.stamp {
+  position: absolute;
+  left: 0.42em;
+  bottom: 0.62em;
+  max-width: 3em;
+  padding: 0.12em 0.28em 0.06em;
+  text-align: center;
+  border: 0.09em solid;
+  outline: 0.04em solid;
+  outline-offset: 0.09em;
+  color: #b3311c;
+  font:
+    400 1.72em / 0.98 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transform: rotate(-7deg);
+  mix-blend-mode: multiply;
+  opacity: 0.84;
+  pointer-events: none;
+  mask: url('/token/wear.webp') 0 0 / 220px;
+  animation: stamp 0.26s 0.45s cubic-bezier(0.3, 0, 0.9, 0.4) backwards;
+}
+.stamp.good {
+  color: #1f6b67;
+}
+.stamp.dry {
+  animation: none;
+}
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-2deg) scale(2.1);
+  }
+}
+
+/* Words that explain themselves. */
+.whole {
+  white-space: nowrap;
+}
+.word {
+  display: inline;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px dotted var(--coral);
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: help;
+}
+.word:hover,
+.word[aria-expanded='true'] {
+  color: var(--coral-ink);
+}
+.word:focus-visible,
+.paper a:not(.arrow):focus-visible,
+.paper summary:focus-visible,
+.plain:focus-visible {
+  outline: 2px solid var(--deep);
+  outline-offset: 2px;
+}
+.note {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(21em, calc(100vw - 20px));
+  padding: 0.85em 1.05em 0.9em 1.05em;
+  border: 0;
+  background: #fbd98f;
+  color: var(--ink);
+  font-size: calc(var(--slip-text) * 0.94);
+  line-height: 1.36;
+  box-shadow:
+    inset 0 0 0 3px #fbd98f,
+    inset 0 0 0 4px rgb(27 36 38 / 0.5),
+    0 8px 22px rgb(6 12 13 / 0.45);
+}
+.note b {
+  display: block;
+  margin-bottom: 0.15em;
+  font:
+    400 1.4em / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--coral-ink);
+}
+.heard {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.plain {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+  cursor: pointer;
+}
+.plain:hover {
+  color: var(--coral-ink);
+}
+
+/* ---- The first slip has no rows, it says what this is. ---- */
+
+.pitch {
+  height: auto;
+}
+.pitch .paper {
+  padding: 1.05em 1.5em 1.15em 1.75em;
+  background: linear-gradient(176deg, #f5eacf, var(--paper) 45%, #eadbb8);
+}
+.pitch .paper > * + * {
+  margin-top: 0.6em;
+}
+.pitch .lead {
+  font-size: 1.22em;
+  line-height: 1.27;
+}
+.pitch .foot {
+  padding-left: 0;
+  min-height: 0;
+}
+
+/* Three enamel signs that explain the idea without the motel. */
+.signs {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--foot);
+  left: calc(var(--edge) * 1.7 + var(--slip));
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.1em;
+  justify-content: end;
+  font-size: calc(var(--slip-text) * 0.86);
+  line-height: 1.3;
+  color: var(--ink);
+}
+.signs li {
+  display: grid;
+  grid-template-columns: 6.6em 1fr;
+  gap: 0.9em;
+  align-items: center;
+  padding: 0.85em 1em 0.8em 0.95em;
+  background: linear-gradient(#f3e9d3, #e6d9bd);
+  box-shadow:
+    inset 0 0 0 2px #f3e9d3,
+    inset 0 0 0 3px rgb(27 36 38 / 0.55),
+    0 6px 14px rgb(0 0 0 / 0.35);
+}
+.signs b {
+  display: block;
+  font:
+    400 1.6em / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--coral-ink);
+}
+.signs text {
+  font:
+    400 21px 'League Gothic',
+    sans-serif;
+  fill: #b5432b;
+  text-anchor: middle;
 }
 
 /* ---- Things that hang from the rail. The scene draws them, these are the buttons. ---- */
 
 .rail {
+  position: absolute;
+  left: calc(var(--edge) * 1.7 + var(--slip));
+  right: var(--edge);
+  bottom: var(--foot);
+  height: var(--rail);
   display: flex;
   justify-content: center;
-  gap: 0.4em;
+  gap: 0.5em;
   pointer-events: auto;
+}
+/* It keeps its place while nothing hangs there. */
+.rail[hidden] {
+  display: flex !important;
+  visibility: hidden;
+}
+.rail > * {
+  position: relative;
+  flex: 1 1 0;
   min-width: 0;
+  max-width: 11.4em;
+  display: flex;
 }
 .thing {
-  flex: 1 1 0;
-  max-width: 11.5em;
+  flex: 1;
   min-width: 0;
-  height: 100%;
   padding: 0;
   border: 0;
   background: none;
-  cursor: pointer;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
+  text-align: left;
   touch-action: manipulation;
 }
+button.thing {
+  cursor: pointer;
+}
 .thing .name {
-  font-size: 0.82em;
-  line-height: 1.2;
-  text-align: center;
-  padding: 0.2em 0 0;
-  text-shadow:
-    0 1px 3px #0b1112,
-    0 0 8px #0b1112;
-  min-height: 2.6em;
-}
-.thing .fate {
   display: block;
-  color: var(--butter);
+  min-height: 4.7em;
+  padding: 0.42em 0.6em 0.4em;
+  background: linear-gradient(#f3e9d3, #e6d9bd);
+  color: var(--ink);
+  font-size: 0.8em;
+  line-height: 1.24;
+  box-shadow:
+    inset 0 0 0 1px rgb(27 36 38 / 0.35),
+    0 4px 10px rgb(0 0 0 / 0.35);
 }
-.thing.dud .fate {
-  color: var(--neon);
+.thing b {
+  display: block;
+  font:
+    400 1.42em / 1.04 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.025em;
 }
-.thing.works .fate {
-  color: var(--mint);
+.fate {
+  display: block;
+  color: #5b5140;
 }
-.thing:hover .name,
-.thing:focus-visible .name {
-  color: var(--butter);
+.trying .name {
+  background: #fbd98f;
 }
-.thing[aria-disabled='true'],
-.bell[aria-disabled='true'] {
+.dud .name {
+  background: #d5c5a0;
+}
+.dud .fate {
+  color: #97280f;
+}
+.works .name {
+  background: #1f6b67;
+  color: #fff6e4;
+}
+.works .fate {
+  color: #fff6e4;
+}
+/* Beside the name, for a proof on the ledger. */
+.rail > div > a {
+  position: absolute;
+  right: 0.75em;
+  bottom: 3.42em;
+  font-size: 0.76em;
+  line-height: 1.24;
+  color: var(--deep);
+}
+.rail > .works > a {
+  color: #fff6e4;
+}
+button.thing:hover:not([aria-disabled='true']) .name,
+button.thing:focus-visible .name {
+  background: #fbd98f;
+}
+button.thing:focus-visible {
+  outline: none;
+}
+button.thing:focus-visible .name {
+  outline: 3px solid var(--butter);
+  outline-offset: 2px;
+}
+.thing[aria-disabled='true'] {
   cursor: default;
 }
 
+/* Enamel signs on the wall. */
+.tags {
+  position: fixed;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+.tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0.3em 1.05em 0.18em;
+  background:
+    radial-gradient(circle at 0.5em 50%, #8b7c5f 0.1em, transparent 0.12em),
+    radial-gradient(circle at calc(100% - 0.5em) 50%, #8b7c5f 0.1em, transparent 0.12em),
+    linear-gradient(#f3e9d3, #dccfae);
+  box-shadow:
+    inset 0 0 0 1px rgb(27 36 38 / 0.6),
+    0 3px 5px rgb(0 0 0 / 0.4);
+  color: var(--ink);
+  font:
+    400 21px / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.035em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform-origin: 0 0;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+.tag.up {
+  opacity: 1;
+}
+.tag.alarm {
+  background: linear-gradient(#c24a30, #a93d26);
+  color: #fff6e4;
+}
+
 .desk {
+  position: absolute;
+  left: calc(var(--edge) * 1.7 + var(--slip));
+  right: var(--edge);
+  bottom: var(--foot);
+  height: var(--rail);
   display: flex;
   justify-content: center;
-  align-items: flex-end;
-  pointer-events: auto;
 }
 .bell {
   position: relative;
-  width: min(24em, 60%);
+  width: 19em;
   height: 100%;
   border: 0;
   background: none;
@@ -198,55 +651,99 @@ main {
   align-items: flex-end;
   justify-content: center;
   padding: 0;
+  pointer-events: auto;
 }
 .bell .name {
   font-size: 0.95em;
-  padding: 0 0 0.1em;
   text-shadow: 0 1px 3px #0b1112;
 }
 .bell:hover .name {
   color: var(--butter);
 }
 
-/* ---- What the network says ---- */
-
-.words > .answer:empty {
-  margin: 0;
-}
-.answer b,
-.log b {
-  font-weight: 400;
-  color: var(--butter);
-}
-#checkin-log {
-  columns: 2 16em;
-  column-gap: 1.6em;
-}
-#register {
-  columns: 4 13em;
-  column-gap: 1.6em;
-  font-size: 0.76em;
+[hidden] {
+  display: none !important;
 }
 
-.tally {
-  position: absolute;
-  right: clamp(18px, 3.4vw, 64px);
-  bottom: calc(100% - var(--roof, 60%) + 0.6em);
+/* ---- Room 103 ---- */
+
+#look {
+  margin-top: 0.4em;
+}
+#look .line {
   display: flex;
-  gap: 2.2em;
-  text-align: right;
+  gap: 0.6em;
+  align-items: stretch;
+  margin-top: 0.45em;
+}
+#look input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.35em 0.1em 0.2em;
+  border: 0;
+  border-bottom: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: none;
   color: var(--ink);
+  text-overflow: ellipsis;
 }
-.tally dt {
-  font-size: 0.74em;
+#look input::placeholder {
+  color: #7d705a;
+  opacity: 1;
 }
-.tally dd {
+#look input:focus-visible {
+  outline: none;
+  border-color: var(--coral);
+  background: rgb(255 255 255 / 0.4);
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+.examples button {
+  padding: 0.16em 0.5em 0.06em;
+  border: 1.5px solid var(--ink);
+  background: none;
   font:
-    400 1.75em / 1 'League Gothic',
+    400 1.12em / 1.1 'League Gothic',
     sans-serif;
-  letter-spacing: 0.02em;
-  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  cursor: pointer;
 }
+.examples button:hover,
+.examples button:focus-visible {
+  outline: none;
+  background: var(--ink);
+  color: var(--cream);
+}
+
+/* ---- The road ---- */
+
+#proved .row.open dd {
+  color: #6d614c;
+}
+#slip-road .rows {
+  flex: none;
+}
+#receipt {
+  margin: 0.5em 0 0 calc(var(--margin) + 0.75em);
+  font-size: 0.92em;
+}
+#receipt summary {
+  cursor: pointer;
+  color: var(--deep);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+#receipt .log {
+  margin-top: 0.4em;
+  --link: var(--deep);
+  --bad: #97280f;
+  --dots: rgb(27 36 38 / 0.35);
+}
+
 .changed {
   animation: change 2.2s;
 }
@@ -254,72 +751,7 @@ main {
   0%,
   45% {
     color: var(--coral);
-    transform: scale(1.12);
   }
-}
-
-/* ---- Room 103 ---- */
-
-form label {
-  display: block;
-  font-size: 0.8em;
-  color: #d9d0bb;
-}
-.line {
-  display: flex;
-  gap: 0.6em;
-  align-items: stretch;
-  margin-top: 0.2em;
-}
-.line input {
-  flex: 1;
-  min-width: 0;
-  padding: 0.45em 0.2em 0.35em;
-  border: 0;
-  border-bottom: 2px solid var(--cream);
-  border-radius: 0;
-  background: rgb(14 20 22 / 0.4);
-  text-overflow: ellipsis;
-}
-.line input::placeholder {
-  color: #b9b09c;
-  opacity: 1;
-}
-.line input:focus-visible {
-  outline: none;
-  border-color: var(--butter);
-}
-.examples button {
-  padding: 0.1em 0.2em;
-  border: 0;
-  background: none;
-  color: var(--butter);
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  cursor: pointer;
-}
-.found {
-  pointer-events: auto;
-  overflow: auto;
-  min-height: 0;
-  max-width: 50em;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5em;
-}
-.found .rail {
-  flex: 1;
-  min-height: 0;
-  justify-content: flex-start;
-}
-.found .thing {
-  cursor: default;
-}
-.found h3 {
-  font:
-    400 1.7em / 1.05 'League Gothic',
-    sans-serif;
-  letter-spacing: 0.02em;
 }
 
 /* ---- The billboard at the end ---- */
@@ -339,9 +771,6 @@ form label {
   overflow: auto;
   font-size: calc(var(--board-w) / 57);
   line-height: 1.34;
-}
-.billboard .own {
-  order: -1;
 }
 .sheet h3 {
   font:
@@ -385,9 +814,6 @@ form label {
 .sheet li + li {
   margin-top: 0.55em;
 }
-.sheet a + a {
-  margin-left: 1em;
-}
 .billboard h3 {
   color: #a53a22;
 }
@@ -399,17 +825,17 @@ form label {
   color: #5c4d42;
 }
 
-/* ---- Floor plan on an enamel plate: where you are ---- */
+/* ---- Floor plan on an enamel plate: where you are, and what is done ---- */
 
 .plate {
   position: fixed;
   z-index: 3;
   top: 0;
-  left: clamp(14px, 3.4vw, 64px);
+  left: var(--edge);
   padding: 0.75em 1em 1.15em;
   background: linear-gradient(#f3e9d3, #e6d9bd);
   color: var(--ink);
-  font-size: 0.7em;
+  font-size: 0.72em;
   box-shadow:
     inset 0 0 0 2px #f3e9d3,
     inset 0 0 0 3px rgb(27 36 38 / 0.55),
@@ -421,24 +847,26 @@ form label {
 }
 .plan a {
   position: relative;
-  min-width: 4em;
-  height: 2.2em;
-  display: grid;
-  place-items: center;
+  min-width: 4.3em;
+  height: 3.3em;
+  padding: 0 0.5em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3em;
+  line-height: 1;
   text-decoration: none;
   border: solid var(--ink);
   border-width: 1.5px 0 1.5px 1.5px;
 }
-.plan a:nth-child(1) {
+.plan a:nth-child(1),
+.plan a:nth-child(6) {
   border: 0;
   min-width: 3.4em;
 }
 .plan a:nth-child(5) {
   border-right-width: 1.5px;
-}
-.plan a:nth-child(6) {
-  border: 0;
-  min-width: 3.4em;
 }
 /* The gap in each wall is its door. */
 .plan a:nth-child(n + 2):nth-child(-n + 5)::after {
@@ -450,12 +878,35 @@ form label {
   height: 3px;
   background: #e9ddc3;
 }
-.plan a:hover,
-.sound:hover {
-  color: #a53a22;
+.marks {
+  display: flex;
+  gap: 0.22em;
 }
+.marks i {
+  min-width: 1.25em;
+  padding: 0.14em 0.2em 0.06em;
+  text-align: center;
+  font:
+    400 1.04em / 1 'League Gothic',
+    sans-serif;
+  color: #6d614c;
+  background: #d8c9a4;
+}
+[aria-current] > .marks .now {
+  background: var(--coral);
+  color: #fff6e4;
+}
+.marks .done.done {
+  background: #1f6b67;
+  color: #fff6e4;
+}
+[aria-current] > .marks .now {
+  box-shadow: 0 2px 0 var(--coral);
+}
+.plan a:hover,
+.sound:hover,
 .plan a[aria-current] {
-  color: #a53a22;
+  color: var(--coral-ink);
 }
 .plan .you {
   position: absolute;
@@ -469,7 +920,7 @@ form label {
 }
 .sound {
   left: auto;
-  right: clamp(14px, 3.4vw, 64px);
+  right: var(--edge);
   padding: 0.75em 1em 0.65em;
   border: 0;
   cursor: pointer;
@@ -477,7 +928,7 @@ form label {
 }
 .plate :focus-visible,
 .plate:focus-visible {
-  outline-color: #1f5d5b;
+  outline-color: var(--deep);
 }
 
 /* ---- Before the lights go on ---- */
@@ -529,58 +980,95 @@ form label {
   z-index: 6;
 }
 
-/* ---- A phone on its side: only what is needed ---- */
+/* ---- A phone on its side: the slip may take most of the height ---- */
 
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .lot {
-    grid-template-columns: 1fr 1fr;
-    padding-top: 0.7em;
-    padding-bottom: 6px;
-    gap: 1em;
+  :root {
+    --slip: 46vw;
+    --slip-high: calc(100vh - 4.6em);
+    --foot: 6px;
   }
-  .words .small,
-  .words:has(.arrow:not([hidden], .quiet, .if-closed)) .row {
+  .signs {
     display: none;
   }
 }
 
-/* ---- Narrow pages: words above, things below ---- */
+/* ---- Narrow pages: the motel above, then the keys, then the slip ---- */
 
 @media (max-aspect-ratio: 1/1) {
   :root {
     --text: clamp(15px, 2.1vw + 0.55vh + 3px, 24px);
-  }
-  .lot,
-  #stop-office .lot {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 0.5em;
-    padding: 1em 16px 14px;
-  }
-  .words {
-    max-width: none;
-  }
-  .rail {
-    gap: 0;
-  }
-  .thing .name {
-    font-size: 0.7em;
+    --slip-text: calc(var(--text) * 0.94);
+    --slip: 100vw;
+    --slip-high: clamp(17.5em, 45svh, 26em);
+    --edge: 0px;
+    --foot: 0px;
+    --rail: clamp(84px, 16svh, 190px);
   }
   .plate {
     font-size: 0.6em;
+    left: 10px;
   }
   .plan a {
     min-width: 3.5em;
+    height: 3.5em;
+    padding: 0 0.3em;
   }
-  #checkin-log,
-  #register {
-    columns: 1;
+  .plan a:nth-child(1),
+  .plan a:nth-child(6) {
+    min-width: 2.9em;
   }
-  .tally {
-    left: 16px;
-    right: 16px;
-    justify-content: space-between;
-    text-align: left;
+  .sound {
+    left: auto;
+    right: 10px;
+    min-width: 0;
+  }
+  .slip {
+    --margin: 5.2em;
+    filter: drop-shadow(0 -6px 12px rgb(6 12 13 / 0.4));
+  }
+  .paper {
+    padding-right: 1em;
+    padding-bottom: calc(0.8em + env(safe-area-inset-bottom));
+    mask: none;
+  }
+  .rail,
+  .desk {
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--slip-high) + 2px);
+    gap: 4px;
+  }
+  .stub h3 {
+    font-size: 1.75em;
+  }
+  .stub button {
+    font-size: 1.45em;
+  }
+  .rows .row {
+    column-gap: 1.55em;
+    padding: 0.32em 0;
+  }
+  .foot {
+    min-height: 0;
+    padding-top: 0.5em;
+  }
+  .thing .name {
+    min-height: 3.9em;
+    padding: 0.35em 0.4em 0.3em;
+    font-size: 0.66em;
+    line-height: 1.16;
+  }
+  .rail > div > a {
+    font-size: 0.68em;
+    right: 0.5em;
+    bottom: 0.25em;
+  }
+  .signs {
+    display: none;
+  }
+  .pitch .paper {
+    padding: 0.95em 1.15em 1em;
   }
   .bell {
     width: 60%;
@@ -605,28 +1093,14 @@ form label {
     display: inline;
     font-size: 1.5em;
   }
-  .words .sheet {
-    font-size: 0.86em;
+  /* What finds no room on the billboard goes on below the summary. */
+  .paper > .sheet {
+    margin: 1.1em 0 0 1.1em;
+    font-size: 0.94em;
   }
-  .words .sheet h3 {
-    font-size: 2em;
-    color: var(--butter);
-  }
-  .words .sheet + * {
-    margin-top: 1.4em;
-  }
-  .words.wide {
-    grid-row: 1 / -1;
-  }
-  .looked .intro,
-  .words:has(#ask-102:not([hidden])) #seal-log {
-    display: none;
-  }
-  .found h3 {
-    font-size: 1.4em;
-  }
-  .found .thing .name {
-    min-height: 0;
+  .paper > .sheet h3 {
+    font-size: 1.7em;
+    color: var(--coral-ink);
   }
 }
 
@@ -649,18 +1123,20 @@ form label {
 .flat .road,
 .flat .plate .you,
 .flat .curtain,
+.flat .desk,
 .flat .sound {
   display: none;
 }
 .flat main,
 .flat .stop,
-.flat .lot,
-.flat .billboard,
-.flat .tally {
+.flat .slip,
+.flat .signs,
+.flat .rail,
+.flat .billboard {
   position: static;
   height: auto;
-  overflow: visible;
   width: auto;
+  overflow: visible;
 }
 .flat main {
   pointer-events: auto;
@@ -669,11 +1145,10 @@ form label {
   padding: 5em 1em 2em;
 }
 .flat .stop {
-  margin-bottom: 3em;
+  margin-bottom: 3.5em;
   scroll-margin-top: 5em;
 }
-/* The first headline is in the picture already. */
-.flat .stop:not(#stop-sign) .hung {
+.flat .hung {
   position: static;
   width: auto;
   height: auto;
@@ -685,35 +1160,27 @@ form label {
   text-transform: uppercase;
   margin-bottom: 0.3em;
 }
-.flat .lot {
-  background: var(--ink);
-  color: var(--cream);
-  padding: 1.4em;
-  display: block;
+.flat .signs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+  margin-top: 1.4em;
 }
-.flat .rail,
-.flat .desk {
+.flat .rail {
   margin-top: 1em;
+  flex-wrap: wrap;
 }
-.flat .desk {
-  justify-content: flex-start;
+.flat .rail > * {
+  flex-basis: 9em;
 }
-.flat .bell {
-  width: auto;
-  height: auto;
-  padding: 0.7em 1.6em 0.6em;
-  background: var(--coral);
-}
-.flat .thing {
-  height: auto;
-  background: var(--coral);
-  padding: 0.6em 0.4em;
+.flat .rail[hidden] {
+  display: none !important;
 }
 .flat .billboard {
   background: #efe0c0;
   padding: 1.4em;
   font-size: 1em;
   display: block;
+  margin-bottom: 1.4em;
 }
 .flat .sheet + .sheet {
   margin-top: 2em;
@@ -723,7 +1190,16 @@ form label {
   html {
     scroll-behavior: auto;
   }
-  .curtain {
+  .curtain,
+  .tag {
     transition: none;
+  }
+  .stamp,
+  .ticks .doing::before,
+  .changed {
+    animation: none;
+  }
+  .bar i {
+    animation-timing-function: steps(12);
   }
 }

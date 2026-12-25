@@ -12,6 +12,13 @@ import type { Stage } from './stage.ts';
 /** A place at the motel, in metres: along the front, height, depth. */
 type Place = { x: number; z: number; y: number };
 
+/** A place on the page, and how large a coin is there, in pixels. */
+export interface Spot {
+  x: number;
+  y: number;
+  size: number;
+}
+
 interface Pose {
   x: number;
   y: number;
@@ -27,6 +34,8 @@ interface Pose {
 interface Hung extends Thing {
   look: Look;
   button: HTMLElement;
+  /** Nothing hangs there while it is hidden. */
+  rail: HTMLElement;
   /** Carries the part that flies. */
   carrier: THREE.Group;
   /** How the key leans on its ring. */
@@ -76,7 +85,7 @@ export class Rail {
     this.#rods.set(element, rod);
   }
 
-  hang(id: string, look: Look, button: HTMLElement): void {
+  hang(id: string, look: Look, button: HTMLElement, rail: HTMLElement): void {
     this.take(id);
     const thing = makeThing(look, this.#stage.motel.switches);
     const carrier = new THREE.Group();
@@ -87,6 +96,7 @@ export class Rail {
       ...thing,
       look,
       button,
+      rail,
       carrier,
       rest,
       angle: 0.35 * (Math.random() - 0.5) - 0.3,
@@ -117,10 +127,19 @@ export class Rail {
     const { height } = this.#stage;
     for (const [element, rod] of this.#rods) {
       const box = element.getBoundingClientRect();
+      const [first, last] = [element.firstElementChild, element.lastElementChild];
       rod.visible =
-        box.width > 0 && box.right > -50 && box.left < this.#stage.width + 50 && box.top < height;
-      rod.position.set((box.left + box.right) / 2, -box.top - 5, -260);
-      rod.scale.set(box.width + 24, 1, 1);
+        !element.hidden &&
+        first !== null &&
+        box.right > -50 &&
+        box.left < this.#stage.width + 50 &&
+        box.top < height;
+      if (!rod.visible) continue;
+      // It is as long as the things that hang from it need.
+      const from = first!.getBoundingClientRect().left;
+      const to = last!.getBoundingClientRect().right;
+      rod.position.set((from + to) / 2, -box.top - 5, -260);
+      rod.scale.set(to - from + 24, 1, 1);
     }
     for (const hung of this.#things.values()) {
       const wanted = hung.button.matches(':hover, :focus-visible') && !hung.pose ? 1 : 0;
@@ -158,7 +177,7 @@ export class Rail {
     const { group, carrier, key } = hung;
     const hook = this.#hook(hung);
     const onPage = hook.x > -200 && hook.x < this.#stage.width + 200 && hook.size > 8;
-    group.visible = onPage;
+    group.visible = onPage && !hung.rail.hidden;
     group.position.set(hook.x, hook.y, 0);
     group.scale.setScalar(Math.max(hook.size, 0.001));
     group.rotation.set(0, hook.yaw, hook.roll);
@@ -416,6 +435,31 @@ export class Rail {
     this.#stage.overlay.remove(drop);
     drop.geometry.dispose();
     metal.dispose();
+  }
+
+  /** Coins fly from one place of the page to another. */
+  async toss(from: () => Spot, to: () => Spot, count: number): Promise<void> {
+    if (this.calm) return;
+    const geometry = new THREE.CylinderGeometry(1, 1, 0.16, 22);
+    geometry.rotateX(Math.PI / 2);
+    const all = Array.from({ length: count }, async (_, i) => {
+      const coin = new THREE.Mesh(geometry, this.#coinPaint);
+      coin.visible = false;
+      this.#stage.overlay.add(coin);
+      const [spin, high] = [5 + Math.random() * 5, 0.12 + Math.random() * 0.07];
+      await this.#player.wait(i * 0.09);
+      coin.visible = true;
+      await this.#player.play(0.8, (t) => {
+        const [a, b] = [from(), to()];
+        const up = Math.sin(Math.PI * t) * high * this.#stage.height;
+        coin.position.set(mix(a.x, b.x, t), -mix(a.y, b.y, t) + up, 500);
+        coin.scale.setScalar(mix(a.size, b.size, t));
+        coin.rotation.set(t * spin, t * spin * 0.7, 0);
+      });
+      this.#stage.overlay.remove(coin);
+    });
+    await Promise.all(all);
+    geometry.dispose();
   }
 
   /** The money in the pot goes to whoever holds this thing. */

@@ -73,6 +73,8 @@ thread.translate(0, -(THREAD + 0.1) / 2, 0);
 
 export class Wires {
   calm = false;
+  /** Whether there is enough sky for the words. */
+  fits = true;
   readonly #stage: Stage;
   readonly #headline: Headline;
   readonly #group = new THREE.Group();
@@ -179,6 +181,7 @@ export class Wires {
   }
 
   move(time: number, step: number): void {
+    if (this.fits && this.#hangs) this.#group.visible = true;
     if (!this.#group.visible) return;
     let gone = !this.#hangs;
     for (const { letters } of this.#lines) {
@@ -201,6 +204,7 @@ export class Wires {
       }
     }
     if (gone) this.#group.visible = false;
+    if (!this.fits) return void (this.#group.visible = false);
     this.#place();
   }
 

@@ -3,16 +3,20 @@ import { FEWEST, Pace } from './pace.ts';
 import { type Scenery } from './scenery.ts';
 import { Sound } from './sound.ts';
 import { Story } from './story.ts';
-import { Walk } from './walk.ts';
+import { type Stop, Walk } from './walk.ts';
+import { explainWords } from './words.ts';
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sound = new Sound();
 
 const scenery = await build();
+/** Without a scene the page is one long read, and its links jump. */
+let go = (stop: Stop): void => void (location.hash = stop);
+if (!scenery) readOnly();
+explainWords();
+const story = new Story(scenery, (stop) => go(stop));
 if (scenery) run(scenery);
-else readOnly();
-new Story(scenery);
 recount().catch(() => {}); // The numbers on the page are a little older then.
 $('#curtain').classList.add('up');
 Object.assign(window, { ready: true });
@@ -43,16 +47,21 @@ function readOnly(): void {
 }
 
 function run(scenery: Scenery): void {
-  const walk = new Walk((stop) => scenery.arrive(stop));
+  const walk = new Walk((stop) => {
+    scenery.arrive(stop);
+    story.arrive(stop);
+  });
   walk.calm = calm;
+  go = (stop) => walk.go(stop);
   const billboard = $('#billboard');
   const road = $('#stop-road');
   const asides = [$('.sheet.own'), $('.sheet.limits')];
+  const summary = $('#slip-road .paper');
 
   const pace = new Pace();
   const fit = () => {
-    // A phone has room for one thing on the billboard. The rest stands on the road.
-    if (innerWidth < innerHeight) $('#stop-road .words').prepend(...asides);
+    // A phone has room for one thing on the billboard. The rest goes on the slip.
+    if (innerWidth < innerHeight) summary.append(...asides);
     else billboard.append(...asides);
     scenery.resize(innerWidth, innerHeight, pace.ratio);
     walk.stay();

@@ -2,29 +2,29 @@
 
 import * as THREE from 'three';
 import { Board } from './scene/board.ts';
-import { type Motel, NUMBERS, type Number, loadMotel } from './scene/motel.ts';
+import { type Motel, NUMBERS, type Number, ROOM_X, loadMotel } from './scene/motel.ts';
 import { Player, clamp, easeOut, flicker, mix, smooth } from './scene/motion.ts';
 import { type Look, makeBell, makeThing } from './scene/props.ts';
 import { Rail } from './scene/rail.ts';
-import { Shade } from './scene/shade.ts';
 import { Stage, type View } from './scene/stage.ts';
 import { type Headline, Wires } from './scene/wires.ts';
+import { change, el } from './parts.ts';
 import type { Sound } from './sound.ts';
 import { STOPS, type Stop } from './walk.ts';
 
 const HEADLINES: Record<Stop, Headline> = {
   sign: {
-    wide: ['YOU THREW AWAY', 'THE MASTER KEY.', 'WHO ELSE HAS ONE?'],
-    narrow: ['YOU THREW AWAY', 'THE MASTER KEY.', 'WHO ELSE', 'HAS ONE?'],
+    wide: ['NO MORE', 'WILL EVER BE MADE.', 'SAYS WHO?'],
+    narrow: ['NO MORE', 'WILL EVER BE MADE.', 'SAYS WHO?'],
   },
   office: { wide: ['CHECK IN. GET TWO TOKENS.'], narrow: ['CHECK IN.', 'GET TWO TOKENS.'] },
-  '101': { wide: ['LOCKED BY THE BOOK.'], narrow: ['LOCKED', 'BY THE BOOK.'] },
+  '101': { wide: ['LOCKED BY THE BOOK.'], narrow: ['LOCKED BY THE BOOK.'] },
   '102': {
     wide: ['CHANGE THE LOCK. MELT THE KEY.'],
     narrow: ['CHANGE THE LOCK.', 'MELT THE KEY.'],
   },
   '103': { wide: ['WHO HAS A KEY TO YOUR TOKEN?'], narrow: ['WHO HAS A KEY', 'TO YOUR TOKEN?'] },
-  road: { wide: ['LEAVE THE KEY IN THE DOOR.'], narrow: ['LEAVE THE KEY', 'IN THE DOOR.'] },
+  road: { wide: ['A LOCK WITH MONEY ON IT.'], narrow: ['A LOCK WITH', 'MONEY ON IT.'] },
 };
 
 const BOARD = ['TOKENS LOCKED', 'WHILE YOU WAIT', 'CASH IN EVERY ROOM', 'FREE TO BURGLARS'];
@@ -39,24 +39,36 @@ const NIGHT: Record<Stop, number> = {
   road: 0.5,
 };
 
-const WIDE: Record<Stop, View> = {
-  sign: { x: -4.2, high: 14, bottom: -3.6 },
-  office: { x: -2.2, high: 8.4, bottom: -2.6 },
-  '101': { x: 3.6, high: 8.4, bottom: -2.6 },
-  '102': { x: 8.9, high: 8.4, bottom: -2.6 },
-  '103': { x: 14.9, high: 8.4, bottom: -2.6 },
-  road: { x: 25.4, high: 10, bottom: -2.6 },
+/** What has to be in the picture, in metres along the front, and how much of the height. */
+interface Shot {
+  from: number;
+  to: number;
+  high: number;
+  bottom: number;
+  /** On a narrow page: how high the picture reaches above the ground. */
+  top: number;
+}
+type ShotName = 'wide' | 'near' | 'machine';
+
+const room = (x: number): Record<ShotName, Shot> => ({
+  wide: { from: x - 0.4, to: x + 4.9, high: 8.4, bottom: -2.6, top: 4.5 },
+  near: { from: x - 0.35, to: x + 4.35, high: 5.4, bottom: -1.72, top: 2.95 },
+  machine: { from: 4.3, to: 8.3, high: 5.4, bottom: -1.72, top: 2.95 },
+});
+const only = (shot: Shot) => ({ wide: shot, near: shot, machine: shot });
+const SHOTS: Record<Stop, Record<ShotName, Shot>> = {
+  sign: only({ from: -13.4, to: -6.4, high: 14, bottom: -3.6, top: 9 }),
+  office: only({ from: -5.2, to: 0.8, high: 8.4, bottom: -2.6, top: 4.5 }),
+  '101': room(ROOM_X['101']),
+  '102': room(ROOM_X['102']),
+  '103': {
+    ...room(ROOM_X['103']),
+    near: { from: 12.2, to: 17.5, high: 8.4, bottom: -2.6, top: 4.5 },
+  },
+  road: only({ from: 20.6, to: 30.2, high: 10, bottom: -2.6, top: 6 }),
 };
-const NARROW: Record<Stop, View> = {
-  sign: { x: -9.9, high: 19, bottom: -5.3 },
-  office: { x: -3.1, high: 13.2, bottom: -5.6 },
-  '101': { x: 3.5, high: 13.2, bottom: -5.6 },
-  '102': { x: 8.6, high: 13.2, bottom: -5.6 },
-  '103': { x: 14.8, high: 13.2, bottom: -5.6 },
-  road: { x: 25.4, high: 22, bottom: -9.6 },
-};
-/** Stops with words on the right side too. */
-const SHADE: Partial<Record<Stop, number>> = { '103': 0.62, road: 0.85 };
+/** Seconds that the camera needs for about two thirds of the way. */
+const PUSH = 0.42;
 
 /** The billboard: from left to right, from bottom to top, and how far back. */
 const POSTER = { x0: 20.72, x1: 30.08, z0: 1.47, z1: 5.33, y: 1.1 };
@@ -66,10 +78,79 @@ const HOOKS = Array.from({ length: 18 }, (_, i) => ({
   z: 2.212 - Math.floor(i / 6) * 0.28,
 }));
 const CLOCK = { x: -1.4, z: 2.35, y: 2.945 };
+/** How far to the right the arrow of the road sign reaches, and the pole beside it. */
+const ARROW = -6.1;
+/** Where the enamel signs hang, from the left side of a room. `most` keeps off the lamp. */
+const TAGS = {
+  door: { x: 0.925, z: 2.5, y: -0.05, most: 0.82 },
+  window: { x: 3.2, z: 2.5, y: -0.05 },
+  meter: { x: 0.02, z: 1.92, y: -1.85 },
+};
 
 export interface Result {
   works: boolean;
   potTaken: boolean;
+}
+
+/** An enamel sign on the wall that says how things are. */
+interface Tag {
+  sign: HTMLElement;
+  place: { x: number; z: number; y: number; most?: number };
+  wide: number;
+}
+
+/** The part of the page where nothing covers the motel, in pixels. */
+interface Page {
+  width: number;
+  height: number;
+  left: number;
+  right: number;
+  /** Where the ground of a narrow page ends and the paper begins. */
+  floor: number;
+  /** Where the floor plan at the top ends. */
+  plate: number;
+  narrow: boolean;
+}
+
+/** Where the camera has to stand so that a shot fits into the free part of the page. */
+function frame({ from, to, high, bottom, top }: Shot, page: Page, headline: number): View {
+  const { width, height, left, right, floor, plate, narrow } = page;
+  const middle = (from + to) / 2;
+  if (narrow) {
+    const ground = 0.25;
+    const metre = Math.min(width / (to - from), (floor - plate - headline) / (top + ground));
+    return { x: middle, high: height / metre, bottom: -ground - (height - floor) / metre };
+  }
+  // The ground stays where it is on the page, however far away the camera is.
+  const far = Math.max(1, (height * (to - from)) / (right - left) / high);
+  const metre = height / (high * far);
+  return {
+    x: middle - ((left + right) / 2 - width / 2) / metre,
+    high: high * far,
+    bottom: bottom * far,
+  };
+}
+
+/** Glides from one view of a stop to another. */
+class Camera {
+  readonly views: Partial<Record<ShotName, View>> = {};
+  wanted: ShotName = 'wide';
+  now: View = { x: 0, high: 8, bottom: -2 };
+  readonly #speed: View = { x: 0, high: 0, bottom: 0 };
+
+  jump(shot: ShotName): void {
+    this.now = { ...(this.views[shot] ?? this.now) };
+    Object.assign(this.#speed, { x: 0, high: 0, bottom: 0 });
+  }
+
+  move(shot: ShotName, step: number): void {
+    const goal = this.views[shot] ?? this.now;
+    for (const part of ['x', 'high', 'bottom'] as const) {
+      const way = goal[part] - this.now[part];
+      this.#speed[part] += (way / PUSH ** 2 - (2 * this.#speed[part]) / PUSH) * step;
+      this.now[part] += this.#speed[part] * step;
+    }
+  }
 }
 
 export class Scenery {
@@ -79,12 +160,14 @@ export class Scenery {
   readonly #rail: Rail;
   readonly #board: Board;
   readonly #wires: Record<Stop, Wires>;
-  readonly #shades: Record<Stop, { shade: Shade; lot: number }>;
+  readonly #cameras: Record<Stop, Camera>;
+  readonly #tags = new Map<string, Tag>();
+  readonly #tagged = el('div', { className: 'tags', ariaHidden: 'true' });
+  #here: Stop = 'sign';
   readonly #sound: Sound;
   #calm = false;
   readonly #bell: ReturnType<typeof makeBell> & { box: HTMLElement; swing: number };
   readonly #hands: { hour: THREE.Object3D; minute: THREE.Object3D };
-  #views = WIDE;
   #keys = 0;
   #hum = 0;
 
@@ -113,7 +196,8 @@ export class Scenery {
     const each = <T>(make: (stop: Stop) => T) =>
       Object.fromEntries(STOPS.map((stop) => [stop, make(stop)])) as Record<Stop, T>;
     this.#wires = each((stop) => new Wires(this.stage, HEADLINES[stop]));
-    this.#shades = each((stop) => ({ shade: new Shade(this.stage, SHADE[stop] ?? 0), lot: 0 }));
+    this.#cameras = each(() => new Camera());
+    document.querySelector('main')!.before(this.#tagged);
     for (const number of NUMBERS) this.#sign('no', number, 0);
     motel.coins['102'].visible = false;
     this.#sign('name', undefined, 0);
@@ -147,9 +231,33 @@ export class Scenery {
 
   // ---- What the story asks for ----
 
-  hang(id: string, look: Look, button: HTMLElement): void {
-    this.#rail.rod(button.parentElement!);
-    this.#rail.hang(id, look, button);
+  hang(id: string, look: Look, button: HTMLElement, rail: HTMLElement): void {
+    this.#rail.rod(rail);
+    this.#rail.hang(id, look, button, rail);
+  }
+
+  /** Where the camera stands at a stop. */
+  aim(stop: Stop, shot: ShotName): void {
+    this.#cameras[stop].wanted = shot;
+  }
+
+  /** Hangs a sign over a door, a window or a meter, or takes it away. */
+  tag(id: `${Number} ${keyof typeof TAGS}`, words: string | undefined, alarm = false): void {
+    let tag = this.#tags.get(id);
+    if (!tag) {
+      const [number, what] = id.split(' ') as [Number, keyof typeof TAGS];
+      const { x, ...rest } = TAGS[what];
+      const place = { x: ROOM_X[number] + x, ...rest };
+      tag = { sign: el('p', { className: 'tag' }), place, wide: 0 };
+      this.#tags.set(id, tag);
+      this.#tagged.append(tag.sign);
+    }
+    const { sign } = tag;
+    sign.classList.toggle('up', words !== undefined);
+    sign.classList.toggle('alarm', alarm);
+    if (words === undefined) return;
+    change(sign, words);
+    tag.wide = sign.offsetWidth;
   }
 
   take(id: string): void {
@@ -254,6 +362,41 @@ export class Scenery {
     });
   }
 
+  /** The visitor puts money into the meter in front of a room. */
+  pay(number: Number): void {
+    this.#sound.coins(8);
+    void this.#rail.toss(this.#purse, this.#slot(number), 8);
+  }
+
+  /** The meter gives it back to the visitor, or passes it on to the seller. */
+  payBack(number: Number, back: boolean): void {
+    this.#sound.coins(8);
+    const seller = () => ({ x: this.stage.width + 60, y: this.stage.height * 0.4, size: 12 });
+    void this.#rail.toss(this.#slot(number), back ? this.#purse : seller, 8);
+  }
+
+  /** For how many seconds the warranty runs. */
+  meter(number: Number, seconds: number): void {
+    void number;
+    void seconds;
+  }
+
+  /** The lower left corner of the page is where the visitor stands. */
+  readonly #purse = () => {
+    const { width, height } = this.stage;
+    return width < height
+      ? { x: width / 2, y: height * 0.62, size: 9 }
+      : { x: width * 0.3, y: height * 0.96, size: 15 };
+  };
+
+  #slot(number: Number) {
+    const { x, z, y } = TAGS.meter;
+    return () => {
+      const at = this.stage.toPage(ROOM_X[number] + x, z - 0.4, y);
+      return { x: at.x, y: at.y, size: 0.05 * at.scale };
+    };
+  }
+
   /** NO VACANCY, or room for one more. */
   full(number: Number, full: boolean): void {
     const now = this.#motel.neon.no[number].uniforms.uOn!.value as number;
@@ -267,50 +410,65 @@ export class Scenery {
   // ---- Frames ----
 
   arrive(stop: Stop): void {
+    this.#here = stop;
     for (const each of STOPS) this.#wires[each].hang(each === stop);
   }
 
   /** The page has a new size. */
   resize(width: number, height: number, ratio: number): void {
     const { stage } = this;
-    const { view: here } = stage;
     stage.resize(width, height, ratio);
-    const aspect = width / height;
-    const narrow = aspect < 1;
-    this.#views = narrow ? NARROW : WIDE;
-    // The road sign is on the left of the first picture, whatever the shape of the page.
-    WIDE.sign.x = Math.min(-3.7, -14.6 + (WIDE.sign.high * aspect) / 2);
+    const narrow = width < height;
+    const [plan, sound] = [...document.querySelectorAll<HTMLElement>('.plate')] as [
+      HTMLElement,
+      HTMLElement,
+    ];
+    const plate = plan.offsetTop + plan.offsetHeight + 4;
     for (const stop of STOPS) {
-      const view = (stage.view = this.#views[stop]);
-      const wide = view.high * aspect;
+      const slip = document.getElementById(`slip-${stop}`)!;
+      const rail = document.getElementById(`rail-${stop}`);
+      const edge = slip.offsetLeft;
+      const page: Page = {
+        width,
+        height,
+        // The slip is on the left of a wide page, and at the bottom of a narrow one.
+        left: narrow ? 0 : edge + slip.offsetWidth + edge * 0.6,
+        right: narrow ? width : width - edge * 0.6,
+        floor: rail?.offsetTop || slip.offsetTop,
+        plate,
+        narrow,
+      };
+      const { views } = this.#cameras[stop];
+      const headline = stop === 'sign' ? width * 0.33 : 0;
+      for (const name of ['wide', 'near', 'machine'] as const) {
+        views[name] = frame(SHOTS[stop][name], page, headline);
+      }
+      // The road sign is on the left of the first picture, whatever the shape of the page.
+      if (stop === 'sign' && !narrow) {
+        const { high } = views.wide!;
+        const x = Math.min(-3.7, -14.6 + (high * width) / height / 2);
+        for (const view of Object.values(views)) view.x = x;
+      }
+      this.#cameras[stop].jump(stop === this.#here ? this.#cameras[stop].wanted : 'wide');
+
+      const view = views.wide!;
+      const metre = height / view.high;
       const top = view.bottom + view.high;
-      const style = document.getElementById(`stop-${stop}`)!.style;
-      const kerb = stage.toPage(0, 0, -2.1).y;
-      const lot = (this.#shades[stop].lot = Math.round(height - kerb));
-      style.setProperty('--lot', `${lot}px`);
-      style.setProperty('--roof', `${Math.round(stage.toPage(0, 4.15, -1.7).y)}px`);
+      const words = this.#wires[stop];
       if (narrow) {
-        const plate =
-          (document.querySelector<HTMLElement>('.plate')!.offsetHeight * view.high) / height;
-        const low = { sign: 9.1, office: 4.95, '101': 5.4, '102': 5.4, '103': 4.5, road: 6.2 }[
-          stop
-        ];
-        this.#wires[stop].fit(view.x, wide * 0.9, top - plate * 1.15, low, true);
+        const low = SHOTS[stop].wide.top;
+        const room = top - plate / metre - low;
+        words.fit(view.x, (width * 0.92) / metre, low + room, low, true);
+        words.fits = room * metre > 48;
       } else if (stop === 'sign') {
-        const right = view.x + wide / 2 - 0.9;
-        this.#wires.sign.fit((right - 6.1) / 2, right + 6.1, top - 0.35, 4.45, false);
+        const right = view.x + width / metre / 2 - 0.9;
+        words.fit((right - 6.1) / 2, right + 6.1, top - 0.35, 4.45, false);
       } else {
-        // Between the floor plan and the numbers. In the office, right of the stone pier.
-        const metres = wide / width;
-        const plan = document.querySelector<HTMLElement>('.plate')!.offsetWidth * 1.2;
-        const left = stop === 'office' ? -4.55 : view.x - wide / 2 + plan * metres + 0.4;
-        const numbers =
-          { sign: 0, office: 0.09, '101': 0.255, '102': 0.255, '103': 0.145, road: 0.27 }[stop] *
-          wide;
-        // The billboard comes into the picture beside room 103. The words end before it.
-        const poster = (stage.toPage(POSTER.x0 - 0.45, 0, POSTER.y).x - width / 2) * metres;
-        const right = view.x + Math.min(wide / 2 - numbers, stop === '103' ? poster : Infinity);
-        this.#wires[stop].fit(
+        const beside = view.x + (plan.offsetLeft + plan.offsetWidth + 14 - width / 2) / metre;
+        // Beside the office the arrow of the road sign is in the picture.
+        const left = stop === 'office' ? Math.max(beside, ARROW) : beside;
+        const right = view.x + (sound.offsetLeft - 14 - width / 2) / metre;
+        words.fit(
           (left + right) / 2,
           right - left,
           top - 0.28,
@@ -319,13 +477,18 @@ export class Scenery {
         );
       }
     }
-    stage.view = here;
   }
 
   /** One step in time. `at` is where the visitor is, from 0 at the sign to 5 at the road. */
   move(at: number, speed: number, time: number, step: number): void {
     const [here, next] = [STOPS[Math.floor(at)]!, STOPS[Math.ceil(at)]!];
-    const [a, b, t] = [this.#views[here], this.#views[next], at % 1];
+    for (const stop of STOPS) {
+      const camera = this.#cameras[stop];
+      const shot = stop === this.#here ? camera.wanted : 'wide';
+      if (this.#calm) camera.jump(shot);
+      else camera.move(shot, step);
+    }
+    const [a, b, t] = [this.#cameras[here].now, this.#cameras[next].now, at % 1];
     this.stage.view = {
       x: mix(a.x, b.x, t),
       high: mix(a.high, b.high, t),
@@ -341,14 +504,23 @@ export class Scenery {
       this.#shakeWires(speed * step * 0.5);
     }
     for (const stop of STOPS) this.#wires[stop].move(time, step);
-    STOPS.forEach((stop, i) => {
-      const { shade, lot } = this.#shades[stop];
-      shade.place(i - at, this.stage.width, this.stage.height, lot, this.#views === NARROW);
-    });
     this.#rail.move(time, step);
     this.#moveBell(step);
     this.#moveClock();
     this.#moveSigns(time);
+    this.#moveTags();
+  }
+
+  /** The enamel signs stay on the wall, also when the camera moves. */
+  #moveTags(): void {
+    for (const { sign, place, wide } of this.#tags.values()) {
+      const { x, y, scale } = this.stage.toPage(place.x, place.z, place.y);
+      const size = Math.max(0.8, scale / 118);
+      // A long one grows to the left.
+      const left = place.most ? Math.max(wide / 2, wide - (place.most * scale) / size) : wide / 2;
+      const where = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${size.toFixed(3)}) translate(${(-left).toFixed(1)}px, -50%)`;
+      if (sign.style.transform !== where) sign.style.transform = where;
+    }
   }
 
   draw(time: number): void {

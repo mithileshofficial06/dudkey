@@ -2,6 +2,7 @@
 
 import { type Asset, Keypair } from '@stellar/stellar-sdk';
 import potCode from '../../artifacts/dudkey_pot.wasm?url';
+import warrantyCode from '../../artifacts/dudkey_warranty.wasm?url';
 import {
   type Answer,
   MAINNET,
@@ -14,6 +15,7 @@ import {
 import { deployPot, isWiped } from '../../src/pot.ts';
 import { homeOf } from '../../src/report.ts';
 import { issuerOf } from '../../src/token.ts';
+import { deployWarranty } from '../../src/warranty.ts';
 import { lastCount } from './census.ts';
 
 /** A visitor should not have to wait as long as a script for a network that is gone. */
@@ -74,6 +76,21 @@ export async function restorePot(
 ): Promise<Answer | undefined> {
   if (!(await isWiped(net))) return undefined;
   before();
-  const code = await (await fetch(potCode)).arrayBuffer();
-  return (await deployPot(net, await payer(), new Uint8Array(code))).created;
+  return (await deployPot(net, await payer(), await load(potCode))).created;
 }
+
+/** The same with the warranty, which relies on the pot contract. Says what it had to do. */
+export async function restoreContracts(
+  net: Net,
+  payer: () => Promise<Party>,
+): Promise<[what: string, answer: Answer][]> {
+  const pot = await restorePot(net, payer, () => {});
+  if (!pot) return [];
+  const { created } = await deployWarranty(net, await payer(), await load(warrantyCode));
+  return [
+    ['The pot contract, put back after a reset of testnet', pot],
+    ['The warranty, put back as well', created],
+  ];
+}
+
+const load = async (url: string) => new Uint8Array(await (await fetch(url)).arrayBuffer());
