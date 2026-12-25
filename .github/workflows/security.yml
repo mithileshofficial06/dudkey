@@ -13,6 +13,7 @@ jobs:
       - run: docker pull -q coinfabrik/scout:0.3.19
       - run: |
           docker run --rm --volume "$PWD:/work" --workdir /work --env SCOUT_OFFLINE=1 \
+            --env CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback \
             --entrypoint bash coinfabrik/scout:0.3.19 -euo pipefail -c '
               build=/scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
               sed -i "s/.arg(\"dylint-link\")/.arg(\"--locked\").arg(\"dylint-link\")/" $build
