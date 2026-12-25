@@ -13,6 +13,7 @@ import {
 } from '../../src/network.ts';
 import { deployPot, isWiped } from '../../src/pot.ts';
 import { homeOf } from '../../src/report.ts';
+import { issuerOf } from '../../src/token.ts';
 import { lastCount } from './census.ts';
 
 /** A visitor should not have to wait as long as a script for a network that is gone. */
@@ -31,15 +32,32 @@ export function mainnet(): Promise<Net> {
   return main;
 }
 
-/** The token in the address of a page: ?CODE-ISSUER, or ?CODE-ISSUER&testnet. */
-export function asked(): { text: string; testnet: boolean } {
-  const [text = '', ...flags] = new URLSearchParams(location.search).keys();
-  return { text, testnet: flags.includes('testnet') };
+type Name = Network['name'];
+
+/**
+ * What the address of a page asks for: ?CODE-ISSUER, then the network if it matters, then
+ * everybody who may have an old allowance: ?CODE-ISSUER&testnet&spender=G...
+ */
+export function asked(): { text: string; network: Name | undefined; spenders: string[] } {
+  const query = new URLSearchParams(location.search);
+  const [text = ''] = query.keys();
+  const network = (['testnet', 'mainnet'] as const).find((name) => query.has(name));
+  return { text, network, spenders: query.getAll('spender') };
 }
 
-/** Where a token lives. Testnet has to be asked for only if mainnet has the same issuer. */
-export const netOf = async (token: Asset, testnet: boolean): Promise<Net> =>
-  testnet ? TEST : homeOf(token, await mainnet(), TEST);
+/** An address that asks for the same token again, on the same network. */
+export const addressOf = (token: Asset, network: Name, spenders: string[] = []) =>
+  `?${[
+    `${token.getCode()}-${issuerOf(token)}`,
+    network,
+    ...spenders.map((spender) => `spender=${spender}`),
+  ].join('&')}`;
+
+/** Where a token lives. We look it up if nobody says it. */
+export async function netOf(token: Asset, network?: Name): Promise<Net> {
+  if (network === 'testnet') return TEST;
+  return network ? mainnet() : homeOf(token, await mainnet(), TEST);
+}
 
 /** Somebody new with 10,000 XLM from the testnet tap. */
 export async function newcomer(net: Net): Promise<Party> {

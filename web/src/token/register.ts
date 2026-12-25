@@ -4,10 +4,10 @@ import { pretty } from '../../../src/amount.ts';
 import { dayOf } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import type { Net } from '../../../src/network.ts';
-import { type Pot, potContract } from '../../../src/pot.ts';
-import { type Report, stands } from '../../../src/report.ts';
-import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
-import { away, el, rounded, shorten } from '../parts.ts';
+import { type Pot, potContract, stands } from '../../../src/pot.ts';
+import type { Report } from '../../../src/report.ts';
+import { issuerOf, parseAddress, parseToken, shorten } from '../../../src/token.ts';
+import { away, el, rounded } from '../parts.ts';
 import * as icons from './icons.ts';
 
 type Child = string | Node;
@@ -40,6 +40,10 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
     stamp(report),
     el('p', { className: 'code' }, codeOf(report)),
     small('Made by ', link, ` on ${report.network}`),
+    small(
+      `Anybody can call a token ${codeOf(report)}, so compare who made it. `,
+      'This page says who can make more of it, not what it is worth.',
+    ),
   );
 }
 
@@ -81,7 +85,7 @@ export function keysRow(
   if (items.length > 0) content.push(el('ul', { className: 'keys' }, ...items));
   else {
     content.push(
-      el('p', { className: 'lead' }, 'We found no key.'),
+      el('p', { className: 'lead' }, complete ? 'We found no key.' : 'We found no key so far.'),
       small(
         'We looked at the signers, at who the token\u2019s contract obeys, at all open offers and at ',
         complete ? 'every allowance.' : 'the allowances of the last days.',
@@ -103,7 +107,8 @@ export const keysOut = ({ ways }: Report) =>
 
 function stamp(report: Report): HTMLElement {
   const out = keysOut(report);
-  const words = out === 0 ? 'No key found' : out === 1 ? '1 key out' : `${out} keys out`;
+  const none = report.complete ? 'No key found' : 'No key found so far';
+  const words = out === 0 ? none : out === 1 ? '1 key out' : `${out} keys out`;
   return el('p', { className: out === 0 ? 'stamp good' : 'stamp' }, words);
 }
 
@@ -243,8 +248,7 @@ export function potRow(
   }
   const issuer = issuerOf(parseToken(report.token));
   // What the issuer itself bet comes first, and money that is still there before the rest.
-  const rank = ({ funder, ...pot }: Pot) =>
-    (funder === issuer ? 0 : 2) + (stands({ funder, ...pot }) ? 0 : 1);
+  const rank = (pot: Pot) => (pot.funder === issuer ? 0 : 2) + (stands(pot, report.time) ? 0 : 1);
   const sorted = pots.sort((a, b) => rank(a.pot) - rank(b.pot) || b.number - a.number);
   const shown = sorted.slice(0, MANY).map(({ pot, number }) => {
     const action = act(pot, number);
@@ -279,15 +283,22 @@ function told(net: Net, report: Report, pot: Pot, own: boolean): Child[] {
     ];
   }
   const contract = away(net.link('contract', potContract(net)), 'the pot contract');
+  const already =
+    pot.most >= report.supply
+      ? ''
+      : ` There are ${pretty(report.supply)} already, so this money does not count.`;
   return [
     el('p', { className: 'amount' }, amount),
-    stands(pot)
+    stands(pot, report.time)
       ? small(
-          `${by} on this: ${promise}. Whoever makes one more unit in front of `,
+          `${by} on this: ${promise}.${already} Whoever makes one more unit in front of `,
           contract,
           ` takes it all. It stays until ${day(pot.ends)} at least.`,
         )
-      : small(`${by} on this: ${promise}. Since ${day(pot.ends)} it can go back at any time.`),
+      : small(
+          `${by} on this: ${promise}.${already} Since ${day(pot.ends)} it can go back at any `,
+          'time, and it does not count any more. Until it goes back, a proof still wins it.',
+        ),
   ];
 }
 

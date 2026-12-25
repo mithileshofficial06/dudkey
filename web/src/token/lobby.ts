@@ -4,7 +4,7 @@ import { summary, thousands } from '../../../src/census.ts';
 import { furnish } from '../../../src/rooms.ts';
 import { issuerOf, parseToken } from '../../../src/token.ts';
 import { lastCount } from '../census.ts';
-import { TEST, newcomer } from '../nets.ts';
+import { TEST, addressOf, newcomer } from '../nets.ts';
 import { el, line, sorry, waiting } from '../parts.ts';
 import * as drawer from './drawer.ts';
 import { row } from './register.ts';
@@ -92,8 +92,8 @@ export function makeRow(): HTMLElement {
           line(`${code}: ${what}`, { ok: true, link: TEST.link('tx', hash!) }),
         ),
       );
-      drawer.put(token, { master: master.secret(), home: payer.address });
-      visit(`${code}-${issuerOf(token)}`);
+      drawer.put(TEST, token, { master: master.secret(), home: payer.address });
+      location.search = addressOf(token, 'testnet');
     } catch (error) {
       log.lastElementChild!.replaceWith(sorry(error, ''));
       button.disabled = false;

@@ -1,12 +1,14 @@
 /** The page of one token: who can still make more of it, and how much money says that nobody can. */
 
 import type { Asset } from '@stellar/stellar-sdk';
-import { money } from '../../../src/badge.ts';
+import { pretty } from '../../../src/amount.ts';
 import type { Net } from '../../../src/network.ts';
-import { type Report, inspect, stands } from '../../../src/report.ts';
-import { parseToken } from '../../../src/token.ts';
-import { asked, netOf } from '../nets.ts';
+import { stands } from '../../../src/pot.ts';
+import { NoSuchToken, type Report, byContract, inspect } from '../../../src/report.ts';
+import { parseAddress, parseToken } from '../../../src/token.ts';
+import { addressOf, asked, netOf } from '../nets.ts';
 import { $, away, el, waiting } from '../parts.ts';
+import { bet } from './backer.ts';
 import { actionFor } from './claim.ts';
 import { leaksRow, makeRow, searchRow } from './lobby.ts';
 import { type Job, finish, interrupted, order } from './locksmith.ts';
@@ -17,7 +19,7 @@ import { shareRow } from './share.ts';
 const register = $('#register');
 const REPO = 'https://github.com/mithileshofficial06/dudkey';
 
-const { text, testnet } = asked();
+const { text, network, spenders } = asked();
 if (text) void open();
 else lobby();
 
@@ -33,29 +35,51 @@ async function open(): Promise<void> {
   register.replaceChildren(
     row('Token', el('ol', { className: 'log' }, waiting('Reading the ledger'))),
   );
+  let token: Asset;
+  let suspects: string[];
   try {
-    const token = parseToken(text);
-    paint(token.getCode());
-    await read(await netOf(token, testnet), token);
+    token = parseToken(text);
+    suspects = spenders.map(parseAddress);
   } catch (error) {
-    say('There is no such room.');
-    register.replaceChildren(
-      row('Sorry', el('p', { className: 'lead' }, `${(error as Error).message}.`)),
-      searchRow('Another'),
-      makeRow(),
-    );
+    return nothing('That is no token.', error);
+  }
+  paint(token.getCode());
+  try {
+    await read(await netOf(token, network), token, suspects);
+  } catch (error) {
+    if (error instanceof NoSuchToken) nothing('There is no such room.', error);
+    else nothing('Nobody could look.', error, () => void open());
   }
 }
 
+/** That nobody could look must not sound like "there is nothing". `again` tries it once more. */
+function nothing(words: string, error: unknown, again?: () => void): void {
+  say(words);
+  const button = el('button', { className: 'arrow', type: 'button' }, 'Look again');
+  if (again) button.onclick = again;
+  register.replaceChildren(
+    row(
+      'Sorry',
+      el('p', { className: 'lead' }, `${(error as Error).message}.`),
+      ...(again ? [el('p', { className: 'choices' }, button)] : []),
+    ),
+    searchRow('Another'),
+    makeRow(),
+  );
+}
+
 /** Reads all there is about a token, and writes it down. */
-async function read(net: Net, token: Asset, spenders: string[] = []): Promise<void> {
-  const report = await inspect(net, token, spenders);
+async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
+  const report = await inspect(net, token, suspects);
+  // Whoever reloads the page or sends its address to somebody asks for exactly this again.
+  history.replaceState(null, '', addressOf(token, net.network.name, suspects));
   let look = lookOf(report);
   const job: Job = {
     net,
     token,
+    spenders: suspects,
     report,
-    again: () => void read(net, token).catch(() => location.reload()),
+    again: () => void read(net, token, suspects).catch(() => location.reload()),
     tell: (step) => {
       // The picture follows the work: the door shuts, the money comes, the last light goes on.
       if (step === 'swap') look = { ...look, ajar: false };
@@ -73,28 +97,34 @@ async function read(net: Net, token: Asset, spenders: string[] = []): Promise<vo
     el('b', {}, `No. ${report.ledger.toLocaleString('en').replaceAll(',', ' ')}`),
     ` ledger of ${net.network.name}`,
   );
-  const lookFor = (spender: string) => read(net, token, [...spenders, spender]);
+  const lookFor = (spender: string) => read(net, token, [...new Set([...suspects, spender])]);
   register.replaceChildren(
     tokenRow(net, report),
     supplyRow(report),
-    keysRow(net, report, lookFor, spenders),
+    keysRow(net, report, lookFor, suspects),
     potRow(net, report, actionFor(job)),
     turnRow(job),
-    shareRow(report, testnet),
+    shareRow(report),
     searchRow('Another'),
   );
 }
 
-function headlineOf({ token, verdict, pots, supply, trustlines }: Report): string {
+function headlineOf({ token, verdict, backing, ways, supply, trustlines }: Report): string {
   const code = token.split(':')[0]!;
   if (supply === 0n && trustlines === 0) return `Nobody has any ${code} yet.`;
+  const pays = (who: string, xlm: bigint) =>
+    `We found no key to ${code}. ${who} pays ${pretty(xlm)} XLM to whoever has one.`;
   switch (verdict) {
     case 'sealed':
-      return `No more ${code} can be made. ${money(pots, token)} XLM say so.`;
+      return pays('Its issuer', backing.issuer);
+    case 'backed':
+      return pays('Somebody', backing.others);
     case 'locked':
       return `We found no key to ${code}.`;
+    case 'unsure':
+      return `We found no key to ${code} so far.`;
     case 'leaking':
-      return `${code} is locked. More can be made.`;
+      return `${code} is locked. ${byContract(ways) ? 'A contract can make more' : 'More can be made'}.`;
     case 'open':
       return `More ${code} can be made.`;
     case 'broken':
@@ -102,18 +132,18 @@ function headlineOf({ token, verdict, pots, supply, trustlines }: Report): strin
   }
 }
 
-function lookOf({ verdict, pots }: Report): Look {
-  const shut = verdict === 'sealed' || verdict === 'locked';
+function lookOf({ ways, pots, time }: Report): Look {
+  const shut = ways.length === 0;
   return {
     ajar: !shut,
-    money: pots.some((pot) => stands(pot)),
+    money: pots.some((pot) => stands(pot, time)),
     neon: shut ? 'no vacancy' : 'vacancy',
   };
 }
 
 /** What a visitor can do about it. */
 function turnRow(job: Job): HTMLElement {
-  const { report, token, net } = job;
+  const { report, net } = job;
   const { ways, verdict } = report;
   const has = (kind: string) => ways.some(({ way }) => way === kind);
   const plan = interrupted(job);
@@ -147,7 +177,7 @@ function turnRow(job: Job): HTMLElement {
     }
     return row('Lock it', order(job));
   }
-  if (verdict === 'sealed') {
+  if (verdict === 'sealed' || verdict === 'backed') {
     return row(
       'Your turn',
       el(
@@ -161,13 +191,14 @@ function turnRow(job: Job): HTMLElement {
     );
   }
   if (ways.length === 0) {
+    if (report.network === 'testnet') return row('Back it', bet(job));
     return row(
-      'Too late',
+      'Back it',
       el(
         'p',
         {},
-        `The issuer of ${token.getCode()} could have left money behind. That has to happen before `,
-        'the last key is off, so now it cannot.',
+        'Anybody could put money on this: an exchange that lists it, a pool that lends against ',
+        'it, its own community. Pots are on testnet only, until somebody has audited the contract.',
       ),
     );
   }

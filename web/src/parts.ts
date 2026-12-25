@@ -50,9 +50,6 @@ export function copied(label: string, text: string): HTMLElement {
   return el('div', { className: 'copied' }, el('label', {}, label, box), button);
 }
 
-/** An address by its ends, the way people compare them. */
-export const shorten = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`;
-
 /** A large amount without its small change. */
 export const rounded = (units: bigint) =>
   pretty(units > 10n ** 10n ? units - (units % 10n ** 7n) : units);

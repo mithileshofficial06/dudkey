@@ -4,43 +4,47 @@
  */
 
 import type { Asset } from '@stellar/stellar-sdk';
+import type { Net } from '../../../src/network.ts';
+import type { Plan } from '../../../src/plan.ts';
 import { issuerOf } from '../../../src/token.ts';
 
-/** A seal that somebody started. Without its new key nobody could finish it. */
-export interface Plan {
-  /** The secret of the new key. */
-  fresh: string;
-  refundTo: string;
-  /** In units, as text. */
-  xlm: string;
-  /** How long the pot stays, counted from when it is filled. */
-  days: number;
-  most?: string;
-}
+export type { Plan };
 
 interface Kept {
   /** The secret of the issuer, if this page made the token. */
   master?: string;
   /** The account that paid for the test token. */
   home?: string;
+  /** A seal that somebody started. Without its new key nobody could finish it. */
   plan?: Plan | undefined;
 }
 
-const nameOf = (token: Asset) => `dudkey ${token.getCode()}-${issuerOf(token)}`;
+const nameOf = ({ network }: Net, token: Asset) =>
+  `dudkey ${network.name} ${token.getCode()}-${issuerOf(token)}`;
 
-export function look(token: Asset): Kept {
+export function look(net: Net, token: Asset): Kept {
   try {
-    return JSON.parse(localStorage.getItem(nameOf(token)) ?? '{}');
+    return JSON.parse(localStorage.getItem(nameOf(net, token)) ?? '{}');
   } catch {
+    // Without a drawer nothing gets sealed: `put` comes before the first signature.
     return {};
   }
 }
 
-export function put(token: Asset, change: Partial<Kept>): void {
-  const all = JSON.stringify({ ...look(token), ...change });
+export function put(net: Net, token: Asset, change: Partial<Kept>): void {
+  const all = JSON.stringify({ ...look(net, token), ...change });
   try {
-    localStorage.setItem(nameOf(token), all);
+    localStorage.setItem(nameOf(net, token), all);
   } catch (cause) {
     throw new Error('This browser keeps nothing. Leave the private window', { cause });
   }
+}
+
+/** Runs `task` unless another tab is at the same token. Two new keys would lock each other out. */
+export async function alone(net: Net, token: Asset, task: () => Promise<void>): Promise<void> {
+  if (!navigator.locks) return task();
+  await navigator.locks.request(nameOf(net, token), { ifAvailable: true }, async (lock) => {
+    if (!lock) throw new Error('Another tab is at this token. Go on there, or close it');
+    await task();
+  });
 }

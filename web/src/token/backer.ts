@@ -1,0 +1,88 @@
+/** Money of anybody on a token that is locked already. Its issuer cannot do this any more. */
+
+import { StrKey } from '@stellar/stellar-sdk';
+import { pretty, toUnits } from '../../../src/amount.ts';
+import type { Party } from '../../../src/network.ts';
+import { endOf } from '../../../src/plan.ts';
+import { canReceive, fillPot } from '../../../src/seal.ts';
+import { issuerOf } from '../../../src/token.ts';
+import { newcomer } from '../nets.ts';
+import { el, sorry } from '../parts.ts';
+import { type Job, field, howMany, mayMissSome, stay, unitsIn } from './locksmith.ts';
+import { askIn } from './signing.ts';
+import * as wallet from './wallet.ts';
+
+export function bet({ net, token, report, again }: Job): HTMLElement {
+  const code = token.getCode();
+  const xlm = field('XLM on it', { value: '100', inputMode: 'decimal' });
+  const days = field('Days that it stays there', { value: '365', inputMode: 'numeric' });
+  const refund = field('Who gets it back if nobody wins it', {
+    placeholder: 'G..., or nothing for the one who pays',
+  });
+  const most = howMany(token, report.supply);
+  const byWallet = el('button', { className: 'arrow', type: 'submit' }, 'Pay with my wallet');
+  const byTap = el('button', { className: 'arrow quiet', type: 'button' }, 'Pay from the tap');
+  const place = el('div', { className: 'place' });
+  const form = el(
+    'form',
+    { className: 'terms', noValidate: true },
+    el(
+      'p',
+      {},
+      'Nobody has money on it. Anybody can: an exchange that lists it, a pool that lends against ',
+      `it, you. Whoever makes one more ${code} takes the money. If nobody does, it goes back.`,
+    ),
+    ...(report.complete
+      ? []
+      : [
+          el(
+            'p',
+            { className: 'small' },
+            'An allowance from long ago may still be alive. Then you lose the money.',
+          ),
+        ]),
+    el('div', { className: 'pair' }, xlm.label, days.label),
+    refund.label,
+    ...(mayMissSome(report) ? [most.label] : []),
+    el('p', { className: 'choices' }, byWallet, byTap),
+  );
+
+  const pay = async (find: () => Promise<Party>) => {
+    byWallet.disabled = byTap.disabled = true;
+    place.replaceChildren(el('p', { className: 'small', role: 'status' }, 'One moment.'));
+    try {
+      const amount = toUnits(xlm.input.value);
+      const ends = endOf(stay(days.input), report.time);
+      const back = refund.input.value.trim();
+      if (back && !StrKey.isValidEd25519PublicKey(back)) {
+        throw new Error('That is not an account that the money can go back to');
+      }
+      const payer = await find();
+      const refundTo = back || payer.address;
+      await canReceive(net, issuerOf(token), refundTo);
+      const terms = {
+        funder: payer.address,
+        refundTo,
+        xlm: amount,
+        ends,
+        ...(mayMissSome(report) && { most: unitsIn(most.input) }),
+      };
+      await fillPot(net, token, payer, terms, report.hasContract);
+      again();
+    } catch (error) {
+      place.replaceChildren(el('ul', { className: 'log' }, sorry(error, '')));
+      byWallet.disabled = byTap.disabled = false;
+    }
+  };
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    void pay(async () => {
+      const address = await wallet.connect(net);
+      const what = `You pay ${pretty(toUnits(xlm.input.value))} XLM into the pot.`;
+      return { address, keys: [], ask: askIn(place, net, what) };
+    });
+  };
+  // Somebody without a wallet can try it too. The page makes an account and forgets it.
+  byTap.onclick = () => void pay(() => newcomer(net));
+  return el('div', {}, form, place);
+}

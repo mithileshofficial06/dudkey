@@ -2,9 +2,8 @@
 
 import { inWords } from '../../../src/find.ts';
 import type { Answer, Party } from '../../../src/network.ts';
-import { type Pot, claimPot, refundPot } from '../../../src/pot.ts';
+import { type Pot, claimPot, refundPot, stands } from '../../../src/pot.ts';
 import { investigate } from '../../../src/proof.ts';
-import { stands } from '../../../src/report.ts';
 import { must } from '../../../src/rooms.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
@@ -17,9 +16,9 @@ import * as wallet from './wallet.ts';
 export function actionFor(job: Job) {
   return (pot: Pot, number: number): Node | undefined => {
     if (pot.state !== 'open') return undefined;
-    const { ways, supply } = job.report;
+    const { ways, supply, time } = job.report;
     if (ways.length > 0 || supply > pot.most) return take(job, pot, number);
-    return stands(pot) ? undefined : giveBack(job, number);
+    return stands(pot, time) ? undefined : giveBack(job, number);
   };
 }
 
@@ -30,13 +29,14 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
     const address = await wallet.connect(net);
     // The money needs an account to go to.
     if (!(await net.account(address))) await net.fund(address);
-    const { ways, proofFor } = await investigate(net, token, address);
-    const proof = proofFor(pot);
-    if (!proof) {
+    const { ways, against } = await investigate(net, token, [address]);
+    const found = await against(pot);
+    if ('why' in found) {
       const offer = ways.find(({ way }) => way === 'offer');
       const hint = offer ? `. But ${inWords(offer)}. Take some, then try again` : '';
-      throw new Error(`This wallet has no key to ${token.getCode()}${hint}`);
+      throw new Error(`This wallet has no key to ${token.getCode()}. ${found.why}${hint}`);
     }
+    const { proof } = found;
     const ask = askIn(place, net, 'One transaction: it makes one unit, and the pot pays you.');
     const sender = async (): Promise<Party> => {
       if (proof.by === 'issuer') return { address: issuerOf(token), keys: [], ask };

@@ -5,25 +5,26 @@ import type { Report } from '../../../src/report.ts';
 import { copied, el } from '../parts.ts';
 import { row } from './register.ts';
 
-/** `testnet`: mainnet has an issuer with the same address, so the network has to be named. */
-export function shareRow(report: Report, testnet: boolean): HTMLElement {
+/** Each link names the network, so that nobody has to guess it later. */
+export function shareRow(report: Report): HTMLElement {
+  const { network } = report;
   const name = report.token.replace(':', '-');
   const code = report.token.split(':')[0]!;
   const at = (path: string) => new URL(path, location.origin + location.pathname).href;
   const tag = picture(badge(report));
   const { width, height } = tag.querySelector('svg')!.viewBox.baseVal;
   const size = `width="${width}" height="${height}"`;
-  const saved = `data:image/svg+xml,${encodeURIComponent(badge(report, new Date()))}`;
+  const saved = `data:image/svg+xml,${encodeURIComponent(badge(report))}`;
   return row(
     'Show it',
     tag,
     copied(
       'For a website. It looks at the ledger each time',
-      `<iframe src="${at(`../badge/?${name}${testnet ? '&testnet' : ''}`)}" ${size} title="Who can make more ${code}" style="border:0"></iframe>`,
+      `<iframe src="${at(`../badge/?${name}&${network}`)}" ${size} title="Who can make more ${code}" style="border:0"></iframe>`,
     ),
     copied(
       'For a wallet or an exchange, as data',
-      `import { check } from '${at('../dudkey.js')}'\nconst { verdict, supply, ways, pots } = await check('${name}'${testnet ? ', { testnet: true }' : ''})`,
+      `import { check } from '${at('../dudkey.js')}'\nconst { verdict, complete, ways, backing } = await check('${name}', { network: '${network}' })`,
     ),
     el(
       'p',

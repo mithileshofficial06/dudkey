@@ -5,7 +5,8 @@ import { pretty } from '../../src/amount.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
 import type { Step } from '../../src/seal.ts';
-import { $, away, change, el, line, rounded, shorten, sorry, waiting } from './parts.ts';
+import { shorten } from '../../src/token.ts';
+import { $, away, change, el, line, rounded, sorry, waiting } from './parts.ts';
 import type { Look } from './scene/props.ts';
 import type { Scenery } from './scenery.ts';
 import type { Entry, Item, Outcome, RoomNumber, Stay } from './stay.ts';
@@ -243,7 +244,7 @@ export class Story {
       $('#answer-102').replaceChildren(
         el('b', {}, 'Six tries, no way in. '),
         'The 100 XLM stay in the window for whoever finds a seventh. ',
-        away(pageOf(this.#stay!.suites['102']!.room.token), 'See the page of SEALED'),
+        away(pageOf(this.#stay!.suites['102']!.room.token, 'testnet'), 'See the page of SEALED'),
       );
       $('#to-103').hidden = false;
     }
@@ -349,7 +350,7 @@ export class Story {
     const verdict =
       ways.length > 0
         ? `${count(ways.length)} to make more ${code}`
-        : `We found no way to make more ${code}`;
+        : `We found no way to make more ${code}${complete ? '' : ' so far'}`;
     // Whoever can sign for the issuer can make any amount. Then one allowance does not matter.
     const doubt = ways.some(({ way }) => way === 'sign')
       ? ''
@@ -374,7 +375,7 @@ export class Story {
         { className: 'small' },
         ...(ways.length > shown.length ? [`And ${ways.length - shown.length} more. `] : []),
         `Read at ledger ${ledger.toLocaleString('en')}. ${doubt}`,
-        away(pageOf(token), `The page of ${code}`),
+        away(pageOf(token, 'mainnet'), `The page of ${code}`),
       ),
     );
     shown.forEach((way, i) => this.#scenery?.hang(`103 ${i}`, lookOf(way), things[i]!));
@@ -395,7 +396,8 @@ export class Story {
 const count = (ways: number) => (ways === 1 ? 'One way' : `${ways} ways`);
 
 /** The page that says all about a token. */
-const pageOf = (token: Asset) => `./token/?${token.getCode()}-${token.getIssuer()}`;
+const pageOf = (token: Asset, network: string) =>
+  `./token/?${token.getCode()}-${token.getIssuer()}&${network}`;
 
 /** What the locksmith does next. */
 const NEXT = {

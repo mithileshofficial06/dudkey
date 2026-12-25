@@ -3,7 +3,8 @@
 import type { Transaction } from '@stellar/stellar-sdk';
 import type { Net } from '../../../src/network.ts';
 import { Signatures } from '../../../src/signatures.ts';
-import { copied, el, shorten } from '../parts.ts';
+import { shorten } from '../../../src/token.ts';
+import { copied, el } from '../parts.ts';
 import * as wallet from './wallet.ts';
 
 /** The panel appears in `place` each time somebody has to sign, and goes away afterwards. */
