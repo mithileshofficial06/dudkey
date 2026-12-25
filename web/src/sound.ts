@@ -5,6 +5,16 @@ export class Sound {
   #context: AudioContext | undefined;
   #noise: AudioBuffer | undefined;
 
+  /** Starting takes a moment. The first click is a better time for that than the first noise. */
+  wake(): void {
+    try {
+      this.#context ??= new AudioContext();
+      this.#noise ??= whiteNoise(this.#context);
+    } catch {
+      // This browser makes no sound. The visit goes on without.
+    }
+  }
+
   /** The bell on the counter. */
   ding(): void {
     // The parts of a small brass dome are not in tune with each other.
@@ -79,9 +89,8 @@ export class Sound {
       long,
       after,
       (context) => {
-        this.#noise ??= whiteNoise(context);
         const hiss = context.createBufferSource();
-        hiss.buffer = this.#noise;
+        hiss.buffer = this.#noise!;
         return hiss;
       },
       pitch,
@@ -96,12 +105,9 @@ export class Sound {
     band?: number,
   ): void {
     if (!this.on) return;
-    try {
-      this.#context ??= new AudioContext();
-    } catch {
-      return; // This browser makes no sound. The visit goes on without.
-    }
+    this.wake();
     const context = this.#context;
+    if (!context) return;
     // Browsers keep it quiet until the first click.
     if (context.state !== 'running') context.resume().catch(() => {});
     const start = context.currentTime + after;

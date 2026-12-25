@@ -121,9 +121,15 @@ async function run(scenery: Scenery): Promise<void> {
     toggle.ariaPressed = String(sound.on);
   });
 
+  for (const first of ['pointerdown', 'keydown']) {
+    addEventListener(first, () => sound.wake(), { once: true });
+  }
+
   addEventListener('resize', fit);
   walk.move(0);
   fit();
+  scenery.move(walk.at, 0, 0, 0);
+  if (!pace.still) scenery.rehearse();
   const picture = () => new Promise((shown) => requestAnimationFrame(shown));
   last = await picture().then(() => performance.now());
   requestAnimationFrame(frame);

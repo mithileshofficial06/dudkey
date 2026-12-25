@@ -44,6 +44,13 @@ export class Money {
     }
   }
 
+  /** One coin, before there are any paths. */
+  static sample(switches: Switches): THREE.InstancedMesh {
+    const coin = new THREE.InstancedMesh(disc(0.05, 0.01), gold(switches), 1);
+    coin.setMatrixAt(0, new THREE.Matrix4());
+    return coin;
+  }
+
   /** How long a fall takes until everything lies still. */
   seconds(fall: Fall): number {
     return (this.#about.falls[fall].frames - 1) / this.#about.fps;

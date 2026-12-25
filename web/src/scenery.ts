@@ -229,6 +229,7 @@ export class Scenery {
   readonly #hands: { hour: THREE.Object3D; minute: THREE.Object3D };
   #keys = 0;
   #hum = 0;
+  #toHang: Parameters<Rail['hang']>[] = [];
   /** The plates of the page at the top: where the left one ends, and where the right one begins. */
   #plates = { left: 0, right: 0, low: 0 };
   readonly #meters: Record<Number, Meter>;
@@ -309,6 +310,22 @@ export class Scenery {
     for (const what of [...this.#lying.keys()]) this.#sweep(what);
   }
 
+  /** Everything is drawn once behind the curtain, also the things that come later. */
+  rehearse(): void {
+    const { switches, scene } = this.#motel;
+    const teeth = new Uint8Array(32);
+    const fob = { colour: '#b5482f', big: '101', small: 'Key' };
+    const looks: Look[] = [{ kind: 'key', teeth, fob }, { kind: 'coin' }, { kind: 'letter' }];
+    const things = looks.map((look) => makeThing(look, switches).group);
+    const coin = Money.sample(switches);
+    const key = makeThing({ kind: 'key', teeth }, switches).group;
+    this.stage.overlay.add(...things);
+    scene.add(coin, key);
+    this.stage.rehearse();
+    this.stage.overlay.remove(...things);
+    scene.remove(coin, key);
+  }
+
   /** The curtain goes up. */
   async start(): Promise<void> {
     // Nobody needs the falling coins for the first picture.
@@ -322,7 +339,8 @@ export class Scenery {
 
   hang(id: string, look: Look, button: HTMLElement, rail: HTMLElement): void {
     this.#rail.rod(rail);
-    this.#rail.hang(id, look, button, rail);
+    // Shaping a key takes a while. One with each picture, and nobody has to stop for it.
+    this.#toHang.push([id, look, button, rail]);
   }
 
   /** Where the camera stands at a stop. */
@@ -347,6 +365,7 @@ export class Scenery {
   }
 
   take(id: string): void {
+    this.#toHang = this.#toHang.filter(([other]) => other !== id);
     this.#rail.take(id);
   }
 
@@ -537,11 +556,7 @@ export class Scenery {
 
   async #fetchMoney(): Promise<void> {
     const url = `${import.meta.env.BASE_URL}scene/coins.gz`;
-    const money = await Money.load(url, this.#motel.switches);
-    // The graphics card learns them before anybody needs them.
-    const { coins } = money.make('mints');
-    await this.stage.learn(coins);
-    this.#money = money;
+    this.#money = await Money.load(url, this.#motel.switches);
   }
 
   /** Lets coins fall, and leaves them where they come to rest. */
@@ -736,6 +751,8 @@ export class Scenery {
     this.#lean += (lean - this.#lean) * Math.min(1, step * 1.6);
     this.stage.aside = this.#lean * LEAN * this.stage.view.high;
 
+    const late = this.#toHang.shift();
+    if (late) this.#rail.hang(...late);
     this.#player.move(step);
     this.#board.move(step);
     // Walking makes a wind.

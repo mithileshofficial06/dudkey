@@ -75,9 +75,24 @@ export class Stage {
     ]);
   }
 
-  /** Teaches it something that comes later. */
-  async learn(thing: THREE.Object3D): Promise<void> {
-    await this.renderer.compileAsync(thing, this.camera, this.motel.scene);
+  /**
+   * Draws everything at once, also what is out of the picture or hidden. A graphics card learns
+   * the last part of its work only when it does it, and that would stop a walk for a moment.
+   */
+  rehearse(): void {
+    const back: (() => void)[] = [];
+    for (const scene of [this.motel.scene, this.overlay]) {
+      scene.traverse((object) => {
+        const { visible, frustumCulled } = object;
+        back.push(() => Object.assign(object, { visible, frustumCulled }));
+        Object.assign(object, { visible: true, frustumCulled: false });
+      });
+    }
+    this.draw(0);
+    for (const undo of back) undo();
+    // Reading a point of the picture waits until all of it is done.
+    const gl = this.renderer.getContext();
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
   }
 
   resize(width: number, height: number, ratio: number): void {
