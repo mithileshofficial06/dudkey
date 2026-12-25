@@ -42,7 +42,7 @@ export interface Network {
 export const TESTNET: Network = {
   name: 'testnet',
   passphrase: Networks.TESTNET,
-  rpc: ['https://soroban-testnet.stellar.org'],
+  rpc: ['https://soroban-testnet.stellar.org', 'https://soroban-rpc.testnet.stellar.gateway.fm'],
   horizon: 'https://horizon-testnet.stellar.org',
   explorer: 'https://stellar.expert/explorer/testnet',
   friendbot: 'https://friendbot.stellar.org',
@@ -139,6 +139,8 @@ export class Net {
   pause = 300;
   /** How often a question is asked before we believe that nobody answers. Takes 40 seconds. */
   patience = 8;
+  /** Milliseconds of silence after which the next server gets the same question. */
+  hurry = 4000;
   /** How many servers have refused to answer so far. */
   #turn = 0;
   /**
@@ -160,12 +162,11 @@ export class Net {
    * old news is an error in the end, never an answer.
    */
   async ask<T>(question: (server: rpc.Server) => Promise<T>, since = 0): Promise<T> {
-    const { rpc: servers } = this.network;
     for (let attempt = 1; ; attempt++) {
       const turn = this.#turn;
       let failure: Error;
       try {
-        const answer = await question(this.server);
+        const answer = await this.#soonest(question);
         if (ledgerOf(answer) >= Math.max(since, this.#since)) return answer;
         failure = new Error('The network lags behind. Try again in a minute');
       } catch (error) {
@@ -175,12 +176,44 @@ export class Net {
         failure = new Error(said, { cause: error });
       }
       if (attempt >= this.patience) throw failure;
-      // Questions run side by side. Only the first one that fails changes the server.
-      if (turn === this.#turn) {
-        this.server = new rpc.Server(servers[++this.#turn % servers.length]!);
-      }
+      this.#moveOn(turn);
       await sleep(this.pause * 2 ** (attempt - 1));
     }
+  }
+
+  /**
+   * The first answer counts. Connections die without a word now and then, and a browser needs
+   * 20 seconds to notice. Nobody has to wait for that as long as there is another server.
+   */
+  #soonest<T>(question: (server: rpc.Server) => Promise<T>): Promise<T> {
+    const turn = this.#turn;
+    const first = question(this.server);
+    if (this.network.rpc.length === 1) return first;
+    return new Promise((done, failed) => {
+      const timer = setTimeout(() => {
+        // If this one does not know either, the first one may still answer.
+        question(this.#nextServer(turn)).then(
+          (answer) => {
+            this.#moveOn(turn);
+            done(answer);
+          },
+          () => {},
+        );
+      }, this.hurry);
+      first.then(done, failed).finally(() => clearTimeout(timer));
+    });
+  }
+
+  /** Questions run side by side. Only the first one that has trouble changes the server. */
+  #moveOn(turn: number): void {
+    if (turn !== this.#turn) return;
+    this.server = this.#nextServer(turn);
+    this.#turn++;
+  }
+
+  #nextServer(turn: number): rpc.Server {
+    const { rpc: servers } = this.network;
+    return new rpc.Server(servers[(turn + 1) % servers.length]!);
   }
 
   /** What the network keeps about an account. Nothing, if there is none. */
@@ -332,11 +365,17 @@ export class Net {
     // Some places send what they sign. Then the network refuses it here, and it worked all the same.
     let lost = ask !== undefined;
     for (;;) {
+      let asked = 0;
       const sent = await this.ask(async (server) => {
-        const answer = await server.sendTransaction(transaction).catch((error) => {
-          lost = true;
-          throw error;
-        });
+        // While one server is still thinking, another one can already see what it did.
+        if (asked++ > 0) lost = true;
+        const answer = await server
+          .sendTransaction(transaction)
+          .catch((error) => {
+            lost = true;
+            throw error;
+          })
+          .finally(() => asked--);
         // A server that lags behind can take it all the same. Only its refusal does not count.
         return isTaken(answer) ? { ...answer, latestLedger: undefined } : answer;
       });

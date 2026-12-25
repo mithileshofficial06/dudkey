@@ -12,7 +12,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { sameFor } from '../src/attacks.ts';
-import { Net, type Party, TESTNET, invoke, own, val } from '../src/network.ts';
+import { Net, type Party, TESTNET, invoke, own, sleep, val } from '../src/network.ts';
 
 /** What the testnet's server says when everybody asks at once. */
 const FULL = { code: -32004, message: 'preflight queue full; retry later' };
@@ -42,7 +42,8 @@ suite('when a server refuses to answer', () => {
   test('the only one is asked again', async () => {
     let asked = 0;
     const later = async () => (++asked < 4 ? Promise.reject(FULL) : 'here you are');
-    assert.equal(await quick(new Net(TESTNET)).ask(later), 'here you are');
+    const alone = quick(new Net({ ...TESTNET, rpc: ['https://one.test'] }));
+    assert.equal(await alone.ask(later), 'here you are');
   });
 
   test('the caller hears about it if that goes on', async () => {
@@ -53,6 +54,55 @@ suite('when a server refuses to answer', () => {
   test('a lost connection is called what it is', async () => {
     const lost = () => Promise.reject(new TypeError('fetch failed'));
     await assert.rejects(twoServers().ask(lost), /^Error: The network gave no answer$/);
+  });
+});
+
+suite('when a server says nothing at all', () => {
+  const twoServers = () => {
+    const net = new Net({ ...TESTNET, rpc: ['https://one.test', 'https://two.test'] });
+    return Object.assign(net, { pause: 1, hurry: 5 });
+  };
+  const isFirst = ({ serverURL }: rpc.Server) => String(serverURL).includes('one');
+  const never = new Promise<never>(() => {});
+
+  test('the next one gets the same question, and stays', async () => {
+    const net = twoServers();
+    const question = async (server: rpc.Server) => (isFirst(server) ? never : 'here you are');
+    assert.equal(await net.ask(question), 'here you are');
+    assert.ok(!isFirst(net.server));
+  });
+
+  test('nobody else is asked as long as it answers in time', async () => {
+    const net = Object.assign(twoServers(), { hurry: 60_000 });
+    let asked = 0;
+    assert.equal(await net.ask(async () => ++asked), 1);
+    assert.ok(isFirst(net.server));
+  });
+
+  test('it may still answer when the next one has no answer', async () => {
+    const net = twoServers();
+    const slow = async (server: rpc.Server) => {
+      if (!isFirst(server)) throw new Error('busy');
+      await sleep(40);
+      return 'here you are';
+    };
+    assert.equal(await net.ask(slow), 'here you are');
+    assert.ok(isFirst(net.server));
+  });
+
+  test('a transaction that it took without a word is not refused', async (t) => {
+    const net = twoServers();
+    t.mock.method(net, 'account', async () => ({ seq_num: '7' }));
+    // The first server passed it on, and the second one sees that its number is used up.
+    t.mock.method(rpc.Server.prototype, 'sendTransaction', function (this: rpc.Server) {
+      const refusal = { status: 'ERROR', errorResult: { result: 'tx_bad_seq' }, latestLedger: 100 };
+      return isFirst(this) ? never : Promise.resolve(refusal);
+    });
+    const { SUCCESS } = rpc.Api.GetTransactionStatus;
+    const fate = { status: SUCCESS, ledger: 100 };
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => fate);
+    const operation = Operation.bumpSequence({ bumpTo: '0' });
+    assert.ok((await net.send(own(Keypair.random()), [operation])).ok);
   });
 });
 
