@@ -32,6 +32,13 @@ export default defineConfig({
       input: {
         motel: 'web/index.html',
         token: 'web/token/index.html',
+        badge: 'web/badge/index.html',
+        dudkey: 'web/src/dudkey.ts',
+      },
+      // Others load dudkey.js by its name, and need what it exports.
+      preserveEntrySignatures: 'allow-extension',
+      output: {
+        entryFileNames: ({ name }) => (name === 'dudkey' ? 'dudkey.js' : 'assets/[name]-[hash].js'),
       },
     },
   },
