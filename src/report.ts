@@ -5,78 +5,136 @@ import { fromUnits } from './amount.ts';
 import { type Promised, promiseOf } from './census.ts';
 import { type Findings, type Way, find, inWords, statsOf } from './find.ts';
 import { type Net, type Network, Refused } from './network.ts';
-import { type Pot, readPots } from './pot.ts';
+import { type Pot, isWiped, readPots, vouches } from './pot.ts';
 import { issuerOf } from './token.ts';
 
 export type Verdict =
-  /** We found no way to make more, and money of the issuer says the same. */
+  /** We looked everywhere and found no way to make more. Money of the issuer says the same. */
   | 'sealed'
-  /** We found no way to make more. No money of the issuer says so. */
+  /** We looked everywhere and found no way. Money says the same, but not the issuer's. */
+  | 'backed'
+  /** We looked everywhere and found no way to make more. No money says so. */
   | 'locked'
+  /** We found no way, but an old allowance may have escaped us. */
+  | 'unsure'
   /** The issuer cannot sign any more. More can be made all the same. */
   | 'leaking'
   /** The issuer can make more whenever it likes. */
   | 'open'
-  /** The issuer had put money on it, and somebody took it by making more. */
+  /** The issuer had put money on it, and somebody took it with a proof. */
   | 'broken';
 
 export interface Report extends Findings {
+  /** Goes up when something in here changes its meaning. */
+  version: 1;
   /** CODE:ISSUER */
   token: string;
   network: Network['name'];
   verdict: Verdict;
+  /** When the network closed the ledger that this is from, in Unix time. */
+  time: number;
   supply: bigint;
   trustlines: number;
   /** What the website of its team promises, as of the last count. */
   promised?: Promised | undefined;
+  /** The money that says today that nobody can make more. */
+  backing: Backing;
+  /** How many pots of the issuer somebody has taken with a proof. This never goes down. */
+  breaches: number;
   /** All pots of the token, oldest first. Mainnet has none yet. */
   pots: Pot[];
 }
 
+/** Units of XLM, by who has put them there. */
+export interface Backing {
+  issuer: bigint;
+  /** Anybody else, such as an exchange that lists the token. */
+  others: bigint;
+  /** The day when the first of it may leave, in Unix time. */
+  until?: number;
+}
+
 export async function inspect(net: Net, token: Asset, spenders: string[] = []): Promise<Report> {
-  const [findings, stats, pots] = await Promise.all([
+  const [findings, stats, pots, { time }] = await Promise.all([
     find(net, token, spenders),
     statsOf(net, token),
-    net.network.pot ? potsOrNone(net, token) : [],
+    net.network.pot ? potsOf(net, token) : [],
+    net.now(),
   ]);
-  if (!stats && findings.ways.some(({ way }) => way === 'reopen')) {
-    throw new Error('Nobody has ever made this token. Is the issuer right?');
-  }
-  const name = `${token.getCode()}:${issuerOf(token)}`;
+  if (!stats && findings.ways.some(({ way }) => way === 'reopen')) throw new NoSuchToken();
+  const issuer = issuerOf(token);
+  const name = `${token.getCode()}:${issuer}`;
   const { census } = net.network;
+  const supply = stats?.supply ?? 0n;
+  const said = {
+    backing: backingOf(pots, issuer, supply, time),
+    breaches: pots.filter(({ funder, state }) => funder === issuer && state === 'broken').length,
+  };
   return {
+    version: 1,
     token: name,
     network: net.network.name,
-    verdict: judge(findings.ways, pots, issuerOf(token), stats?.supply),
-    supply: stats?.supply ?? 0n,
+    verdict: judge({ ...findings, ...said }),
+    time,
+    supply,
     trustlines: stats?.trustlines ?? 0,
     promised: census && promiseOf(census, name),
+    ...said,
     pots,
     ...findings,
   };
 }
 
-/** Whether the money is still there, and has to stay there. */
-export const stands = ({ state, ends }: Pot, now = Date.now() / 1000) =>
-  state === 'open' && ends > now;
-
-export function judge(ways: Way[], pots: Pot[], issuer: string, supply = 0n): Verdict {
-  // Anybody can open a pot. Only the issuer can promise something about its token.
-  const own = pots.filter(({ funder }) => funder === issuer);
-  const holds = (pot: Pot) => stands(pot) && pot.most >= supply;
-  if (ways.length === 0 && own.some(holds)) return 'sealed';
-  if (own.some(({ state }) => state === 'broken')) return 'broken';
-  if (ways.some(({ way }) => way === 'sign')) return 'open';
-  return ways.length > 0 ? 'leaking' : 'locked';
+/** The network answered, and it has never heard of this token. */
+export class NoSuchToken extends Error {
+  constructor() {
+    super('Nobody has ever made this token, or the issuer is not written right');
+  }
 }
 
-/** Tokens do not say where they live. Mainnet comes first if both know the issuer. */
+/** Whether a contract makes more by its own rules, and nobody else can. That may be the plan. */
+export const byContract = (ways: Way[]) =>
+  ways.length > 0 && ways.every((way) => way.way === 'admin' && way.who.startsWith('C'));
+
+export function backingOf(pots: Pot[], issuer: string, supply: bigint, now: number): Backing {
+  const good = pots.filter((pot) => vouches(pot, supply, now));
+  const sum = (some: Pot[]) => some.reduce((all, { xlm }) => all + xlm, 0n);
+  return {
+    issuer: sum(good.filter(({ funder }) => funder === issuer)),
+    others: sum(good.filter(({ funder }) => funder !== issuer)),
+    ...(good.length > 0 && { until: Math.min(...good.map(({ ends }) => ends)) }),
+  };
+}
+
+export function judge({
+  ways,
+  complete,
+  backing,
+  breaches,
+}: Pick<Report, 'ways' | 'complete' | 'backing' | 'breaches'>): Verdict {
+  // Money cannot make up for places where nobody has looked.
+  if (ways.length === 0 && complete) {
+    if (backing.issuer > 0n) return 'sealed';
+    if (backing.others > 0n) return 'backed';
+  }
+  if (breaches > 0) return 'broken';
+  if (ways.some(({ way }) => way === 'sign')) return 'open';
+  if (ways.length > 0) return 'leaking';
+  return complete ? 'locked' : 'unsure';
+}
+
+/** Tokens do not say where they live. Mainnet comes first if both know the token. */
 export async function homeOf(token: Asset, mainnet: Net, testnet: Net): Promise<Net> {
-  const issuer = issuerOf(token);
-  const onTestnet = testnet.account(issuer);
-  onTestnet.catch(() => {}); // A token of mainnet does not care whether testnet is there.
-  if (await mainnet.account(issuer)) return mainnet;
-  return (await onTestnet) ? testnet : mainnet;
+  const hasToken = async (net: Net) => (await statsOf(net, token)) !== undefined;
+  const hasIssuer = async (net: Net) => (await net.account(issuerOf(token))) !== undefined;
+  // One key can have an account on both. The token itself says more, if anybody holds it.
+  for (const knows of [hasToken, hasIssuer]) {
+    const onTestnet = knows(testnet);
+    onTestnet.catch(() => {}); // A token of mainnet does not care whether testnet is there.
+    if (await knows(mainnet)) return mainnet;
+    if (await onTestnet) return testnet;
+  }
+  return mainnet;
 }
 
 /** The report as plain JSON. Amounts are strings, because they can be larger than a number. */
@@ -89,12 +147,15 @@ export function toJson(report: Report): string {
   );
 }
 
-/** Testnet forgets everything a few times a year, and the pot contract with it. */
-async function potsOrNone(net: Net, token: Asset): Promise<Pot[]> {
+/**
+ * Testnet forgets everything a few times a year, and the pot contract with it. Then there are
+ * no pots. Any other refusal is an error: "no pots" would be a guess.
+ */
+async function potsOf(net: Net, token: Asset): Promise<Pot[]> {
   try {
     return await readPots(net, token);
   } catch (error) {
-    if (error instanceof Refused) return [];
+    if (error instanceof Refused && (await isWiped(net))) return [];
     throw error;
   }
 }

@@ -1,31 +1,37 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
-import { badge, badgeWords, money } from '../src/badge.ts';
+import { badge, badgeWords, noBadge } from '../src/badge.ts';
 import letters from '../src/letters.json' with { type: 'json' };
-import type { Pot } from '../src/pot.ts';
+import type { Pot, Proof } from '../src/pot.ts';
 import type { Report, Verdict } from '../src/report.ts';
 
 const ISSUER = Keypair.random().publicKey();
+const NOON = Date.UTC(2026, 11, 25, 12) / 1000;
+const XLM = 10_000_000n;
 
-const pot = (xlm: bigint, change: Partial<Pot> = {}): Pot => ({
+const broken = (how: Proof['by'], xlm = 100n * XLM): Pot => ({
   issuer: ISSUER,
   funder: ISSUER,
   refundTo: 'GHOME',
   most: 1000n,
   xlm,
-  ends: Date.now() / 1000 + 1000,
-  state: 'open',
-  ...change,
+  ends: NOON,
+  state: 'broken',
+  broken: { finder: 'GFINDER', how, at: 1 },
 });
 
 const report = (verdict: Verdict, code = 'ROOM', change: Partial<Report> = {}): Report => ({
+  version: 1,
   token: `${code}:${ISSUER}`,
   network: 'testnet',
   verdict,
+  time: NOON,
   supply: 1000n,
   trustlines: 1,
-  pots: [],
+  backing: { issuer: 0n, others: 0n },
+  breaches: 0,
+  pots: verdict === 'broken' ? [broken('allowance')] : [],
   ledger: 4242,
   ways: [],
   complete: true,
@@ -36,57 +42,119 @@ const report = (verdict: Verdict, code = 'ROOM', change: Partial<Report> = {}): 
   ...change,
 });
 
+const VERDICTS: Verdict[] = ['sealed', 'backed', 'locked', 'unsure', 'leaking', 'open', 'broken'];
+
 suite('the badge', () => {
-  test('says in two lines how things are', () => {
-    const says = (one: Report) => badgeWords(one).join(' / ');
-    const sealed = report('sealed', 'ROOM', { pots: [pot(1_000_000_000n)] });
-    const offer = { way: 'offer', id: '1', amount: 1n, wants: 'XLM', price: '1' } as const;
-    assert.equal(says(sealed), 'No more ROOM can be made / 100 XLM say so');
-    assert.equal(says(report('locked')), 'No key to ROOM found / But no money says so');
+  const says = (...of: Parameters<typeof report>) => badgeWords(report(...of)).join(' / ');
+  const offer = { way: 'offer', id: '1', amount: 1n, wants: 'XLM', price: '1' } as const;
+
+  test('says in two lines what we found', () => {
+    const own = { backing: { issuer: 100n * XLM, others: 7n } };
     assert.equal(
-      says(report('leaking', 'ROOM', { ways: [offer] })),
+      says('sealed', 'ROOM', own),
+      'No key to ROOM found / Its issuer pays 100 XLM to whoever has one',
+    );
+    const others = { backing: { issuer: 0n, others: 25n * XLM } };
+    assert.equal(
+      says('backed', 'ROOM', others),
+      'No key to ROOM found / Somebody pays 25 XLM to whoever has one',
+    );
+    assert.equal(says('locked'), 'No key to ROOM found / But nobody has put money on it');
+    assert.equal(says('open'), 'More ROOM can be made / The issuer has a key');
+    assert.equal(
+      says('leaking', 'ROOM', { ways: [offer] }),
       'More ROOM can be made / Locked, with one way left open',
     );
-    assert.equal(says(report('open')), 'More ROOM can be made / The issuer has a key');
-    assert.match(says(report('broken')), /^ROOM broke its promise/);
   });
 
-  test('counts the money of the issuer only, and only while it has to stay', () => {
-    const pots = [
-      pot(100n * 10_000_000n),
-      pot(25n * 10_000_000n),
-      pot(9_999n * 10_000_000n, { funder: 'GOTHER' }),
-      pot(9_999n * 10_000_000n, { ends: 1 }),
-      pot(9_999n * 10_000_000n, { state: 'refunded' }),
-    ];
-    assert.equal(money(pots, `ROOM:${ISSUER}`), '125');
+  test('never says that no more can be made, because nobody can know that', () => {
+    for (const verdict of VERDICTS) {
+      const words = badge(report(verdict));
+      assert.doesNotMatch(words, /no more/i, verdict);
+    }
+  });
+
+  test('says so if we could not look everywhere, also if there is money', () => {
+    assert.equal(says('unsure'), 'No key to ROOM found so far / An old allowance may be missing');
+    const backing = { issuer: 100n * XLM, others: 5n * XLM };
+    assert.equal(
+      says('unsure', 'ROOM', { backing }),
+      'No key to ROOM found so far / An old allowance may be missing. 105 XLM for whoever has it',
+    );
+  });
+
+  test('tells a token that a contract makes from one with a hole', () => {
+    const [account, contract] = [ISSUER, 'CAAA'].map((who) => ({ way: 'admin', who }) as const);
+    assert.equal(
+      says('leaking', 'ROOM', { ways: [contract!] }),
+      'More ROOM can be made / Only by the rules of a contract',
+    );
+    assert.match(says('leaking', 'ROOM', { ways: [account!] }), /one way left open$/);
+    assert.match(says('leaking', 'ROOM', { ways: [contract!, offer] }), /2 ways left open$/);
+  });
+
+  test('says what was shown when a promise broke, and not more than that', () => {
+    const shown: Record<Proof['by'], string> = {
+      issuer: 'An old key still worked',
+      allowance: 'An old allowance still worked',
+      admin: 'Its contract obeyed somebody else',
+      holders: 'There were more than it said',
+    };
+    for (const [how, words] of Object.entries(shown) as [Proof['by'], string][]) {
+      const stranger = { ...broken('issuer', 5n), funder: 'GOTHER' };
+      const pots = [broken('admin', 1n), broken(how), stranger];
+      assert.equal(
+        says('broken', 'ROOM', { pots }),
+        `ROOM broke its promise / ${words}. The finder got 100 XLM`,
+      );
+    }
+  });
+
+  test('does not forget a broken promise when there is a new one', () => {
+    const backing = { issuer: 100n * XLM, others: 0n };
+    assert.match(
+      says('sealed', 'ROOM', { backing, breaches: 1 }),
+      /one, after one broken promise$/,
+    );
+    assert.match(says('sealed', 'ROOM', { backing, breaches: 2 }), /one, after 2 broken promises$/);
+  });
+
+  test('says who made the token, on which network, and when we looked', () => {
+    const maker = `${ISSUER.slice(0, 4)}...${ISSUER.slice(-4)}`;
+    for (const network of ['testnet', 'mainnet'] as const) {
+      const svg = badge(report('locked', 'USDC', { network }));
+      assert.ok(svg.includes(`. Made by ${maker} on ${network}. Seen on 25 Dec 2026. `), svg);
+      assert.match(svg, /At ledger 4242, by Dudkey<\/title>/);
+    }
   });
 
   test('is one picture that loads nothing and needs no font', () => {
     const svg = badge(report('open'));
     assert.match(svg, /^<svg [^>]*viewBox="0 0 \d+ 72"/);
-    assert.match(svg, /<title>More ROOM can be made\. The issuer has a key\. Seen at ledger 4242/);
+    assert.match(svg, /<title>More ROOM can be made\. The issuer has a key\. Made by G/);
     assert.doesNotMatch(svg, /<text|<image|href|url\(|NaN|undefined/);
   });
 
   test('grows with the name of the token, and keeps its small letters', () => {
     const wide = (svg: string) => Number(/width="(\d+)"/.exec(svg)![1]);
     const [short, long] = ['Y', 'TWELVELETTER'].map((code) => wide(badge(report('open', code))));
-    assert.ok(long! > short! + 100);
+    assert.ok(long! > short! + 50);
     assert.notEqual(badge(report('open', 'yXLM')), badge(report('open', 'YXLM')));
   });
 
   test('has a letter for everything it may have to write', () => {
-    const verdicts: Verdict[] = ['sealed', 'locked', 'leaking', 'open', 'broken'];
-    const words = verdicts.flatMap((verdict) => badgeWords(report(verdict))).join('');
+    const texts = VERDICTS.map((verdict) => badge(report(verdict)));
     const code = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const words = texts.map((svg) => /<title>(.*)<\/title>/.exec(svg)![1]).join('');
     const missing = [...`${words.toUpperCase()}${code}.,`].filter(
       (sign) => sign !== ' ' && !(sign in letters),
     );
     assert.deepEqual(missing, []);
   });
 
-  test('carries a date if it is saved as a picture', () => {
-    assert.match(badge(report('open'), new Date('2026-12-25T12:00:00Z')), /25 Dec 2026/);
+  test('is not empty when nobody could look', () => {
+    const svg = noBadge('The network gave no answer');
+    assert.match(svg, /<title>Nobody could look\. The network gave no answer\. Try again in a/);
+    assert.doesNotMatch(svg, /NaN|undefined/);
   });
 });

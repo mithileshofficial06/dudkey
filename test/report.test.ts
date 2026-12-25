@@ -1,23 +1,32 @@
 import assert from 'node:assert/strict';
-import { suite, test } from 'node:test';
+import { type TestContext, suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
-import type { Way } from '../src/find.ts';
-import type { Net } from '../src/network.ts';
-import { type Pot, readPots } from '../src/pot.ts';
+import { HOLDERS_AT_ONCE, type Way } from '../src/find.ts';
+import { MAINNET, type Net, TESTNET } from '../src/network.ts';
+import { type Pot, readPots, stands } from '../src/pot.ts';
 import { investigate } from '../src/proof.ts';
-import { homeOf, inspect, judge, toJson } from '../src/report.ts';
+import {
+  NoSuchToken,
+  type Verdict,
+  backingOf,
+  homeOf,
+  inspect,
+  judge,
+  toJson,
+} from '../src/report.ts';
 import { COUNT, Pretend } from './pretend.ts';
 
 const ISSUER = 'GISSUER';
-const NEXT_YEAR = Date.now() / 1000 + 31_536_000;
+const NOW = 1_800_000_000;
+const SUPPLY = 1000n;
 
 const pot = (change: Partial<Pot> = {}): Pot => ({
   issuer: ISSUER,
   funder: ISSUER,
   refundTo: 'GHOME',
-  most: 1000n,
+  most: SUPPLY,
   xlm: 100n,
-  ends: NEXT_YEAR,
+  ends: NOW + 1,
   state: 'open',
   ...change,
 });
@@ -27,49 +36,132 @@ const BROKEN = pot({ state: 'broken', broken: { finder: 'GFINDER', how: 'allowan
 
 suite('the home of a token', () => {
   const { token } = new Pretend();
-  const net = (account: () => Promise<unknown>) => ({ account }) as unknown as Net;
-  const knows = () => net(async () => ({}));
-  const knowsNothing = () => net(async () => undefined);
-  const isDown = () => net(() => Promise.reject(new Error('Nobody answers')));
+  /** What a network knows: the token, its issuer. Or it does not answer. */
+  type Knows = { token?: true; issuer?: true } | 'nothing at all';
+  const home = async (t: TestContext, onMainnet: Knows, onTestnet: Knows) => {
+    const net = (network: typeof MAINNET, knows: Knows): Net => {
+      const account = async () => {
+        if (knows === 'nothing at all') throw new Error('Nobody answers');
+        return knows.issuer && {};
+      };
+      return { network, account } as unknown as Net;
+    };
+    t.mock.method(globalThis, 'fetch', async (url: string) => {
+      const knows = url.startsWith(MAINNET.horizon) ? onMainnet : onTestnet;
+      if (knows === 'nothing at all') return new Response('', { status: 400 });
+      const none = '0.0000000';
+      const lines = { authorized: 1, authorized_to_maintain_liabilities: 0, unauthorized: 0 };
+      const balances = {
+        authorized: none,
+        authorized_to_maintain_liabilities: none,
+        unauthorized: none,
+      };
+      const [claimable_balances_amount, liquidity_pools_amount, contracts_amount] =
+        Array(3).fill(none);
+      const amounts = { claimable_balances_amount, liquidity_pools_amount, contracts_amount };
+      const records = knows.token ? [{ accounts: lines, balances, ...amounts }] : [];
+      return Response.json({ _embedded: { records } });
+    });
+    return (await homeOf(token, net(MAINNET, onMainnet), net(TESTNET, onTestnet))).network.name;
+  };
+  const both = { token: true, issuer: true } as const;
 
-  test('is mainnet if that knows the issuer, whatever testnet says', async () => {
-    const mainnet = knows();
-    for (const testnet of [knows(), knowsNothing(), isDown()]) {
-      assert.equal(await homeOf(token, mainnet, testnet), mainnet);
+  test('is mainnet if that knows the token, whatever testnet says', async (t) => {
+    for (const testnet of [both, {}, 'nothing at all'] as const) {
+      assert.equal(await home(t, both, testnet), 'mainnet');
+      // The issuer may be gone. Its token is not.
+      assert.equal(await home(t, { token: true }, testnet), 'mainnet');
     }
   });
 
-  test('is testnet if only testnet knows the issuer', async () => {
-    const [mainnet, testnet] = [knowsNothing(), knows()];
-    assert.equal(await homeOf(token, mainnet, testnet), testnet);
-    assert.equal(await homeOf(token, mainnet, knowsNothing()), mainnet);
+  test('is testnet if only testnet knows it, even if the same key has an account on both', async (t) => {
+    assert.equal(await home(t, {}, both), 'testnet');
+    assert.equal(await home(t, { issuer: true }, both), 'testnet');
+    assert.equal(await home(t, { issuer: true }, { token: true }), 'testnet');
   });
 
-  test('is not guessed', async () => {
-    await assert.rejects(homeOf(token, knowsNothing(), isDown()), /Nobody answers/);
-    await assert.rejects(homeOf(token, isDown(), knows()), /Nobody answers/);
+  test('is where the issuer is, as long as nobody has any of the token', async (t) => {
+    assert.equal(await home(t, { issuer: true }, { issuer: true }), 'mainnet');
+    assert.equal(await home(t, {}, { issuer: true }), 'testnet');
+    assert.equal(await home(t, {}, {}), 'mainnet');
+  });
+
+  test('is not guessed', async (t) => {
+    await assert.rejects(home(t, {}, 'nothing at all'), /Horizon said 400/);
+    await assert.rejects(home(t, 'nothing at all', both), /Horizon said 400/);
+  });
+});
+
+suite('the money that counts', () => {
+  const sum = (...pots: Pot[]) => backingOf(pots, ISSUER, SUPPLY, NOW);
+
+  test('stands behind the supply of today, and has to stay', () => {
+    const counts = pot({ xlm: 1n });
+    const none = { issuer: 0n, others: 0n };
+    const not = [
+      pot({ xlm: 99n, most: SUPPLY - 1n }),
+      pot({ xlm: 99n, ends: NOW }),
+      pot({ xlm: 99n, state: 'refunded' }),
+      BROKEN,
+    ];
+    for (const one of not) assert.deepEqual(sum(one), none);
+    assert.deepEqual(sum(counts, ...not), { issuer: 1n, others: 0n, until: NOW + 1 });
+  });
+
+  test('is counted apart if it is not the money of the issuer', () => {
+    const other = pot({ funder: 'GEXCHANGE', xlm: 7n, ends: NOW + 9 });
+    assert.deepEqual(sum(other), { issuer: 0n, others: 7n, until: NOW + 9 });
+    assert.deepEqual(sum(other, pot()), { issuer: 100n, others: 7n, until: NOW + 1 });
+  });
+
+  test('goes by the clock of the network, to the second', () => {
+    assert.ok(stands(pot({ ends: NOW }), NOW - 1));
+    assert.ok(!stands(pot({ ends: NOW }), NOW));
   });
 });
 
 suite('the verdict', () => {
-  const says = (verdict: string, what: string, ways: Way[], pots: Pot[] = []) =>
-    test(`${verdict}: ${what}`, () => assert.equal(judge(ways, pots, ISSUER, 1000n), verdict));
+  const says = (
+    verdict: Verdict,
+    what: string,
+    ways: Way[],
+    pots: Pot[] = [],
+    { complete = true } = {},
+  ) =>
+    test(`${verdict}: ${what}`, () => {
+      const backing = backingOf(pots, ISSUER, SUPPLY, NOW);
+      const own = pots.filter(({ funder }) => funder === ISSUER);
+      const breaches = own.filter(({ state }) => state === 'broken').length;
+      assert.equal(judge({ ways, complete, backing, breaches }), verdict);
+    });
+  const other = pot({ funder: 'GOTHER' });
+  const partly = { complete: false };
 
   says('sealed', 'no way in, and the issuer put money on it', [], [pot()]);
   says('sealed', 'a later pot counts after a broken one', [], [BROKEN, pot()]);
+  says('backed', 'no way in, and somebody else put money on it', [], [other]);
   says('locked', 'no way in, and no money', []);
-  says('locked', 'somebody else put money on it', [], [pot({ funder: 'GOTHER' })]);
-  says('locked', 'the money may leave at any time', [], [pot({ ends: 1 })]);
-  says('locked', 'more exists than was promised', [], [pot({ most: 999n })]);
-  says('leaking', 'the issuer is locked, but there is a way', [REOPEN], [pot()]);
+  says('locked', 'the money may leave at any time', [], [pot({ ends: NOW })]);
+  says('locked', 'more exists than was promised', [], [pot({ most: SUPPLY - 1n })]);
+  says('unsure', 'no way in, but we could not look everywhere', [], [], partly);
+  says('unsure', 'and no money makes up for that', [], [pot(), other], partly);
+  says('leaking', 'the issuer is locked, but there is a way', [REOPEN], [pot(), other]);
+  says('leaking', 'a way counts, wherever we could not look', [REOPEN], [], partly);
   says('open', 'the issuer can sign', [SIGN, REOPEN], [pot()]);
   says('broken', 'somebody took the money of the issuer', [REOPEN], [BROKEN]);
+  says('broken', 'and we could not look everywhere since', [], [BROKEN, pot()], partly);
+  says(
+    'locked',
+    'what others lost was not the promise of the issuer',
+    [],
+    [{ ...BROKEN, funder: 'GOTHER' }],
+  );
 });
 
 suite('the report', () => {
   const read = (room: Pretend) => room.run(() => inspect(room.net, room.token));
-
-  test('has everything in one place', async () => {
+  /** A locked room with 1,000 units and a pot of its issuer. */
+  const sealed = () => {
     const room = new Pretend();
     room.signers.clear();
     room.pots.push({
@@ -77,16 +169,62 @@ suite('the report', () => {
       refund_to: room.issuer,
       most: 10_000_000_000n,
       xlm: 5n,
-      ends: BigInt(Math.ceil(NEXT_YEAR)),
+      ends: BigInt(room.time + 1000),
     });
+    return room;
+  };
+
+  test('has everything in one place', async () => {
+    const room = sealed();
     const report = await read(room);
+    assert.equal(report.version, 1);
     assert.equal(report.verdict, 'sealed');
     assert.equal(report.token, `ROOM:${room.issuer}`);
+    assert.equal(report.time, room.time);
     assert.equal(report.supply, 10_000_000_000n);
     assert.equal(report.trustlines, 4);
+    assert.deepEqual(report.backing, { issuer: 5n, others: 0n, until: room.time + 1000 });
     const plain = JSON.parse(toJson(report));
     assert.equal(plain.supply, '1000');
     assert.equal(plain.pots[0].most, '1000');
+    assert.equal(plain.backing.issuer, '0.0000005');
+  });
+
+  test('goes by the clock of the network and not by ours', async () => {
+    const room = sealed();
+    room.time += 1000;
+    assert.equal((await read(room)).verdict, 'locked');
+  });
+
+  test('keeps in mind what was broken, also after a new promise', async () => {
+    const room = sealed();
+    const [good] = room.pots;
+    room.pots.unshift({ ...good!, state: ['Broken', { finder: 'G', how: 'allowance', at: 7n }] });
+    const { verdict, breaches, pots } = await read(room);
+    assert.equal(verdict, 'sealed');
+    assert.equal(breaches, 1);
+    assert.deepEqual(pots[0]!.broken, { finder: 'G', how: 'allowance', at: 7 });
+  });
+
+  test('has no pots after a reset of testnet', async () => {
+    const room = sealed();
+    room.wiped = true;
+    const { verdict, pots } = await read(room);
+    assert.equal(verdict, 'locked');
+    assert.deepEqual(pots, []);
+  });
+
+  test('is not made if the pots cannot be read for another reason', async () => {
+    const room = sealed();
+    room.potsSay = 'budget exceeded';
+    await assert.rejects(read(room), /budget exceeded/);
+  });
+
+  test('says when nobody has ever made the token', async (t) => {
+    const room = new Pretend();
+    room.gone = true;
+    t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 404 }));
+    await assert.rejects(inspect(room.net, room.token), NoSuchToken);
   });
 
   test('has what the website of the team promises', async () => {
@@ -141,15 +279,22 @@ suite('the pots of a token', () => {
 
 suite('what to bring against a pot', () => {
   const PROMISE = { most: 10_000_000_000n };
-  const ask = (room: Pretend, who?: string) =>
-    room.run(async () => (await investigate(room.net, room.token, who)).proofFor(PROMISE));
+  const ask = (room: Pretend, ...mine: string[]) =>
+    room.run(async () => (await investigate(room.net, room.token, mine)).against(PROMISE));
+  /** The times when Horizon was asked who owns the token. */
+  const lists = ({ urls }: Pretend) =>
+    urls.filter((url) => url.includes('/accounts?asset=')).length;
 
   test('the own key, if it still signs', async () => {
     const room = new Pretend();
     room.holders.set('GHOLDER', '1000');
-    assert.deepEqual(await ask(room, room.issuer), { by: 'issuer', to: 'GHOLDER' });
-    assert.equal(await ask(room, Keypair.random().publicKey()), undefined);
-    assert.equal(await ask(room), undefined);
+    const [stranger, other] = [1, 2].map(() => Keypair.random().publicKey()) as [string, string];
+    const proof = { by: 'issuer', to: 'GHOLDER' };
+    assert.deepEqual(await ask(room, room.issuer), { proof });
+    assert.deepEqual(await ask(room, stranger, room.issuer), { proof });
+    const nothing = { why: 'Nothing shows that the promise is false' };
+    assert.deepEqual(await ask(room, stranger, other), nothing);
+    assert.deepEqual(await ask(room), nothing);
   });
 
   test('an allowance, if the claimer has one', async () => {
@@ -159,14 +304,76 @@ suite('what to bring against a pot', () => {
     room.holders.set('GHOLDER', '1000');
     room.allowances.set(partner, 5n);
     const proof = { by: 'allowance', spender: partner, to: 'GHOLDER' };
-    assert.deepEqual(await ask(room, partner), proof);
+    assert.deepEqual(await ask(room, partner), { proof });
   });
 
   test('too many units, or another admin, without any key', async () => {
     const room = new Pretend();
-    room.holders.set('GRICH', '900').set('GPOOR', '100.0000001');
-    assert.deepEqual(await ask(room), { by: 'holders', holders: ['GRICH', 'GPOOR'] });
+    room.supply = '1000.0000001';
+    room.holders.set('GPOOR', '100.0000001').set('GRICH', '900');
+    assert.deepEqual(await ask(room), { proof: { by: 'holders', holders: ['GRICH', 'GPOOR'] } });
     room.admin = Keypair.random().publicKey();
-    assert.deepEqual(await ask(room), { by: 'admin' });
+    assert.deepEqual(await ask(room), { proof: { by: 'admin' } });
+  });
+
+  test('nobody reads who owns how much, unless that can prove something', async () => {
+    const room = new Pretend();
+    for (let i = 0; i < 1000; i++) room.holders.set(`G${i}`, '1');
+    await ask(room);
+    assert.equal(lists(room), 0);
+    await ask(room, room.issuer);
+    assert.equal(lists(room), 1);
+  });
+
+  test('a claim has room for 199 accounts, and they are the largest', async () => {
+    const room = new Pretend();
+    room.supply = '1250';
+    for (let i = 1; i <= 450; i++) room.holders.set(`G${i}`, '1');
+    // The last page has the one that makes the difference.
+    room.holders.set('GLAST', '802.0000001');
+    const found = await ask(room);
+    assert.ok('proof' in found && found.proof.by === 'holders');
+    assert.equal(found.proof.holders.length, HOLDERS_AT_ONCE);
+    assert.equal(found.proof.holders[0], 'GLAST');
+    assert.equal(lists(room), 3);
+  });
+
+  test('says how much is missing if these do not own enough', async () => {
+    const room = new Pretend();
+    room.supply = '1250';
+    for (let i = 1; i <= 450; i++) room.holders.set(`G${i}`, '1');
+    room.holders.set('GLAST', '802');
+    const found = await ask(room);
+    assert.ok('why' in found);
+    assert.match(
+      found.why,
+      /^There are 1,250, more than the promised 1,000\. But a claim has room/,
+    );
+    assert.match(found.why, /for 199 accounts, and the largest own 1,000 together$/);
+  });
+
+  test('the unit goes to somebody who has room for it', async (t) => {
+    const room = new Pretend();
+    const line = { asset_code: 'ROOM', asset_issuer: room.issuer, is_authorized: true };
+    const holders = [
+      { account_id: 'GFULL', balances: [{ ...line, balance: '5', limit: '5' }] },
+      {
+        account_id: 'GFROZEN',
+        balances: [{ ...line, balance: '5', limit: '9', is_authorized: false }],
+      },
+      {
+        account_id: 'GBUSY',
+        balances: [{ ...line, balance: '5', limit: '9', buying_liabilities: '4' }],
+      },
+      { account_id: 'GOOD', balances: [{ ...line, balance: '5', limit: '5.0000001' }] },
+    ];
+    const found = await room.run(async () => {
+      const { against } = await investigate(room.net, room.token, [room.issuer]);
+      t.mock.method(globalThis, 'fetch', async () =>
+        Response.json({ _embedded: { records: holders } }),
+      );
+      return against(PROMISE);
+    });
+    assert.deepEqual(found, { proof: { by: 'issuer', to: 'GOOD' } });
   });
 });

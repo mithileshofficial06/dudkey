@@ -1,36 +1,45 @@
 /** Shows that the promise of a pot is false, if it is. */
 
 import type { Asset } from '@stellar/stellar-sdk';
-import { type Way, find, topHolders } from './find.ts';
+import { pretty } from './amount.ts';
+import { type Way, find, largestHolders, someHolder, supplyOf } from './find.ts';
 import type { Net } from './network.ts';
 import type { Pot, Proof } from './pot.ts';
 
 export interface Case {
   /** What is still open. */
   ways: Way[];
-  /** What to bring against a pot. Nothing, if its promise seems to hold. */
-  proofFor: (pot: Pick<Pot, 'most'>) => Proof | undefined;
+  /**
+   * What to bring against a pot, or why there is nothing to bring. The cheap proofs come
+   * first. Only the last one has to read who owns how much, and that can take a while.
+   */
+  against: (pot: Pick<Pot, 'most'>) => Promise<{ proof: Proof } | { why: string }>;
 }
 
-/** `who` can sign for this address. Some proofs need nobody's signature. */
-export async function investigate(net: Net, token: Asset, who?: string): Promise<Case> {
-  const [{ ways }, holders] = await Promise.all([
-    find(net, token, who ? [who] : []),
-    topHolders(net, token),
-  ]);
-  const held = holders.reduce((sum, { units }) => sum + units, 0n);
-  // The new unit has to go to somebody who can hold it.
-  const to = holders[0]?.holder;
+/** `mine` can sign for these addresses. Some proofs need nobody's signature. */
+export async function investigate(net: Net, token: Asset, mine: string[] = []): Promise<Case> {
+  const [{ ways }, supply] = await Promise.all([find(net, token, mine), supplyOf(net, token)]);
   const signs = ways.some(
-    (way) => way.way === 'sign' && way.signers.some(({ key }) => key === who),
+    (way) => way.way === 'sign' && way.signers.some(({ key }) => mine.includes(key)),
   );
-  const takes = ways.some((way) => way.way === 'allowance' && way.spender === who);
-  const proofFor: Case['proofFor'] = ({ most }) => {
-    if (ways.some(({ way }) => way === 'admin')) return { by: 'admin' };
-    if (held > most) return { by: 'holders', holders: holders.map(({ holder }) => holder) };
-    if (!to || !who) return undefined;
-    if (signs) return { by: 'issuer', to };
-    return takes ? { by: 'allowance', spender: who, to } : undefined;
+  const spender = mine.find((address) =>
+    ways.some((way) => way.way === 'allowance' && way.spender === address),
+  );
+
+  const against: Case['against'] = async ({ most }) => {
+    if (ways.some(({ way }) => way === 'admin')) return { proof: { by: 'admin' } };
+    // The new unit has to go to somebody who can hold it.
+    const to = signs || spender ? await someHolder(net, token) : undefined;
+    if (to && signs) return { proof: { by: 'issuer', to } };
+    if (to && spender) return { proof: { by: 'allowance', spender, to } };
+    if (supply <= most) return { why: 'Nothing shows that the promise is false' };
+    const { holders, held } = await largestHolders(net, token, most);
+    if (held > most) return { proof: { by: 'holders', holders } };
+    return {
+      why:
+        `There are ${pretty(supply)}, more than the promised ${pretty(most)}. But a claim has ` +
+        `room for ${holders.length} accounts, and the largest own ${pretty(held)} together`,
+    };
   };
-  return { ways, proofFor };
+  return { ways, against };
 }

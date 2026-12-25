@@ -22,6 +22,7 @@ import {
   type Net,
   type Network,
   type Party,
+  Refused,
   TESTNET,
   val,
 } from '../src/network.ts';
@@ -64,18 +65,34 @@ export class Pretend {
   hasContract = true;
   /** Whether testnet was reset, and the pot contract is gone with everything else. */
   wiped = false;
+  /** What the pot contract says to everybody, instead of an answer. */
+  potsSay: string | undefined;
+  /** What the clock of the network says. */
+  time = Math.floor(Date.now() / 1000);
+  /** The other tokens of the same issuer. */
+  siblings: string[] = [];
   readonly offers = new Map<string, string>();
   readonly allowances = new Map<string, bigint>();
   /** Whether it is so long ago that the network only remembers the allowances themselves. */
   forgetful = false;
   /** Who owns how much of the token. */
   readonly holders = new Map<string, string>();
-  readonly pots: { funder: string; refund_to: string; most: bigint; xlm: bigint; ends: bigint }[] =
-    [];
+  readonly pots: {
+    funder: string;
+    refund_to: string;
+    most: bigint;
+    xlm: bigint;
+    ends: bigint;
+    state?: unknown[];
+  }[] = [];
   /** Pots with these numbers are put away. Only a call finds them. */
   readonly away = new Set<number>();
   /** How many questions were asked so far. */
   asked = 0;
+  /** What Horizon was asked for so far. */
+  readonly urls: string[] = [];
+  /** Horizon has no answer to this. */
+  silent: RegExp | undefined;
   /** The transactions so far: what each did, in short. */
   readonly landed: string[][] = [];
   /** Runs right before transaction number `landed.length`. Others are faster sometimes. */
@@ -92,12 +109,19 @@ export class Pretend {
   async run<T>(task: () => Promise<T>): Promise<T> {
     const real = globalThis.fetch;
     globalThis.fetch = async (input) => {
-      const url = String(input);
-      const ghosts = url.includes('/offers') ? this.ghosts : undefined;
+      const url = new URL(String(input));
+      this.urls.push(url.href);
+      if (this.silent?.test(url.href)) return new Response('', { status: 400 });
+      const ghosts = url.pathname.endsWith('/offers') ? this.ghosts : undefined;
       if (ghosts) this.ghosts = undefined;
-      const records = this.#horizon(url, ghosts);
       const headers = { 'latest-ledger': ghosts ? '4999999' : '5000000' };
-      return Response.json({ _embedded: { records }, balances: this.#balances() }, { headers });
+      // Horizon answers in pages, and links to the next one even if there is none.
+      const all = this.#horizon(url.href, ghosts);
+      const first = Number(url.searchParams.get('cursor') ?? 0);
+      const records = all.slice(first, first + Number(url.searchParams.get('limit') ?? 10));
+      url.searchParams.set('cursor', String(first + records.length));
+      const page = { _links: { next: { href: url.href } }, _embedded: { records } };
+      return Response.json({ ...page, balances: this.#balances() }, { headers });
     };
     try {
       return await task();
@@ -132,12 +156,16 @@ export class Pretend {
       }));
     }
     if (url.includes('/accounts?asset=')) {
+      const line = { ...token, limit: '922337203685.4775807', is_authorized: true };
       return [...this.holders].map(([account_id, balance]) => ({
         account_id,
-        balances: [{ ...token, balance }],
+        balances: [{ ...line, balance }],
       }));
     }
     if (!url.includes('/assets')) return [];
+    if (!url.includes('asset_code')) {
+      return ['ROOM', ...this.siblings].map((asset_code) => ({ asset_code }));
+    }
     const none = '0.0000000';
     const [claimable_balances_amount, liquidity_pools_amount, contracts_amount] =
       Array(3).fill(none);
@@ -158,13 +186,17 @@ export class Pretend {
 
   // ---- What `Net` offers ----
 
-  ask<T>(question: (server: never) => Promise<T>): Promise<T> {
+  ask<T>(question: (server: never) => Promise<T>, _since?: number): Promise<T> {
     this.asked++;
     return question(this as never);
   }
 
   async account(address: string): Promise<AccountEntry | undefined> {
     return this.gone || address === this.nobody ? undefined : this.#entry();
+  }
+
+  async now(): Promise<{ ledger: number; time: number }> {
+    return { ledger: 5_000_000, time: this.time };
   }
 
   async ledger(): Promise<number> {
@@ -181,6 +213,8 @@ export class Pretend {
 
   async read(_: string, name: string, __: xdr.ScVal, number?: xdr.ScVal): Promise<unknown> {
     this.asked++;
+    if (this.wiped) throw new Refused('trying to get non-existing value for contract instance');
+    if (this.potsSay) throw new Refused(this.potsSay);
     return name === 'count' ? this.pots.length : this.#pot(scValToNative(number!));
   }
 
@@ -199,7 +233,7 @@ export class Pretend {
     const events = spenders.map((spender) => ({
       topic: [undefined, undefined, new Address(spender).toScVal()],
     }));
-    return { events, cursor: '' };
+    return { events, cursor: '', latestLedger: 5_000_000 };
   }
 
   async getLedgerEntries(...keys: xdr.LedgerKey[]) {

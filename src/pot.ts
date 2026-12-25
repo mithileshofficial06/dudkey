@@ -35,6 +35,16 @@ export interface Pot extends Terms {
   broken?: { finder: string; how: Proof['by']; at: number };
 }
 
+/** Whether the money is there and has to stay for now. `now` is the time of the ledger. */
+export const stands = ({ state, ends }: Pot, now: number) => state === 'open' && ends > now;
+
+/**
+ * Whether the money of a pot says today that nobody can make more: it has to stay, and it
+ * never promised fewer units than there are. Whatever counts money asks this and nothing else.
+ */
+export const vouches = (pot: Pot, supply: bigint, now: number) =>
+  stands(pot, now) && pot.most >= supply;
+
 export function potContract(net: Net): string {
   if (net.network.pot) return net.network.pot;
   throw new Error('The pot contract is only on testnet. It has not been audited.');
