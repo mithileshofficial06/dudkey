@@ -40,6 +40,23 @@ suite('the command line', () => {
     }
   });
 
+  test('says which option it does not know', () => {
+    const { status, stdout, stderr } = dudkey('find', 'USDC', '--pots', '5');
+    assert.equal(status, 1);
+    assert.equal(stdout, '');
+    assert.equal(stderr, `Unknown option '--pots'. "npm run dudkey" lists them all.\n`);
+  });
+
+  test('has every option in its help', () => {
+    const options = readFileSync(new URL('../src/commands/options.ts', import.meta.url), 'utf8');
+    const known = [...options.matchAll(/^\s+'?([a-z-]+)'?: \{ type: '/gm)].map(([, name]) => name);
+    assert.ok(known.length > 10);
+    const { stdout } = dudkey();
+    for (const name of known) {
+      if (name !== 'help') assert.match(stdout, new RegExp(`--${name}[ ,]`));
+    }
+  });
+
   test('says how a token is written', () => {
     const { status, stdout, stderr } = dudkey('find', 'USDC');
     assert.equal(status, 1);
