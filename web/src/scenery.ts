@@ -307,7 +307,9 @@ export class Scenery {
         const numbers =
           { sign: 0, office: 0.09, '101': 0.255, '102': 0.255, '103': 0.145, road: 0.27 }[stop] *
           wide;
-        const right = view.x + wide / 2 - numbers;
+        // The billboard comes into the picture beside room 103. The words end before it.
+        const poster = (stage.toPage(POSTER.x0 - 0.45, 0, POSTER.y).x - width / 2) * metres;
+        const right = view.x + Math.min(wide / 2 - numbers, stop === '103' ? poster : Infinity);
         this.#wires[stop].fit(
           (left + right) / 2,
           right - left,
