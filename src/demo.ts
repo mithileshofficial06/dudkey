@@ -15,7 +15,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from './attacks.ts';
+import { decide } from './decide.ts';
 import { find, inWords } from './find.ts';
+import { lootOf } from './market.ts';
 import {
   type Answer,
   Net,
@@ -27,7 +29,9 @@ import {
   val,
   xlmContract,
 } from './network.ts';
+import { DAY } from './plan.ts';
 import { deployPot, isWiped, openPot, potContract, readPots, refundPot } from './pot.ts';
+import { inspect } from './report.ts';
 import {
   type Room,
   SUPPLY,
@@ -52,7 +56,7 @@ type Name = 'OPENED' | 'BYBOOK' | 'SEALED';
 const NAMES: Name[] = ['OPENED', 'BYBOOK', 'SEALED'];
 const REWARD = 100n * 10_000_000n;
 const SMALL_CHANGE = 10_000_000n;
-const A_MONTH = 30 * 24 * 60 * 60;
+const A_YEAR = 365 * DAY;
 const TWO_MINUTES = 2 * 60;
 const ATTACKERS = 7;
 /** On the open token each claim can win a pot of its own. There is one more, for nobody. */
@@ -195,7 +199,7 @@ function moved(model: Prepared, name: Name, me: Party): Prepared {
 // ---- Money behind the promise, then the usual lock ----
 
 const now = Math.floor(Date.now() / 1000);
-const ends = now + A_MONTH;
+const ends = now + A_YEAR;
 const terms = (from: Party, xlm: bigint, end = ends) => ({
   funder: from.address,
   refundTo: banker.address,
@@ -387,6 +391,20 @@ const refund = await patiently('refund', giveBack);
 say(`\nNobody won the last pot of OPENED in time, so its money went back: ${at(refund.hash)}`);
 mustNot('OPENED, money back twice', await giveBack(), /contract 108/);
 
+// ---- What somebody is told who has to decide ----
+
+say('\nAn exchange asks whether to list them. The money has to stay for 30 days at least:');
+const decisions: { name: string; yes: boolean; why: string }[] = [];
+for (const name of ['BYBOOK', 'SEALED', 'BACKED']) {
+  const { token } = shops[name]!;
+  const [report, loot] = await Promise.all([inspect(net, token), lootOf(net, token)]);
+  const { yes, rules } = decide(report, { days: 30, loot });
+  const why = rules.flatMap((rule) => (rule.ok === yes ? [rule.why] : [])).join('. ');
+  decisions.push({ name, yes, why });
+  say(`  ${name}  ${yes ? 'yes' : 'no '}  ${why}`);
+  if (yes === (name === 'BYBOOK')) wrong.push(`${name}: the exchange was told the wrong thing`);
+}
+
 const failed = [...rows.values()].filter(({ answers }) => answers.SEALED?.hash).length;
 say(
   `\n${rows.size} attacks on SEALED, none worked. ${failed} of them failed on the ledger itself.`,
@@ -404,6 +422,7 @@ const record = {
   attacks: [...rows.values()],
   warranty: { contract: contracts.warranty, trades },
   refund: refund.hash!,
+  decisions,
 };
 const folder = process.argv.includes('--save') ? 'evidence' : '.dudkey';
 const place = new URL(`../${folder}/`, import.meta.url);
@@ -456,6 +475,12 @@ ${trades.map(({ what, hash }) => `- [${what}](${at(hash)})`).join('\n')}
 Somebody put 1 XLM behind OPENED for two minutes, and nobody claimed it. Before the end the
 contract kept the money. After that [it went back](${at(refund)}), and a second time
 the contract refused.
+
+## What an exchange is told
+
+[The rule](../src/decide.ts) that \`npm run dudkey check\` uses, for money that has to stay for 30 days:
+
+${decisions.map(({ name, yes, why }) => `- ${name}: **${yes ? 'yes' : 'no'}**. ${why}.`).join('\n')}
 
 ## The attacks
 
