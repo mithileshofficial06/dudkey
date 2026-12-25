@@ -73,9 +73,13 @@ function run(scenery: Scenery): void {
     // nothing moves, two will do.
     if (passed < (pace.still && walk.rests ? 500 : 1000 / 75)) return;
     last = now;
-    const step = Math.min(passed / 1000, 1 / 20);
-    walk.move(step);
-    scenery.move(walk.at, walk.speed, now / 1000, step);
+    // Springs need small steps. A slow computer makes several of them for each picture,
+    // so that nothing takes longer there.
+    for (let left = Math.min(passed / 1000, 0.5); left > 0; left -= 1 / 20) {
+      const step = Math.min(left, 1 / 20);
+      walk.move(step);
+      scenery.move(walk.at, walk.speed, now / 1000, step);
+    }
     if (walk.at > 3.5) placeBillboard();
     if (pace.still) return sketch();
     scenery.draw(now / 1000);
