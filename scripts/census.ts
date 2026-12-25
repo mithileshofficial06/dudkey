@@ -8,6 +8,9 @@
  * This script collects candidates from all of them, and then asks the network
  * which ones are true today.
  *
+ * Contracts that nobody used for months are in other files, the hot archive.
+ * Those are not read.
+ *
  *   node scripts/census.ts [number of buckets, for a quick try]
  *
  * Nothing is stored on disk except the result, data/mainnet-census.json.

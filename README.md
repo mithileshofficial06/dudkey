@@ -77,7 +77,9 @@ One call reads a pot: who promised what, how much is behind it, and whether it w
 wallet or an exchange can show that next to the token.
 
 **Who it is for:** teams that issue a token with a fixed supply and have to be believed, and
-the exchanges and holders who have to believe them.
+the exchanges and holders who have to believe them. 120,040 tokens that somebody holds have a
+locked issuer, 2,953 of them with a hundred holders or more. So far that lock is all their
+teams can show.
 
 ## How to run
 

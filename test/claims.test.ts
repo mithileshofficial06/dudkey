@@ -37,6 +37,8 @@ suite('the census', () => {
 
   test('is told right in the README', () => {
     const [all] = census.tokens;
+    const { locked } = census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === 100)!;
+    assert.ok(readme.includes(`${count(locked)} of them with a hundred holders or more`));
     const obeyed = by('admin').filter(({ ways }) => ways.every(({ way }) => way !== 'offer'));
     assert.ok(readme.includes(`Their issuer is locked | ${count(all!.locked)} |`));
     assert.ok(readme.includes(`Their issuer was deleted | ${count(all!.gone)} |`));
