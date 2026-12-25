@@ -1,8 +1,7 @@
 /** The pot contract: money behind the promise that no more of a token will be made. */
 
-import { type Asset, xdr } from '@stellar/stellar-sdk';
-import testnet from '../deployments/testnet.json' with { type: 'json' };
-import { type Net, invoke, val } from './network.ts';
+import { Address, Asset, Contract, Operation, hash, xdr } from '@stellar/stellar-sdk';
+import { type Answer, type Net, type Party, invoke, val } from './network.ts';
 import { contractOf } from './token.ts';
 
 /** How somebody shows that more can still be made. */
@@ -37,10 +36,31 @@ export interface Pot extends Terms {
 }
 
 export function potContract(net: Net): string {
-  if (net.network.name !== 'testnet') {
-    throw new Error('The pot contract is only on testnet. It has not been audited.');
-  }
-  return testnet.pot;
+  if (net.network.pot) return net.network.pot;
+  throw new Error('The pot contract is only on testnet. It has not been audited.');
+}
+
+/** Testnet is wiped a few times a year, and the contract with it. */
+export async function isWiped(net: Net): Promise<boolean> {
+  const instance = new Contract(potContract(net)).getFootprint();
+  return (await net.ask((server) => server.getLedgerEntries(instance))).entries.length === 0;
+}
+
+/** Puts a new pot contract on the network. It has no owner, so it does not matter who pays. */
+export async function deployPot(net: Net, payer: Party, wasm: Uint8Array) {
+  const mustWork = (what: string, answer: Answer) => {
+    if (!answer.ok) throw new Error(`${what}: ${answer.said}`);
+    return answer;
+  };
+  const upload = mustWork('upload', await net.call(payer, Operation.uploadContractWasm({ wasm })));
+  const create = Operation.createCustomContract({
+    address: new Address(payer.address),
+    wasmHash: hash(wasm),
+    constructorArgs: [val.address(Asset.native().contractId(net.network.passphrase))],
+  });
+  const created = mustWork('create', await net.call(payer, create));
+  net.network.pot = String(created.value);
+  return { pot: net.network.pot, upload, created };
 }
 
 export function openPot(net: Net, token: Asset, terms: Terms): xdr.Operation {

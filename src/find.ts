@@ -1,6 +1,6 @@
 /** Finds every way in which more of a token can still be made. */
 
-import { Address, type Asset, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { Address, type Asset, Contract, type rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from './amount.ts';
 import { type AccountEntry, type Net, accountKey, sleep } from './network.ts';
 import { contractOf, issuerOf } from './token.ts';
@@ -149,13 +149,7 @@ export function tiedUp({ num_sub_entries, ext }: AccountEntry): bigint {
 }
 
 async function readIssuer(net: Net, token: Asset) {
-  const instance = xdr.LedgerKey.contractData(
-    new xdr.LedgerKeyContractData({
-      contract: new Address(contractOf(net, token)).toScAddress(),
-      key: xdr.ScVal.scvLedgerKeyContractInstance(),
-      durability: xdr.ContractDataDurability.persistent,
-    }),
-  );
+  const instance = new Contract(contractOf(net, token)).getFootprint();
   const { entries, latestLedger } = await net.ask((server) =>
     server.getLedgerEntries(accountKey(issuerOf(token)), instance),
   );

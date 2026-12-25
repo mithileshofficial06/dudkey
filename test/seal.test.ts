@@ -188,6 +188,9 @@ suite('what the seal refuses before it changes anything', () => {
   refuses('a pot that the issuer cannot pay', /needs 0.5 more XLM/, (room) => {
     room.balance = REWARD + 20_000_000n;
   });
+  refuses('a pot whose contract is gone', /The pot contract is gone/, (room) => {
+    room.wiped = true;
+  });
   refuses('a key that does not count', /swap: tx_bad_auth/, (room) => {
     room.signers.delete(room.issuer);
   });

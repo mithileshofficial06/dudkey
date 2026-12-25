@@ -9,13 +9,13 @@
  * fails if a single answer is not the expected one.
  */
 
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';
 import { fromUnits } from './amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from './attacks.ts';
 import { find, inWords } from './find.ts';
 import { type Answer, Net, type Party, type Prepared, TESTNET, own } from './network.ts';
-import { openPot, potContract, readPots } from './pot.ts';
+import { deployPot, isWiped, openPot, potContract, readPots } from './pot.ts';
 import { type Room, SUPPLY, crowd, furnish, lockByTheBook, must } from './rooms.ts';
 import { seal } from './seal.ts';
 import { contractOf, issuerOf } from './token.ts';
@@ -51,6 +51,12 @@ say('Dudkey on testnet. Every line stands for real transactions.\n');
 
 const banker = own(Keypair.random());
 await net.fund(banker.address);
+if (await isWiped(net)) {
+  const code = await readFile(new URL('../artifacts/dudkey_pot.wasm', import.meta.url));
+  const { pot, created } = await deployPot(net, banker, code);
+  note('The pot contract, again', created);
+  say(`Testnet was wiped, so the pot contract is back at a new place:\n${pot}\n`);
+}
 const payers = [0, 1, 2].map(() => own(Keypair.random())) as [Party, Party, Party];
 must(
   'payers',

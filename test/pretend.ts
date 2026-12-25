@@ -41,6 +41,8 @@ export class Pretend {
   ghosts: Map<string, string> | undefined;
   admin = this.issuer;
   hasContract = true;
+  /** Whether testnet was reset, and the pot contract is gone with everything else. */
+  wiped = false;
   readonly offers = new Map<string, string>();
   readonly allowances = new Map<string, bigint>();
   readonly pots: { funder: string; refund_to: string; most: bigint; xlm: bigint; ends: bigint }[] =
@@ -151,7 +153,9 @@ export class Pretend {
       if (key.value.key.type === 'scvLedgerKeyContractInstance') {
         const storage = [{ key: val.variant('Admin'), val: new Address(this.admin).toScVal() }];
         const instance = { type: 'scvContractInstance', value: { storage } };
-        return this.hasContract ? { type: 'contractData', value: { val: instance } } : [];
+        const isToken = String(Address.fromScAddress(key.value.contract)) !== TESTNET.pot;
+        const isThere = isToken ? this.hasContract : !this.wiped;
+        return isThere ? { type: 'contractData', value: { val: instance } } : [];
       }
       const { spender } = scValToNative(key.value.key)[1];
       const amount = this.allowances.get(spender);

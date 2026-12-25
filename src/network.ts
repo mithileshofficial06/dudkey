@@ -17,6 +17,7 @@ import {
   scValToNative,
   xdr,
 } from '@stellar/stellar-sdk';
+import testnet from '../deployments/testnet.json' with { type: 'json' };
 
 export interface Network {
   name: 'testnet' | 'mainnet';
@@ -26,6 +27,8 @@ export interface Network {
   horizon: string;
   explorer: string;
   friendbot?: string;
+  /** Where the pot contract is. */
+  pot?: string;
 }
 
 export const TESTNET: Network = {
@@ -35,6 +38,7 @@ export const TESTNET: Network = {
   horizon: 'https://horizon-testnet.stellar.org',
   explorer: 'https://stellar.expert/explorer/testnet',
   friendbot: 'https://friendbot.stellar.org',
+  pot: testnet.pot,
 };
 
 export const MAINNET: Network = {

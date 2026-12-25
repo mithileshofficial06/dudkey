@@ -6,6 +6,7 @@
  */
 
 import { Keypair, Operation } from '@stellar/stellar-sdk';
+import potCode from '../../artifacts/dudkey_pot.wasm?url';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from '../../src/attacks.ts';
 import { type Findings, find, supplyOf } from '../../src/find.ts';
 import {
@@ -19,7 +20,15 @@ import {
   own,
   sleep,
 } from '../../src/network.ts';
-import { type Pot, claimPot, openPot, potContract, readPots } from '../../src/pot.ts';
+import {
+  type Pot,
+  claimPot,
+  deployPot,
+  isWiped,
+  openPot,
+  potContract,
+  readPots,
+} from '../../src/pot.ts';
 import { type Room, SUPPLY, furnish, lockByTheBook, must } from '../../src/rooms.ts';
 import { type Step, seal } from '../../src/seal.ts';
 import { contractOf, issuerOf, parseToken } from '../../src/token.ts';
@@ -105,6 +114,12 @@ export class Stay {
     const write = (what: string, answer: Answer) => this.#write(what, must(what, answer));
     next('Filling a purse from the testnet tap');
     await net.fund(this.#banker.address);
+    if (await isWiped(net)) {
+      next('Putting the pot contract back after a reset of testnet');
+      const code = await (await fetch(potCode)).arrayBuffer();
+      const { created } = await deployPot(net, this.#banker, new Uint8Array(code));
+      write('Pot contract', created);
+    }
     next('Opening accounts');
     const [a, b, guest1, guest2] = [0, 1, 2, 3].map(() => own(Keypair.random())) as [
       Party,

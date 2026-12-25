@@ -7,38 +7,27 @@
 
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
-import { Address, Asset, Keypair, Operation } from '@stellar/stellar-sdk';
-import { Net, TESTNET, own, val } from '../src/network.ts';
+import { Keypair } from '@stellar/stellar-sdk';
+import { Net, TESTNET, own } from '../src/network.ts';
+import { deployPot } from '../src/pot.ts';
 
 const net = new Net(TESTNET);
 const wasm = await readFile(new URL('../artifacts/dudkey_pot.wasm', import.meta.url));
-const wasmHash = createHash('sha256').update(wasm).digest();
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 const deployer = own(Keypair.random());
 await net.fund(deployer.address);
+const { pot, upload, created } = await deployPot(net, deployer, wasm);
 
-const upload = await net.call(deployer, Operation.uploadContractWasm({ wasm }));
-if (!upload.ok) throw new Error(`upload: ${upload.said}`);
-
-const create = await net.call(
-  deployer,
-  Operation.createCustomContract({
-    address: new Address(deployer.address),
-    wasmHash,
-    constructorArgs: [val.address(Asset.native().contractId(TESTNET.passphrase))],
-  }),
-);
-if (!create.ok) throw new Error(`create: ${create.said}`);
-
-const pot = String(create.value);
-const onLedger = createHash('sha256').update(await net.server.getContractWasmByContractId(pot));
-if (onLedger.digest('hex') !== wasmHash.toString('hex')) throw new Error('not the same code');
+const wasmHash = sha256(wasm);
+const onLedger = await net.server.getContractWasmByContractId(pot);
+if (sha256(onLedger) !== wasmHash) throw new Error('not the same code');
 
 const record = {
   pot,
-  wasmHash: wasmHash.toString('hex'),
+  wasmHash,
   uploadTx: upload.hash,
-  createTx: create.hash,
+  createTx: created.hash,
   deployedAt: new Date().toISOString(),
 };
 await writeFile(

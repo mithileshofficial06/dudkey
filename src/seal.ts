@@ -14,7 +14,7 @@ import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stell
 import { fromUnits, pretty } from './amount.ts';
 import { HALF_XLM, type Way, find, inWords, supplyOf, tiedUp } from './find.ts';
 import type { Answer, Net, Party } from './network.ts';
-import { type Terms, openPot, readPots } from './pot.ts';
+import { type Terms, isWiped, openPot, readPots } from './pot.ts';
 import { approve, deployContract, issuerOf, parseToken } from './token.ts';
 
 /** Covers the fees of everything before the lock, and then some. */
@@ -66,6 +66,8 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   // After an interrupted run the new key is in place, and the pot may be there too.
   const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
   let { pot } = options;
+  if (pot && (await isWiped(net)))
+    throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
   if (pot && resumed && (await isOpen(net, token, { ...pot, refundTo }))) pot = undefined;
   if (pot) {
     if (pot.most !== undefined) await promise(net, token, pot.most);
