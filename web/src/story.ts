@@ -3,6 +3,7 @@
 import { pretty } from '../../src/amount.ts';
 import type { Findings, Way } from '../../src/find.ts';
 import type { Step } from '../../src/seal.ts';
+import { $, away, change, el, line, rounded, shorten, sorry, waiting } from './parts.ts';
 import type { Look } from './scene/props.ts';
 import type { Scenery } from './scenery.ts';
 import type { Entry, Item, Outcome, RoomNumber, Stay } from './stay.ts';
@@ -14,8 +15,6 @@ const network = () =>
   });
 // It loads while the visitor looks at the sign. If that fails, whoever needs it asks again.
 network().catch(() => {});
-
-const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 
 const FOBS: Record<RoomNumber, { colour: string; ink: string }> = {
   '101': { colour: '#d9a13b', ink: '#3a2210' },
@@ -324,7 +323,7 @@ export class Story {
     found.replaceChildren(el('p', { className: 'waits' }, el('span', {}, 'Reading the ledger')));
     try {
       const { look } = await network();
-      const { code, issuer, findings } = await look(text.trim());
+      const { code, issuer, findings } = await look(text);
       if (turn !== this.#looked) return;
       this.#show(code, issuer, findings);
     } catch (error) {
@@ -392,7 +391,6 @@ const NEXT = {
 
 /** A way in, in as few words as fit below a key. */
 function shortly(way: Way): string {
-  const short = (address: string) => `${address.slice(0, 4)}...${address.slice(-4)}`;
   switch (way.way) {
     case 'sign':
       return way.signers.length > 1
@@ -401,11 +399,11 @@ function shortly(way: Way): string {
     case 'reopen':
       return 'The deleted issuer can come back';
     case 'admin':
-      return `Contract ${short(way.who)} may mint`;
+      return `Contract ${shorten(way.who)} may mint`;
     case 'offer':
-      return `Offer: ${round(way.amount)} more for ${Number(way.price)} ${way.wants.split(':')[0]} each`;
+      return `Offer: ${rounded(way.amount)} more for ${Number(way.price)} ${way.wants.split(':')[0]} each`;
     case 'allowance':
-      return `${short(way.spender)} may take ${round(way.amount)}`;
+      return `${shorten(way.spender)} may take ${rounded(way.amount)}`;
   }
 }
 
@@ -433,49 +431,4 @@ function lookOf(way: Way): Look {
     teeth,
     fob: { colour: '#b5482f', ink: '#fbf1dc', big: '103', small },
   };
-}
-
-// ---- Small pieces of page ----
-
-type Child = string | Node;
-
-function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<HTMLElementTagNameMap[K]> = {},
-  ...children: Child[]
-): HTMLElementTagNameMap[K] {
-  const element = Object.assign(document.createElement(tag), props);
-  element.append(...children);
-  return element;
-}
-
-const away = (href: string, text: string) =>
-  el('a', { href, target: '_blank', rel: 'noopener' }, text);
-
-/** One line in a log: what happened, and where to look it up. */
-function line(what: string, { ok, link }: { ok: boolean; link?: string }): HTMLElement {
-  const word = ok ? 'done' : 'refused';
-  const end = link ? away(link, ok ? 'proof' : 'refused') : el('span', {}, word);
-  if (!ok) end.className = 'no';
-  return el('li', {}, el('span', {}, what), end);
-}
-
-const waiting = (what: string) =>
-  el('li', { className: 'waits' }, el('span', {}, what), el('span', {}, ''));
-
-function sorry(error: unknown, hint: string): HTMLElement {
-  const said = el('span', { className: 'duds' }, `${(error as Error).message}. `);
-  return el('li', { className: 'none' }, el('span', {}, said, hint));
-}
-
-/** A large amount without its small change. */
-const round = (units: bigint) => pretty(units > 10n ** 10n ? units - (units % 10n ** 7n) : units);
-
-function change(element: HTMLElement, text: string): void {
-  if (element.textContent === text) return;
-  element.textContent = text;
-  element.classList.remove('changed');
-  // Reading the width makes the browser notice that the class was gone.
-  void element.offsetWidth;
-  element.classList.add('changed');
 }

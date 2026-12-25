@@ -6,32 +6,14 @@
  */
 
 import { Keypair, Operation } from '@stellar/stellar-sdk';
-import potCode from '../../artifacts/dudkey_pot.wasm?url';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from '../../src/attacks.ts';
 import { type Findings, find, supplyOf } from '../../src/find.ts';
-import {
-  type Answer,
-  MAINNET,
-  Net,
-  type Network,
-  type Party,
-  type Prepared,
-  TESTNET,
-  own,
-  sleep,
-} from '../../src/network.ts';
-import {
-  type Pot,
-  claimPot,
-  deployPot,
-  isWiped,
-  openPot,
-  potContract,
-  readPots,
-} from '../../src/pot.ts';
+import { type Answer, type Party, type Prepared, TESTNET, own, sleep } from '../../src/network.ts';
+import { type Pot, claimPot, openPot, potContract, readPots } from '../../src/pot.ts';
 import { type Room, SUPPLY, furnish, lockByTheBook, must } from '../../src/rooms.ts';
 import { type Step, seal } from '../../src/seal.ts';
 import { contractOf, issuerOf, parseToken } from '../../src/token.ts';
+import { brisk, mainnet, restorePot } from './nets.ts';
 
 export type Item = 'master' | 'coSigner' | 'letter' | 'partner' | 'coin' | 'locksmith';
 export type RoomNumber = '101' | '102';
@@ -53,16 +35,13 @@ const TRIES: Record<Item, { name: string; open: string; empty: string }> = {
   },
 };
 
-/** A visitor should not have to wait as long as a script for a network that is gone. */
-const brisk = (network: Network) => Object.assign(new Net(network), { patience: 6 });
-const MAIN = brisk(MAINNET);
-
 /** Looks at any token of the real network. Only reads. */
 export async function look(
   text: string,
 ): Promise<{ code: string; issuer: string; findings: Findings }> {
   const token = parseToken(text);
-  return { code: token.getCode(), issuer: issuerOf(token), findings: await find(MAIN, token) };
+  const findings = await find(await mainnet(), token);
+  return { code: token.getCode(), issuer: issuerOf(token), findings };
 }
 
 export interface Entry {
@@ -114,12 +93,12 @@ export class Stay {
     const write = (what: string, answer: Answer) => this.#write(what, must(what, answer));
     next('Filling a purse from the testnet tap');
     await net.fund(this.#banker.address);
-    if (await isWiped(net)) {
-      next('Putting the pot contract back after a reset of testnet');
-      const code = await (await fetch(potCode)).arrayBuffer();
-      const { created } = await deployPot(net, this.#banker, new Uint8Array(code));
-      write('Pot contract', created);
-    }
+    const back = await restorePot(
+      net,
+      async () => this.#banker,
+      () => next('Putting the pot contract back after a reset of testnet'),
+    );
+    if (back) write('Pot contract', back);
     next('Opening accounts');
     const [a, b, guest1, guest2] = [0, 1, 2, 3].map(() => own(Keypair.random())) as [
       Party,

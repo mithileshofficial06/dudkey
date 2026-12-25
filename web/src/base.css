@@ -1,0 +1,175 @@
+/* What both pages share: the typefaces, the paint, the arrows and the logs. */
+
+@font-face {
+  font-family: 'League Gothic';
+  src: url('./fonts/league-gothic.woff2') format('woff2');
+  font-display: block;
+}
+@font-face {
+  font-family: 'Dudkey Engraved';
+  src: url('./fonts/dudkey-engraved.woff2') format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Dudkey Engraved Wide';
+  src: url('./fonts/dudkey-engraved-wide.woff2') format('woff2');
+  font-display: swap;
+}
+
+:root {
+  --ink: #1b2426;
+  --cream: #f6ead2;
+  --butter: #ffd98a;
+  --coral: #c24a30;
+  --mint: #a9dcc9;
+  --neon: #ff5a3a;
+  /* Links, refusals and dotted lines, as they look on dark ground. */
+  --link: var(--butter);
+  --bad: var(--neon);
+  --dots: rgb(246 234 210 / 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+p,
+h1,
+h2,
+h3,
+ol,
+ul,
+dl,
+dd,
+pre {
+  margin: 0;
+  padding: 0;
+}
+h3 {
+  text-wrap: balance;
+}
+ol,
+ul {
+  list-style: none;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 3px solid var(--butter);
+  outline-offset: 3px;
+}
+
+/* An arrow like the one on the road sign. */
+.arrow {
+  --tip: 0.95em;
+  display: inline-block;
+  padding: 0.5em calc(var(--tip) + 0.75em) 0.42em 1.05em;
+  border: 0;
+  border-radius: 0;
+  background: var(--coral);
+  color: #fff6e4;
+  font-family: 'Dudkey Engraved Wide', 'Dudkey Engraved', sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--tip)) 0,
+    100% 50%,
+    calc(100% - var(--tip)) 100%,
+    0 100%
+  );
+  transition:
+    padding 0.18s,
+    background 0.18s;
+}
+.arrow:hover {
+  padding-right: calc(var(--tip) + 1.35em);
+  background: #d65a3c;
+}
+.arrow:active {
+  background: #a93d26;
+}
+.arrow:focus-visible {
+  outline: none;
+  background: var(--butter);
+  color: var(--ink);
+}
+.arrow[disabled] {
+  background: #5d4a41;
+  color: #cbbfa9;
+  cursor: default;
+  padding-right: calc(var(--tip) + 0.75em);
+}
+.arrow.quiet {
+  background: #2b5c5e;
+}
+.arrow.quiet:hover {
+  background: #35706f;
+}
+.arrow.quiet:focus-visible {
+  background: var(--butter);
+}
+.log {
+  font-size: 0.86em;
+  line-height: 1.5;
+}
+.log li {
+  break-inside: avoid;
+  display: flex;
+  gap: 0.6em;
+  justify-content: space-between;
+}
+.log li::before {
+  content: '';
+  order: 2;
+  flex: 1;
+  border-bottom: 1px dotted var(--dots);
+  transform: translateY(-0.38em);
+  min-width: 1em;
+}
+.log li > :last-child {
+  order: 3;
+}
+.log .none::before {
+  display: none;
+}
+.waits > :last-child::after {
+  content: '...';
+  animation: wait 1.2s steps(4, jump-none) infinite;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  width: 0;
+}
+@keyframes wait {
+  to {
+    width: 1.1em;
+  }
+}
+.log a {
+  color: var(--link);
+  white-space: nowrap;
+}
+.log .no,
+.duds {
+  color: var(--bad);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow {
+    transition: none;
+  }
+}
