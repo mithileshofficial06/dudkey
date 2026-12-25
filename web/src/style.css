@@ -470,6 +470,10 @@ main {
     inset 0 0 0 3px rgb(27 36 38 / 0.55),
     0 6px 14px rgb(0 0 0 / 0.35);
 }
+/* Without a width, Safari makes it as wide as the whole sign. */
+.signs svg {
+  width: 100%;
+}
 .signs b {
   display: block;
   font:
