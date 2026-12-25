@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits } from './amount.ts';
-import { type Promised, promiseOf } from './census.ts';
+import { type Namesake, type Promised, namesakeOf, promiseOf } from './census.ts';
 import { type Findings, type Way, find, inWords, statsOf } from './find.ts';
 import { type Net, type Network, Refused } from './network.ts';
 import { type Pot, isWiped, readPots, vouches } from './pot.ts';
@@ -35,6 +35,8 @@ export interface Report extends Findings {
   time: number;
   supply: bigint;
   trustlines: number;
+  /** Another token with the same name and more holders, as of the last count. */
+  namesake?: Namesake | undefined;
   /** What the website of its team promises, as of the last count. */
   promised?: Promised | undefined;
   /** The money that says today that nobody can make more. */
@@ -65,7 +67,7 @@ export async function inspect(net: Net, token: Asset, spenders: string[] = []): 
   const issuer = issuerOf(token);
   const name = `${token.getCode()}:${issuer}`;
   const { census } = net.network;
-  const supply = stats?.supply ?? 0n;
+  const { supply, trustlines } = stats ?? { supply: 0n, trustlines: 0 };
   const said = {
     backing: backingOf(pots, issuer, supply, time),
     breaches: pots.filter(({ funder, state }) => funder === issuer && state === 'broken').length,
@@ -77,7 +79,8 @@ export async function inspect(net: Net, token: Asset, spenders: string[] = []): 
     verdict: judge({ ...findings, ...said }),
     time,
     supply,
-    trustlines: stats?.trustlines ?? 0,
+    trustlines,
+    namesake: census && namesakeOf(census, name, trustlines),
     promised: census && promiseOf(census, name),
     ...said,
     pots,

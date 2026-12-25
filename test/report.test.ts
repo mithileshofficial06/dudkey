@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { type TestContext, suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
+import type { Census } from '../src/census.ts';
 import { HOLDERS_AT_ONCE, type Way } from '../src/find.ts';
 import { MAINNET, type Net, TESTNET } from '../src/network.ts';
 import { type Pot, readPots, stands } from '../src/pot.ts';
@@ -244,6 +245,21 @@ suite('the report', () => {
     assert.deepEqual(JSON.parse(toJson(report)).promised, found);
     room.network.census = COUNT;
     assert.equal((await read(room)).promised, undefined);
+  });
+
+  test('warns of a name that belongs to a larger token, however it is written', async () => {
+    const room = new Pretend();
+    const known = { token: `Room:${Keypair.random().publicKey()}`, holders: 5 };
+    const namesake = async (names?: Census['names']) => {
+      room.network.census = { ...COUNT, ...(names && { names }) };
+      return (await read(room)).namesake;
+    };
+    // This one has four holders.
+    assert.deepEqual(await namesake({ ROOM: known }), known);
+    assert.equal(await namesake({ ROOM: { ...known, holders: 4 } }), undefined);
+    assert.equal(await namesake({ ROOM: { token: `ROOM:${room.issuer}`, holders: 5 } }), undefined);
+    assert.equal(await namesake({ OTHER: known }), undefined);
+    assert.equal(await namesake(), undefined);
   });
 
   test('says each way in plain words', async () => {

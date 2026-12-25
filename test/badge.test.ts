@@ -128,6 +128,13 @@ suite('the badge', () => {
     }
   });
 
+  test('says so if far more accounts hold another token with that name', () => {
+    const namesake = { token: 'USDC:GOTHER', holders: 1_021_333 };
+    const svg = badge(report('locked', 'USDC', { network: 'mainnet', namesake }));
+    assert.match(svg, /money on it\. Not the USDC with 1,021,333 holders\. Made by G/);
+    assert.doesNotMatch(svg, /GOTHER/);
+  });
+
   test('is one picture that loads nothing and needs no font', () => {
     const svg = badge(report('open'));
     assert.match(svg, /^<svg [^>]*viewBox="0 0 \d+ 72"/);
@@ -143,7 +150,8 @@ suite('the badge', () => {
   });
 
   test('has a letter for everything it may have to write', () => {
-    const texts = VERDICTS.map((verdict) => badge(report(verdict)));
+    const namesake = { token: 'ROOM:GOTHER', holders: 1_234_567_890 };
+    const texts = VERDICTS.map((verdict) => badge(report(verdict, 'ROOM', { namesake })));
     const code = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
     const words = texts.map((svg) => /<title>(.*)<\/title>/.exec(svg)![1]).join('');
     const missing = [...`${words.toUpperCase()}${code}.,`].filter(
