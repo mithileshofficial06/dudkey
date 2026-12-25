@@ -3,9 +3,9 @@
  * outlined letters, so it looks the same everywhere and loads nothing.
  *
  * A picture outlives what it shows, and anybody can give a token the name of another one.
- * So every badge carries who made the token, on which network, and the day we looked. If far
- * more accounts hold another one with that name, it says so. And it says what we found, not what
- * we hope: "no key found", never "no more can be made".
+ * So every badge carries who made the token, on which network, and the day we looked. Whoever
+ * borrows the name of a larger token gets a warning on it, and never the green one. And it says
+ * what we found, not what we hope: "no key found", never "no more can be made".
  */
 
 import { pretty } from './amount.ts';
@@ -88,11 +88,13 @@ export function badge(report: Report): string {
   const { token, network, time, verdict, ledger, namesake } = report;
   const maker = shorten(issuerOf(parseToken(token)));
   const code = token.split(':')[0]!;
-  const other = namesake ? `Not the ${code} with ${thousands(namesake.holders)} holders. ` : '';
-  const third = `${other}Made by ${maker} on ${network}. Seen on ${day(time)}`;
+  const made = `Made by ${maker} on ${network}. Seen on ${day(time)}`;
+  const [found, money] = badgeWords(report);
   return tag(
-    [...badgeWords(report), third],
-    PAINT[verdict],
+    namesake
+      ? [found, `Not the ${code} with ${thousands(namesake.holders)} holders`, `${money}. ${made}`]
+      : [found, money, made],
+    namesake && PAINT[verdict] === TEAL ? PAPER : PAINT[verdict],
     `At ledger ${ledger}, by Dudkey`,
     code,
   );

@@ -128,11 +128,22 @@ suite('the badge', () => {
     }
   });
 
-  test('says so if far more accounts hold another token with that name', () => {
+  test('warns of a token that borrows the name of a larger one', () => {
     const namesake = { token: 'USDC:GOTHER', holders: 1_021_333 };
-    const svg = badge(report('locked', 'USDC', { network: 'mainnet', namesake }));
-    assert.match(svg, /money on it\. Not the USDC with 1,021,333 holders\. Made by G/);
-    assert.doesNotMatch(svg, /GOTHER/);
+    const backing = { issuer: 100n * XLM, others: 0n };
+    const [real, fake] = [{}, { namesake }].map((change) =>
+      badge(report('sealed', 'USDC', { network: 'mainnet', backing, ...change })),
+    ) as [string, string];
+    assert.match(real, /<title>No key to USDC found\. Its issuer pays 100 XLM/);
+    assert.match(
+      fake,
+      /<title>No key to USDC found\. Not the USDC with 1,021,333 holders\. Its issuer pays 100 XLM/,
+    );
+    assert.doesNotMatch(fake, /GOTHER/);
+    // The green one is for the others.
+    const colour = (svg: string) => /<path fill="(#\w+)"/.exec(svg)![1];
+    assert.equal(colour(fake), colour(badge(report('locked'))));
+    assert.notEqual(colour(fake), colour(real));
   });
 
   test('is one picture that loads nothing and needs no font', () => {
