@@ -1,6 +1,6 @@
 /** The count of the whole mainnet ledger. It is made by scripts/census.ts. */
 
-import { pretty } from './amount.ts';
+import { pretty, toUnits } from './amount.ts';
 
 export interface Census {
   /** The ledger that was read. */
@@ -12,10 +12,10 @@ export interface Census {
   /** Tokens whose issuer is locked, and of which more can be made all the same. */
   leaking: { token: string; holders: number; ways: { way: string; spender?: string }[] }[];
   /**
-   * Tokens with a hundred holders or more whose own team says, in a file on its website, that
-   * there will never be more than `most`. If the issuer is not locked, it can make more.
+   * Tokens with a hundred holders or more whose team says, in a file on its website, that there
+   * will never be more than `most`. Nothing holds it to that, and some have a larger supply.
    */
-  promised?: { token: string; holders: number; most: string; locked: boolean }[];
+  promised: { token: string; site: string; most: string; supply: string; locked: boolean }[];
 }
 
 /** Who may take units of a token from its locked issuer, as far as this count knows. */
@@ -23,6 +23,12 @@ export const spendersAt = ({ leaking }: Census, token: string): string[] =>
   leaking
     .filter((one) => one.token === token)
     .flatMap(({ ways }) => ways.flatMap(({ spender }) => spender ?? []));
+
+/** The most units that there will ever be, says the website of the token's team. */
+export function promiseOf({ promised }: Census, token: string): bigint | undefined {
+  const found = promised.find((one) => one.token === token);
+  return found && toUnits(found.most);
+}
 
 /** The numbers that people care about, in words. */
 export function summary({ tokens, leaking, entriesRead, readAt }: Census) {

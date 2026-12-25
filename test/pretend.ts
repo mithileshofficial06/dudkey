@@ -15,6 +15,7 @@ import {
   scValToNative,
 } from '@stellar/stellar-sdk';
 import { fromUnits } from '../src/amount.ts';
+import type { Census } from '../src/census.ts';
 import {
   type AccountEntry,
   type Answer,
@@ -26,6 +27,16 @@ import {
 } from '../src/network.ts';
 
 const DONE: Answer = { ok: true, hash: 'hash', said: 'success' };
+
+/** A count of the ledger that found nothing. */
+export const COUNT: Census = {
+  ledger: 1,
+  readAt: '2026-12-25T00:00:00Z',
+  entriesRead: 0,
+  tokens: [],
+  leaking: [],
+  promised: [],
+};
 
 export class Pretend {
   readonly network: Network = { ...TESTNET };

@@ -76,12 +76,16 @@ const day = (time: number) => new Date(time * 1000).toISOString().slice(0, 10);
 
 async function showWays(token: Asset): Promise<void> {
   const net = flags.testnet ? testnet : await homeOf(token, mainnet, testnet);
-  const spenders = flags.spender.map(parseAddress);
-  if (flags.json) return say(toJson(await inspect(net, token, spenders)));
-  const found = await find(net, token, spenders);
-  say(`${token.getCode()} on ${net.network.name}, ledger ${found.ledger.toLocaleString('en')}`);
-  say(`${net.link('asset', `${token.getCode()}-${issuerOf(token)}`)}\n`);
-  listWays(found);
+  const report = await inspect(net, token, flags.spender.map(parseAddress));
+  if (flags.json) return say(toJson(report));
+  const { ledger, supply, promised } = report;
+  const code = token.getCode();
+  say(`${code} on ${net.network.name}, ledger ${ledger.toLocaleString('en')}`);
+  say(`${net.link('asset', `${code}-${issuerOf(token)}`)}\n`);
+  say(`There are ${pretty(supply)} ${code}.`);
+  if (promised) say(`The website of its team says never more than ${pretty(promised)}.`);
+  say();
+  listWays(report);
 }
 
 function listWays({ ways, complete, allowancesSince }: Findings): void {

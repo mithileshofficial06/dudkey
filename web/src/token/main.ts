@@ -76,7 +76,7 @@ async function read(net: Net, token: Asset, spenders: string[] = []): Promise<vo
   const lookFor = (spender: string) => read(net, token, [...spenders, spender]);
   register.replaceChildren(
     tokenRow(net, report),
-    supplyRow(report),
+    supplyRow(net, report),
     keysRow(net, report, lookFor, spenders),
     potRow(net, report, actionFor(job)),
     turnRow(job),

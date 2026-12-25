@@ -2,6 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits } from './amount.ts';
+import { promiseOf } from './census.ts';
 import { type Findings, type Way, find, inWords, statsOf } from './find.ts';
 import { type Net, type Network, Refused } from './network.ts';
 import { type Pot, readPots } from './pot.ts';
@@ -26,6 +27,8 @@ export interface Report extends Findings {
   verdict: Verdict;
   supply: bigint;
   trustlines: number;
+  /** The most that there will ever be, says the website of its team. As of the last count. */
+  promised?: bigint | undefined;
   /** All pots of the token, oldest first. Mainnet has none yet. */
   pots: Pot[];
 }
@@ -39,12 +42,15 @@ export async function inspect(net: Net, token: Asset, spenders: string[] = []): 
   if (!stats && findings.ways.some(({ way }) => way === 'reopen')) {
     throw new Error('Nobody has ever made this token. Is the issuer right?');
   }
+  const name = `${token.getCode()}:${issuerOf(token)}`;
+  const { census } = net.network;
   return {
-    token: `${token.getCode()}:${issuerOf(token)}`,
+    token: name,
     network: net.network.name,
     verdict: judge(findings.ways, pots, issuerOf(token), stats?.supply),
     supply: stats?.supply ?? 0n,
     trustlines: stats?.trustlines ?? 0,
+    promised: census && promiseOf(census, name),
     pots,
     ...findings,
   };

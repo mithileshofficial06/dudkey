@@ -5,7 +5,7 @@ import census from '../data/mainnet-census.json' with { type: 'json' };
 import { type Findings, find, fullWeight, inWords, tiedUp, workingSigners } from '../src/find.ts';
 import { type AccountEntry, MAINNET, Net, TESTNET } from '../src/network.ts';
 import { parseToken } from '../src/token.ts';
-import { Pretend } from './pretend.ts';
+import { COUNT, Pretend } from './pretend.ts';
 import { recorded } from './recorded.ts';
 
 suite('tokens as they were on the real networks', () => {
@@ -89,7 +89,7 @@ suite('what the scanner cannot know', () => {
     room.young = false;
     room.signers.clear();
     const { touched } = room;
-    room.network.census = { ledger: touched, readAt: '', entriesRead: 0, tokens: [], leaking: [] };
+    room.network.census = { ...COUNT, ledger: touched };
     assert.equal((await look(room)).complete, true);
     room.touched++;
     assert.equal((await look(room)).complete, false);
@@ -104,7 +104,7 @@ suite('what the scanner cannot know', () => {
     assert.deepEqual((await look(room)).ways, []);
     const ways = [{ way: 'allowance', spender: partner }];
     const leaking = [{ token: `ROOM:${room.issuer}`, holders: 1, ways }];
-    room.network.census = { ledger: 1, readAt: '', entriesRead: 0, tokens: [], leaking };
+    room.network.census = { ...COUNT, leaking };
     const [found] = (await look(room)).ways;
     assert.equal(found?.way === 'allowance' && found.spender, partner);
   });

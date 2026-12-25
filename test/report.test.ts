@@ -5,7 +5,7 @@ import type { Way } from '../src/find.ts';
 import type { Pot } from '../src/pot.ts';
 import { investigate } from '../src/proof.ts';
 import { inspect, judge, toJson } from '../src/report.ts';
-import { Pretend } from './pretend.ts';
+import { COUNT, Pretend } from './pretend.ts';
 
 const ISSUER = 'GISSUER';
 const NEXT_YEAR = Date.now() / 1000 + 31_536_000;
@@ -60,6 +60,20 @@ suite('the report', () => {
     const plain = JSON.parse(toJson(report));
     assert.equal(plain.supply, '1000');
     assert.equal(plain.pots[0].most, '1000');
+  });
+
+  test('has what the website of the team promises', async () => {
+    const room = new Pretend();
+    const token = `ROOM:${room.issuer}`;
+    const promised = [
+      { token, site: 'room.example', most: '999.5', supply: '1000', locked: false },
+    ];
+    room.network.census = { ...COUNT, promised };
+    const report = await read(room);
+    assert.equal(report.promised, 9_995_000_000n);
+    assert.equal(JSON.parse(toJson(report)).promised, '999.5');
+    room.network.census = COUNT;
+    assert.equal((await read(room)).promised, undefined);
   });
 
   test('says each way in plain words', async () => {
