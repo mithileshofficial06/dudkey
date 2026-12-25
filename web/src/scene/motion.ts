@@ -6,6 +6,12 @@ export const smooth = (t: number): number => t * t * (3 - 2 * t);
 export const easeOut = (t: number): number => 1 - (1 - t) ** 3;
 export const easeIn = (t: number): number => t * t * t;
 
+/** A door that somebody pushes. It hits the stop and comes back a little. */
+export function pushed(t: number): number {
+  const [way, after] = [clamp(t / 0.62), clamp((t - 0.62) / 0.38)];
+  return smooth(way) - 0.06 * Math.sin(Math.PI * after) * (1 - after);
+}
+
 interface Task {
   left: number;
   whole: number;

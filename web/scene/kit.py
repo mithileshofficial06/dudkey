@@ -83,6 +83,11 @@ def glass(name):
 # ---- Shapes ----
 
 
+def put_open(name, bm, material, part):
+    """For a shape with holes in it. Its faces look the right way already."""
+    return put(name, bm, material, part, look=(0, 0, 0))
+
+
 def put(name, bm, material, part, smooth=False, look=None):
     """Turns a bmesh into an object in the scene. `look` is where a flat one should face."""
     if look:
@@ -137,7 +142,7 @@ def box(name, x, y, z, material, part='motel', bevel=0.008, turn=0.0):
     return put(name, bm, material, part)
 
 
-def slab(name, outline, y, material, part='motel', bevel=0.008):
+def slab(name, outline, y, material, part='motel', bevel=0.008, steps=1):
     """A flat shape seen from the front: an outline of (x, z) points, between two depths."""
     bm = bmesh.new()
     front = [bm.verts.new((px, y[0], pz)) for px, pz in outline]
@@ -145,7 +150,7 @@ def slab(name, outline, y, material, part='motel', bevel=0.008):
     pushed = bmesh.ops.extrude_face_region(bm, geom=[face])
     moved = [v for v in pushed['geom'] if isinstance(v, bmesh.types.BMVert)]
     bmesh.ops.translate(bm, vec=(0, y[1] - y[0], 0), verts=moved)
-    soften(bm, bevel, 1)
+    soften(bm, bevel, steps)
     return put(name, bm, material, part)
 
 

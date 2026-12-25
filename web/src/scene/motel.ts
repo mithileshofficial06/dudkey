@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { type GroundLight, makeGround } from './ground.ts';
 import { loadModel } from './model.ts';
+import { gold } from './money.ts';
 import { type SceneFile, type Switches, glass, glow, lights, palette, surface } from './paint.ts';
 import { farPaint, makeSky } from './sky.ts';
 
@@ -17,6 +18,10 @@ export interface Motel {
   /** Each door turns around its hinge. */
   doors: Record<Number, THREE.Group>;
   coins: Record<Number, THREE.Object3D>;
+  /** What the locksmith takes out of a door, and what comes in its place. Hung at the keyhole. */
+  locks: Record<Number, { old: THREE.Group; fresh: THREE.Group }>;
+  /** The needle of each meter. Upright is half of the time. */
+  needles: Record<Number, THREE.Group>;
   neon: {
     no: Record<Number, THREE.ShaderMaterial>;
     vacancy: Record<Number, THREE.ShaderMaterial>;
@@ -32,6 +37,11 @@ export interface Motel {
 /** Left side of each room, and where its door hangs. */
 export const ROOM_X: Record<Number, number> = { '101': 0.6, '102': 6.9, '103': 12.6 };
 const HINGE = 0.456;
+/** Where things are, from the left side of a room: along the front, height, and depth. */
+export const KEYHOLE = { x: 1.285, z: 0.98, y: -0.01 };
+export const POT = { x: 3.1, z: 0.97, y: 0.54 };
+/** The middle of the dial of a meter. */
+const DIAL = { x: 0.02, z: 1.579, y: -1.965 };
 
 const LIGHTS = ['motel-sky', 'motel-lamps', 'motel-rooms', 'motel-open'] as const;
 const GROUND_LIGHTS = ['ground-sky', 'ground-lamps', 'ground-rooms', 'ground-open', 'ground-roof'];
@@ -101,9 +111,24 @@ export async function loadMotel(
     return door;
   });
   const coins = byNumber(group);
+  const locks = byNumber((number) => {
+    const [old, fresh] = [new THREE.Group(), new THREE.Group()];
+    for (const lock of [old, fresh]) {
+      lock.position.set(KEYHOLE.x - HINGE, KEYHOLE.z, 0.042 - KEYHOLE.y);
+      doors[number].add(lock);
+    }
+    fresh.visible = false;
+    return { old, fresh };
+  });
+  const needles = byNumber((number) => {
+    const needle = group();
+    needle.position.set(ROOM_X[number] + DIAL.x, DIAL.z, -DIAL.y);
+    return needle;
+  });
 
   const painted = surface(switches, THREE.FrontSide);
   const cloth = surface(switches, THREE.DoubleSide);
+  const coin = gold(switches);
   const panes = glass(switches);
   /** Things that shine, by the name of their paint. */
   const shining = (paint: string): THREE.Material => {
@@ -114,6 +139,7 @@ export async function loadMotel(
     if (paint === 'machineface')
       return glow(switches, { colour: '#c4f5e6', power: 0.25, dim: 0.62 });
     if (paint === 'board') return glow(switches, { colour: '#ffeccb', power: 0.1, dim: 0.58 });
+    if (paint === 'meterface') return glow(switches, { colour: '#ffe6bd', power: 0.12, dim: 0.62 });
     return glow(switches, { colour: '#ffcf8e', core: '#fff0cc', power: 2.6 });
   };
 
@@ -130,8 +156,22 @@ export async function loadMotel(
       continue;
     }
     if (part.startsWith('coins')) {
-      mesh.material = painted;
+      mesh.material = coin;
       coins[number].add(mesh);
+      continue;
+    }
+    if (part.startsWith('movelock')) {
+      mesh.material = painted;
+      const { old, fresh } = locks[number];
+      mesh.position.sub(doors[number].position).sub(old.position);
+      old.add(mesh);
+      fresh.add(repaint(mesh, model.paints.indexOf('brass'), model.paints.indexOf('chrome')));
+      continue;
+    }
+    if (part.startsWith('moveneedle')) {
+      mesh.material = painted;
+      mesh.position.sub(needles[number].position);
+      needles[number].add(mesh);
       continue;
     }
     if (part.startsWith('still')) mesh.material = painted;
@@ -155,7 +195,34 @@ export async function loadMotel(
   verge.position.set(20, -0.02, -2);
   scene.add(verge);
   const pictures = [...wall, ...floor, around, paints];
-  return { scene, switches, night, ground, doors, coins, neon, board: board!, pictures };
+  return {
+    scene,
+    switches,
+    night,
+    ground,
+    doors,
+    coins,
+    locks,
+    needles,
+    neon,
+    board: board!,
+    pictures,
+  };
+}
+
+/** The same thing in another metal. */
+function repaint(mesh: THREE.Mesh, from: number, to: number): THREE.Mesh {
+  const copy = mesh.clone();
+  copy.geometry = mesh.geometry.clone();
+  const paint = mesh.geometry.attributes.paint!;
+  const tins = new Uint8Array(paint.count * 4);
+  for (let i = 0; i < paint.count; i++) {
+    const tin = paint.getX(i);
+    tins.set([tin === from ? to : tin, paint.getY(i)], i * 4);
+  }
+  const rows = new THREE.InterleavedBuffer(tins, 4);
+  copy.geometry.setAttribute('paint', new THREE.InterleavedBufferAttribute(rows, 2, 0));
+  return copy;
 }
 
 /** The lamp on the dresser, seen from both sides. */

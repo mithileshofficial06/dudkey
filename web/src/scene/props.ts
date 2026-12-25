@@ -43,9 +43,13 @@ export function prop(
       ${UNIT}
       varying vec3 vFacing, vPlace;
       void main() {
+        mat4 world = modelMatrix;
+        #ifdef USE_INSTANCING
+          world *= instanceMatrix;
+        #endif
         vPlace = position;
-        vFacing = unit(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        vFacing = unit(mat3(world) * normal);
+        gl_Position = projectionMatrix * viewMatrix * world * vec4(position, 1.0);
       }`,
     fragmentShader: /* glsl */ `
       ${PATTERNS}

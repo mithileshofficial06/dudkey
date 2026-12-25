@@ -10,16 +10,19 @@ from pathlib import Path
 
 import bmesh
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 import neon
 from kit import (
-    SKY, VIEWER, arc, box, cut, glass, lathe, letters, light, linear, paint, put, ribbon, sheet, side_slab,
+    SKY, VIEWER, arc, box, cut, glass, lathe, letters, light, linear, paint, put, put_open, ribbon, sheet, side_slab,
     slab, tube, width_of,
 )
 
 HERE = Path(__file__).resolve().parent
 FONTS = HERE.parent / 'fonts'
+# Where 100 coins lie after they fell into the pot. From coins.py.
+HEAP = json.loads((HERE / 'heap.json').read_text())
 
 WALK = 0.14  # the top of the walkway
 CEILING = 2.95
@@ -31,8 +34,13 @@ ALCOVE = (5.1, 6.9)
 END = 17.1
 
 DOOR = (0.45, 1.4)  # from the left side of a room
+HINGE = (0.456, 0.042)  # the same, and how deep it sits
+AJAR = 1.25  # how far a door opens, as an angle
+LOCK = (1.285, 0.98)  # the keyhole, from the left side of a room, and its height
 WINDOW = (2.3, 4.12)
 SILL, HEAD = 0.98, 2.2
+POT = (3.1, 0.54)
+METER = (0.02, -1.85)
 
 
 class Paints:
@@ -55,6 +63,7 @@ class Paints:
         self.gold = paint('gold', '#d9a548', 0.3, metal=1.0)
         self.potwhite = paint('potwhite', '#f1ead8', 0.2)
         self.potrim = paint('potrim', '#27506b', 0.25)
+        self.needle = paint('needle', '#b8321c', 0.4)
         self.poster = paint('poster', '#efe0c0', 0.9)
         self.dark = paint('dark', '#23292a', 0.6)
         self.concrete = paint('concrete', '#a9a294', 0.9, bump=0.3, scale=30)
@@ -87,6 +96,7 @@ class Paints:
         self.cactus = paint('cactus', '#7f9f6a', 0.8)
         self.agave = paint('agave', '#8fb5a0', 0.65)
         self.mint = paint('mint', '#9fd8c4', 0.35)
+        self.mints = paint('mints', '#8fd4ba', 0.3)
         self.chair = paint('chair', '#4f9a92', 0.35)
         self.chair2 = paint('chair2', '#d9a13b', 0.35)
         self.mat = paint('mat', '#5b4a38', 0.98)
@@ -232,7 +242,7 @@ def room(p, fonts, number, x):
                  ((a, b), (HEAD - 0.03, HEAD + 0.05)), ((a, b), (SILL - 0.04, SILL + 0.03))]:
         box('frame', u, (-0.025, 0.09), v, p.steel, bevel=0.006)
     box('sill', (a - 0.09, b + 0.09), (-0.08, 0.02), (SILL - 0.075, SILL - 0.035), p.trim)
-    box('ledge', (a, b), (0.16, 0.62), (SILL - 0.05, SILL - 0.01), p.wood)
+    box('ledge', (a, b), (0.16, 0.92), (SILL - 0.05, SILL - 0.01), p.wood)
     pane = box('pane' + number, (a + 0.02, b - 0.02), (0.03, 0.036), (SILL + 0.02, HEAD - 0.02), p.glass, 'glass', bevel=0)
     pane['number'] = number
 
@@ -250,7 +260,7 @@ def room(p, fonts, number, x):
 
         sheet('curtain', 44, 8, cloth, p.curtain, part)
 
-    pot(p, number, x + 2.98, 0.4, SILL - 0.01)
+    pot(p, number, x + POT[0], POT[1], SILL - 0.01)
 
     # The number, painted on the wall between door and window.
     middle = (door[1] + 0.07 + window[0] - 0.05) / 2
@@ -264,42 +274,144 @@ def room(p, fonts, number, x):
 
     # A mat, a chair, a cooler in the wall.
     box('mat' + number, (door[0] + 0.03, door[1] - 0.03), (-0.78, -0.22), (WALK, WALK + 0.018), p.mat, bevel=0.006)
-    chair(p, x + 3.62, -0.95, p.chair if number != '102' else p.chair2, -0.12 if number != '103' else 0.1)
+    chair(p, x + 3.78, -0.95, p.chair if number != '102' else p.chair2, -0.12 if number != '103' else 0.1)
+    meter(p, fonts, number, x + METER[0], METER[1])
     cooler(p, x + 2.42, x + 3.12)
     light('under roof' + number, 'SPOT', (door[0] + 0.47, -1.1, 3.0), 170, '#ffc27d', 'lamps', 0.05, (door[0] + 0.47, -1.0, 0), angle=95)
     lathe('downlight', [(0.0, 0.0), (0.075, 0.0), (0.085, 0.02), (0.085, 0.07)], (door[0] + 0.47, -1.1, 3.03), p.brass, sides=20)
+    # It only falls out when the door stands open.
+    light('behind the door' + number, 'AREA', (x + 1.15, 2.4, 2.35), 210, '#ffc07a', 'open' + number, 0.7, (x + 0.95, -3.2, 0.0))
 
 
 def pot(p, number, x, y, z):
-    """An enamel pot with money in it. The page takes the coins out when somebody wins."""
-    r = 0.165
-    wall = [(0.0, 0.0), (r * 0.82, 0.0), (r * 0.93, 0.015), (r, 0.05), (r, 0.185), (r + 0.012, 0.192), (r + 0.012, 0.2),
-            (r - 0.01, 0.2), (r - 0.012, 0.06), (0.0, 0.05)]
-    lathe('pot', wall[:5] + wall[6:], (x, y, z), p.potwhite, 'pot' + number, sides=40)
-    lathe('potrim', [(r - 0.012, 0.196), (r + 0.004, 0.203), (r + 0.013, 0.196), (r + 0.004, 0.187)], (x, y, z), p.potrim, 'pot' + number, sides=40)
+    """An enamel pot with the money in it, a coin for each XLM. The page moves the coins."""
+    r, part = 0.27, 'pot' + number
+    wall = [(0.0, 0.0), (r * 0.86, 0.0), (r * 0.95, 0.018), (r, 0.07), (r, 0.268), (r + 0.016, 0.278), (r + 0.016, 0.29),
+            (r - 0.014, 0.29), (r - 0.016, 0.16), (0.0, 0.16)]
+    lathe('pot', wall[:5], (x, y, z), p.potwhite, part, sides=56)
+    lathe('potinside', wall[-4:], (x, y, z), p.potwhite, part, sides=56)
+    rim = [(r + 0.002 + 0.0155 * math.cos(t), 0.283 + 0.0125 * math.sin(t)) for t in [i * math.pi / 4 for i in range(9)]]
+    lathe('potrim', rim, (x, y, z), p.potrim, part, sides=56)
+    lathe('potband', [(r + 0.0005, 0.085), (r + 0.0025, 0.089), (r + 0.0025, 0.1), (r + 0.0005, 0.104)], (x, y, z), p.potrim, part, sides=56)
     for side in (-1, 1):
-        grip = [(x + side * (r + 0.045 * math.sin(math.pi * t / 8)), y, z + 0.09 + 0.08 * t / 8) for t in range(9)]
-        tube('grip', grip, 0.009, p.potrim, 'pot' + number, sides=8)
-    keep = random.getstate()
-    random.seed(int(number))
-    for i in range(64):
-        turn, far = random.uniform(0, 2 * math.pi), math.sqrt(random.random()) * (r - 0.045)
-        height = 0.15 + 0.085 * (1 - (far / r) ** 2) * random.uniform(0.75, 1.0)
-        loose_coin(p, (x + math.cos(turn) * far, y + math.sin(turn) * far, z + height), 'coins' + number)
-    for i in range(7):
-        turn = random.uniform(-2.9, -0.25)
-        far = r + random.uniform(0.06, 0.16)
-        loose_coin(p, (x + math.cos(turn) * far, y + math.sin(turn) * far * 0.8, z + 0.004), 'coins' + number, flat=True)
-    random.setstate(keep)
+        grip = [(x + side * (r - 0.004 + 0.066 * math.sin(math.pi * t / 10) ** 0.75), y, z + 0.13 + 0.105 * t / 10) for t in range(11)]
+        tube('grip', grip, 0.0125, p.potrim, part, sides=10)
+    heap(p, number, x, y, z, r)
 
 
-def loose_coin(p, at, part, flat=False):
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=18, radius1=0.034, radius2=0.034, depth=0.006)
-    lean = 0.0 if flat else 1.0
-    spin = Euler((random.gauss(0, 0.42) * lean, random.gauss(0, 0.42) * lean, random.uniform(0, 6.28)))
-    bmesh.ops.transform(bm, matrix=Matrix.Translation(at) @ spin.to_matrix().to_4x4(), verts=bm.verts)
-    put('loose coin', bm, p.gold, part)
+def heap(p, number, x, y, z, r):
+    """The coins where they came to rest, in each room turned a little further."""
+    turn = Matrix.Rotation(2 * math.pi * list(ROOMS).index(number) / len(ROOMS), 4, 'Z')
+    places = []
+    for cx, cy, cz, ax, ay, az in HEAP:
+        axis = Vector((ax, ay, az)) * (1 if az >= 0 else -1)
+        places.append(Matrix.Translation((x, y, z)) @ turn @ Matrix.Translation((cx, cy, cz)) @ axis.to_track_quat('Z', 'Y').to_matrix().to_4x4())
+    coins = []
+    for place in places:
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=22, radius1=0.05, radius2=0.05, depth=0.011)
+        bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) < 1e-6], offset=0.0022, segments=1, affect='EDGES')
+        bmesh.ops.transform(bm, matrix=place, verts=bm.verts)
+        coins.append(bm)
+    # Most of them lie under others. Nobody needs those.
+    points, faces = [], []
+    for bm in coins:
+        first = len(points)
+        bm.verts.index_update()
+        points += [v.co.copy() for v in bm.verts]
+        faces += [[first + v.index for v in face.verts] for face in bm.faces]
+    tree = BVHTree.FromPolygons(points, faces)
+    eyes = [Vector((x + aside, -14, high)) for aside in (-5, 0, 5) for high in (1.5, 2.6)]
+    for bm in coins:
+        bm.normal_update()
+        hidden = [face for face in bm.faces if not any(clear(tree, face, eye) for eye in eyes)]
+        bmesh.ops.delete(bm, geom=hidden, context='FACES')
+        if bm.faces:
+            put_open('loose coin', bm, p.gold, 'coins' + number)
+        else:
+            bm.free()
+
+
+def clear(tree, face, eye):
+    """Whether an eye sees any corner of a face, or its middle."""
+    middle = face.calc_center_median()
+    if face.normal.dot(eye - middle) <= 0:
+        return False
+    for point in [middle, *(v.co.lerp(middle, 0.06) for v in face.verts)]:
+        start = point + face.normal * 0.0004
+        way = eye - start
+        if tree.ray_cast(start, way.normalized(), way.length)[0] is None:
+            return True
+    return False
+
+
+def meter(p, fonts, number, x, y):
+    """Holds the money of a warranty for a while, in front of the room it is for."""
+    part = 'motel'
+    light('meter' + number, 'SPOT', (x - 0.7, y - 2.4, 3.1), 75, '#ffdcae', 'lamps', 0.12, (x, y, 1.52), angle=24)
+    foot = [(0.0, 0.0), (0.135, 0.0), (0.135, 0.016), (0.12, 0.024), (0.06, 0.042), (0.036, 0.085)]
+    lathe('meterfoot', foot[::-1], (x, y, WALK), p.potrim, sides=32)
+    for i in range(4):
+        turn = math.pi / 4 + i * math.pi / 2
+        lathe('bolt', [(0.0, 0.012), (0.009, 0.012), (0.012, 0.0)], (x + 0.1 * math.cos(turn), y + 0.1 * math.sin(turn), WALK + 0.026), p.chrome, sides=8)
+    tube('meterpole', [(x, y, WALK + 0.05), (x, y, 1.21)], 0.031, p.chrome, sides=24)
+    lathe('metercollar', [(0.033, 0.0), (0.052, 0.012), (0.056, 0.03), (0.05, 0.046), (0.09, 0.075)], (x, y, 1.14), p.chrome, sides=32)
+
+    # The head: a shield with a round top.
+    half, middle, low = 0.222, 1.565, 1.205
+    outline = [(x - 0.125, low), (x + 0.125, low), (x + 0.19, low + 0.055), (x + half, low + 0.15)]
+    outline += arc(x, middle, half, 0, 180, 26)[0:] + [(x - half, low + 0.15), (x - 0.19, low + 0.055)]
+    front, back = y - 0.115, y + 0.115
+    slab('meterhead', outline, (front, back), p.potwhite, bevel=0.034, steps=4)
+    seam = bmesh.new()
+    ribbon(seam, [(x + (px - x) * 1.012, middle + (pz - middle) * 1.012) for px, pz in outline], 0.022, (y - 0.016, y + 0.016), closed=True)
+    put('meterseam', seam, p.potrim, part)
+
+    # The dial, with a needle that the page turns.
+    r, base = 0.172, middle - 0.012
+    face = glowing('meterface', '#ffe9c4', 0.9, 'lamps')
+    slab('dial', [(x - r, base), *arc(x, base, r, 180, 0, 28)[1:-1], (x + r, base)], (front - 0.003, front + 0.004), face, 'meterface', bevel=0)
+    rim = bmesh.new()
+    ribbon(rim, [*arc(x, base, r + 0.007, 0, 180, 28), (x - r - 0.007, base - 0.008), (x + r + 0.007, base - 0.008)], 0.016, (front - 0.018, front + 0.004), closed=True)
+    put('dialrim', rim, p.chrome, part)
+    for i in range(13):
+        turn = math.radians(20 + i * 140 / 12)
+        inner, outer, wide = (0.112, 0.15, 0.0075) if i % 3 == 0 else (0.13, 0.15, 0.0045)
+        bm = bmesh.new()
+        ribbon(bm, [(x + math.cos(turn) * far, base + math.sin(turn) * far) for far in (inner, outer)], wide, (front - 0.0046, front - 0.003))
+        put('tick', bm, p.needle if i > 10 else p.inkcoat, part)
+    needle = [(-0.0085, -0.03), (0.0085, -0.03), (0.0055, 0.05), (0.0, 0.142), (-0.0055, 0.05)]
+    slab('needle', [(x + px, base + 0.026 + pz) for px, pz in needle], (front - 0.0135, front - 0.0095), p.needle, 'moveneedle' + number, bevel=0)
+    disc = lathe('hub', [(0.0, 0.009), (0.012, 0.007), (0.017, 0.0)], (0, 0, 0), p.chrome, part, sides=20)
+    upright(disc, x, front - 0.012, base + 0.026)
+
+    # What it is for, where the coins go in, and where they come out again.
+    box('meterplate', (x - 0.172, x + 0.172), (front - 0.008, front + 0.002), (1.432, 1.503), p.potrim, bevel=0.004)
+    # The strokes are too thin for the light map. They are lit like the dial.
+    word = letters('meterword', 'WARRANTY', fonts['wide'], 0.053, (x, front - 0.0085, 1.4485), face, 'meterface', thick=0.002)
+    a, b = width_of(word)
+    if b - a > 0.31:
+        squeeze(word, x, 0.31 / (b - a))
+    box('slotplate', (x - 0.05, x + 0.05), (front - 0.012, front + 0.002), (1.318, 1.41), p.chrome, bevel=0.006)
+    box('slot', (x - 0.0045, x + 0.0045), (front - 0.0135, front - 0.01), (1.334, 1.394), p.dark, bevel=0)
+    cup = [(0.0, 0.0), (0.05, 0.006), (0.068, 0.026), (0.073, 0.058), (0.066, 0.058), (0.06, 0.03), (0.0, 0.016)]
+    lathe('returncup', cup, (x, front + 0.006, 1.232), p.chrome, sides=36)
+    knob = lathe('meterknob', [(0.0, 0.034), (0.03, 0.03), (0.034, 0.016), (0.016, 0.0)], (0, 0, 0), p.chrome, part, sides=24)
+    for vertex in knob.data.vertices:
+        px, py, pz = vertex.co
+        vertex.co = (x + half - 0.004 + pz, y + px, 1.44 + py)
+
+
+def upright(thing, x, y, z):
+    """Turns something that was made lying, so that it looks at the viewer."""
+    for vertex in thing.data.vertices:
+        px, py, pz = vertex.co
+        vertex.co = (x + px, y - pz, z + py)
+
+
+def squeeze(thing, x, share):
+    for vertex in thing.data.vertices:
+        vertex.co.x = x + (vertex.co.x - x) * share
 
 
 def the_door(p, fonts, number, door):
@@ -314,24 +426,32 @@ def the_door(p, fonts, number, door):
         bm = bmesh.new()
         ribbon(bm, [(cx - w, cz), (cx, cz + h), (cx + w, cz), (cx, cz - h)], 0.03, (0.002, 0.022), closed=True)
         put('lozenge', bm, p.trim if i == 1 else p.doors[number], part)
-    # Knob, plate, keyhole. The keyhole is where the page puts its keys.
-    kx = b - 0.1
-    box('plate', (kx - 0.032, kx + 0.032), (0.012, 0.022), (1.0, 1.22), p.brass, part, bevel=0.003)
-    knob = lathe('knob', [(0.0, 0.0), (0.018, 0.0), (0.016, 0.035), (0.034, 0.05), (0.04, 0.068), (0.03, 0.084), (0.0, 0.09)],
-                 (0, 0, 0), p.brass, part, sides=24)
-    for vertex in knob.data.vertices:
-        x, y, z = vertex.co
-        vertex.co = (kx + x, 0.014 - z, 1.16 + y)
-    bm = bmesh.new()
-    circle = arc(kx, 1.065, 0.009, -60, 240, 12)
-    outline = circle + [(kx - 0.009, 1.035), (kx + 0.009, 1.035)]
-    bm.faces.new([bm.verts.new((x, 0.0112, z)) for x, z in outline])
-    put('keyhole', bm, p.inkcoat, part, look=VIEWER)
+    # A plate with a knob and a lock. The page puts its keys into the lock of the room.
+    kx, kz = a - DOOR[0] + LOCK[0], LOCK[1]
+    plate = [(kx - 0.058, kz - 0.1), (kx - 0.036, kz - 0.125), (kx + 0.036, kz - 0.125), (kx + 0.058, kz - 0.1),
+             (kx + 0.058, kz + 0.255), (kx + 0.036, kz + 0.28), (kx - 0.036, kz + 0.28), (kx - 0.058, kz + 0.255)]
+    slab('plate', plate, (0.008, 0.021), p.brass, part, bevel=0.005, steps=2)
+    for pz in (kz - 0.098, kz + 0.252):
+        upright(lathe('screw', [(0.0, 0.0035), (0.006, 0.003), (0.009, 0.0)], (0, 0, 0), p.chrome, part, sides=12), kx, 0.0085, pz)
+    knob = [(0.0, 0.098), (0.026, 0.095), (0.042, 0.084), (0.05, 0.066), (0.046, 0.047), (0.03, 0.036), (0.019, 0.026), (0.019, 0.01), (0.036, 0.004), (0.036, 0.0)]
+    upright(lathe('knob', knob, (0, 0, 0), p.brass, part, sides=36), kx, 0.009, kz + 0.165)
+    upright(lathe('lockrose', [(0.037, 0.012), (0.044, 0.01), (0.047, 0.0)], (0, 0, 0), p.brass, part, sides=36), kx, 0.009, kz)
+    cylinder(p.brass, p, kx, kz, 'movelock' + number)
     lathe('peep', [(0, 0), (0.012, 0), (0.012, 0.01)], (0, 0, 0), p.brass, part, sides=16)
     peep = bpy.context.scene.collection.objects[-1]
     for vertex in peep.data.vertices:
         x, y, z = vertex.co
         vertex.co = (cx + x, 0.02 - z, 1.98 + y)
+
+
+def cylinder(metal, p, kx, kz, part):
+    """What a locksmith takes out and puts in: a short barrel with a keyhole."""
+    barrel = [(0.0, 0.017), (0.03, 0.017), (0.0355, 0.012), (0.0355, 0.0)]
+    upright(lathe('cylinder', barrel, (0, 0, 0), metal, part, sides=36), kx, 0.009, kz)
+    bm = bmesh.new()
+    outline = arc(kx, kz + 0.008, 0.0095, -58, 238, 14) + [(kx - 0.0062, kz - 0.021), (kx + 0.0062, kz - 0.021)]
+    bm.faces.new([bm.verts.new((px, -0.0084, pz)) for px, pz in outline])
+    put('keyhole', bm, p.inkcoat, part, look=VIEWER)
 
 
 def inside(p, number, x):
@@ -450,7 +570,7 @@ def alcove(p, fonts):
 
 
 def coin(p, x, y, z, r):
-    disc = lathe('coin', [(0, 0), (r * 0.78, 0.0), (r * 0.8, 0.004), (r, 0.004), (r, 0.014), (0, 0.014)], (0, 0, 0), p.brass, sides=24)
+    disc = lathe('coin', [(0, 0), (r * 0.78, 0.0), (r * 0.8, 0.004), (r, 0.004), (r, 0.014), (0, 0.014)], (0, 0, 0), p.mints, sides=24)
     for vertex in disc.data.vertices:
         vx, vy, vz = vertex.co
         vertex.co = (x + vx, y - vz, z + vy)
@@ -548,10 +668,13 @@ def office(p, fonts):
 
     # The stone pier that every motel of 1958 had.
     x0, x1, y0, y1 = a - 0.95, a, -0.55, 0.45
-    box('pier', (x0 + 0.05, x1 - 0.03), (y0 + 0.05, y1 - 0.05), (0, 4.9), p.stones[3], bevel=0)
+    top = 4.24  # lower than the headline
+    box('pier', (x0 + 0.05, x1 - 0.03), (y0 + 0.05, y1 - 0.05), (0, top), p.stones[3], bevel=0)
     z = 0.0
-    while z < 4.9:
-        high = min(random.uniform(0.13, 0.25), 4.95 - z)
+    while z < top:
+        high = min(random.uniform(0.13, 0.25), top + 0.04 - z)
+        if top - z - high < 0.09:
+            high = top + 0.04 - z
         x = x0
         while x < x1 - 0.02:
             wide = random.uniform(0.16, 0.46)
@@ -651,8 +774,8 @@ def roof_signs(p):
         start = middle - (wide_no + space + wide_vacancy) / 2
         red = glowing('neon no' + number, '#ff4b2b', 9, 'no' + number)
         pink = glowing('neon vacancy' + number, '#ff4b2b', 9, 'vacancy' + number)
-        neon_word('NO', start, z, h, y, 0.0125, red, 'neon', centre=False)
-        neon_word('VACANCY', start + wide_no + space, z, h, y, 0.0125, pink, 'neon', centre=False)
+        neon_word('NO', start, z, h, y, 0.0185, red, 'neon', centre=False)
+        neon_word('VACANCY', start + wide_no + space, z, h, y, 0.0185, pink, 'neon', centre=False)
         end = start + wide_no + space + wide_vacancy
         for height in (z + 0.09, z + h - 0.09):
             tube('rail', [(start - 0.12, y + 0.05, height), (end + 0.12, y + 0.05, height)], 0.012, p.dark, sides=6)

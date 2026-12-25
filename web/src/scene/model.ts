@@ -21,13 +21,16 @@ export interface Model {
   meshes: Map<string, THREE.Mesh>;
 }
 
-export async function loadModel(url: string): Promise<Model> {
+export const loadModel = async (url: string): Promise<Model> => read(await fetchPacked(url));
+
+/** Fetches a file that was packed with gzip. */
+export async function fetchPacked(url: string): Promise<Uint8Array> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: ${response.status}`);
   const packed = new Uint8Array(await response.arrayBuffer());
   // Some servers unpack it on the way.
   const open = packed[0] !== 0x1f || packed[1] !== 0x8b;
-  return read(open ? packed : await unpack(packed));
+  return open ? packed : await unpack(packed);
 }
 
 async function unpack(packed: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
@@ -35,26 +38,31 @@ async function unpack(packed: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-export function read(bytes: Uint8Array): Model {
+/** Our files say in JSON what is in them, and then come numbers. See web/scene/small.py. */
+export function reader<About>(bytes: Uint8Array) {
   const long = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0, true);
-  const { paints, meshes } = JSON.parse(
-    new TextDecoder().decode(bytes.subarray(4, 4 + long)),
-  ) as About;
+  const about = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + long))) as About;
   let next = 4 + long;
 
   const part = (count: number) => bytes.subarray(next, (next += count));
   /** The low bytes come first, then the high ones. */
-  const words = (count: number): Uint16Array => {
+  const words = (count: number): Uint16Array<ArrayBuffer> => {
     const [low, high] = [part(count), part(count)];
     return Uint16Array.from(low, (byte, i) => byte | (high[i]! << 8));
   };
   /** Numbers that were written as the way from one to the next. */
-  const steps = (count: number): Uint16Array => {
+  const steps = (count: number): Uint16Array<ArrayBuffer> => {
     const all = words(count);
     let now = 0;
     all.forEach((way, i) => (all[i] = now += (way >>> 1) ^ -(way & 1)));
     return all;
   };
+  return { about, part, words, steps };
+}
+
+export function read(bytes: Uint8Array): Model {
+  const { about, part, words, steps } = reader<About>(bytes);
+  const { paints, meshes } = about;
   /** Puts columns side by side. `wide` leaves room, because graphics cards like fours. */
   const rows = <T extends Uint16Array | Uint8Array | Int8Array>(
     into: T,

@@ -15,6 +15,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from small import steps, words
+
 HERE = Path(__file__).resolve().parent
 OUT = HERE.parent / 'public' / 'scene'
 GAMMA = 2.2
@@ -92,18 +94,6 @@ def sort_out(about, arrays):
             groups.setdefault(f'{part}|{paint}', []).append(corners)
     whole = {name: {k: np.concatenate([p[k] for p in pieces]) for k in pieces[0]} for name, pieces in groups.items()}
     return whole, paints
-
-
-def words(values):
-    """The low bytes first, then the high ones. That packs better."""
-    values = values.astype(np.uint16)
-    return (values & 255).astype(np.uint8).tobytes() + (values >> 8).astype(np.uint8).tobytes()
-
-
-def steps(values):
-    """Only the way from each number to the next. Small ones pack well, also below zero."""
-    way = np.diff(values.astype(np.int32), prepend=0).astype(np.int16).astype(np.int32)
-    return words((way << 1) ^ (way >> 15))
 
 
 def pack_mesh(name, corners):

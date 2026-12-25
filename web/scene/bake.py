@@ -15,7 +15,7 @@ from pathlib import Path
 
 import bpy
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -26,10 +26,13 @@ from kit import PART, UNROLLED, linear, select_only  # noqa: E402
 # The strip of asphalt that gets baked light. The rest is only lit by the sky.
 GROUND = (-18.0, 34.0, -16.0, -2.0)
 EYES = [(x, -d, z) for x in range(-14, 33, 3) for d in (24, 40) for z in (1.55, -1.55)]
+# The camera comes close to the locks, the pots and the meters.
+EYES += [(x + aside, -d, 1.55) for x in motel.ROOMS.values() for aside in (0.4, 1.3, 3.1) for d in (6, 11)]
 # These shine by themselves or have paint that needs no light.
-UNLIT = {'neon', 'bulbs', 'machineface', 'board', 'glass', 'lines', 'boardletters', 'far'}
+UNLIT = {'neon', 'bulbs', 'machineface', 'meterface', 'board', 'glass', 'lines', 'boardletters', 'far'}
 LIT = {'sky': {'sky'}, 'lamps': {'lamps', 'sign', 'machine', 'billboard'}}
 ROOM_LIGHTS = {'room101': (1, 0, 0), 'room102': (0, 1, 0), 'room103': (0, 0, 1)}
+OPEN_LIGHTS = {'open101': (1, 0, 0), 'open102': (0, 1, 0), 'open103': (0, 0, 1)}
 ROOF_LIGHTS = {'vacancy101': (1, 0, 0), 'vacancy102': (0, 1, 0), 'vacancy103': (0, 0, 1)}
 
 
@@ -264,6 +267,21 @@ def code(lights):
     return undo
 
 
+def swing(whole, parts, angle):
+    """Opens the doors of all rooms, or closes them again."""
+    mesh = whole.data
+    number = np.empty(len(mesh.polygons), dtype=np.int32)
+    mesh.attributes[PART].data.foreach_get('value', number)
+    for room, x in motel.ROOMS.items():
+        leaf = {i for i, part in enumerate(parts) if part in (f'door{room}', f'movelock{room}')}
+        corners = {v for polygon in mesh.polygons if number[polygon.index] in leaf for v in polygon.vertices}
+        hinge = Vector((x + motel.HINGE[0], motel.HINGE[1], 0))
+        turn = Matrix.Translation(hinge) @ Matrix.Rotation(angle, 4, 'Z') @ Matrix.Translation(-hinge)
+        for i in corners:
+            mesh.vertices[i].co = turn @ mesh.vertices[i].co
+    mesh.update()
+
+
 def panorama(folder, samples):
     """What a chrome key sees when it hangs in front of the motel."""
     scene = bpy.context.scene
@@ -374,6 +392,14 @@ def main():
     bake(whole, 'motel-rooms', (size, size), folder)
     bake(ground, 'ground-rooms', wide, folder)
     undo()
+    # What falls out of each room when its door is open.
+    swing(whole, parts, motel.AJAR)
+    motel.switch(set(OPEN_LIGHTS))
+    undo = code(OPEN_LIGHTS)
+    bake(whole, 'motel-open', (size, size), folder)
+    bake(ground, 'ground-open', wide, folder)
+    undo()
+    swing(whole, parts, -motel.AJAR)
     motel.switch(set(ROOF_LIGHTS))
     undo = code(ROOF_LIGHTS)
     bake(ground, 'ground-roof', wide, folder)

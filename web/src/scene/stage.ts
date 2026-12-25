@@ -75,6 +75,11 @@ export class Stage {
     ]);
   }
 
+  /** Teaches it something that comes later. */
+  async learn(thing: THREE.Object3D): Promise<void> {
+    await this.renderer.compileAsync(thing, this.camera, this.motel.scene);
+  }
+
   resize(width: number, height: number, ratio: number): void {
     this.width = width;
     this.height = height;

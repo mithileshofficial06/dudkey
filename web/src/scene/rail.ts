@@ -4,7 +4,7 @@
  */
 
 import * as THREE from 'three';
-import { ROOM_X } from './motel.ts';
+import { KEYHOLE, ROOM_X } from './motel.ts';
 import { type Player, clamp, easeIn, easeOut, mix, smooth } from './motion.ts';
 import { type Look, type Thing, makeThing, prop } from './props.ts';
 import type { Stage } from './stage.ts';
@@ -48,9 +48,8 @@ interface Hung extends Thing {
 }
 
 const keyhole = (number: '101' | '102' | '103'): Place => ({
-  x: ROOM_X[number] + 1.294,
-  z: 1.055,
-  y: 0,
+  ...KEYHOLE,
+  x: ROOM_X[number] + KEYHOLE.x,
 });
 const mat = (number: '101' | '102' | '103'): Place => ({
   x: ROOM_X[number] + 0.92,
@@ -460,41 +459,5 @@ export class Rail {
     });
     await Promise.all(all);
     geometry.dispose();
-  }
-
-  /** The money in the pot goes to whoever holds this thing. */
-  async pay(number: '101' | '102' | '103', id: string): Promise<void> {
-    const hung = this.#things.get(id);
-    if (!hung || this.calm) return;
-    const from: Place = { x: ROOM_X[number] + 2.98, z: 1.2, y: 0.3 };
-    const geometry = new THREE.CylinderGeometry(1, 1, 0.16, 22);
-    geometry.rotateX(Math.PI / 2);
-    const all = Array.from({ length: 22 }, async (_, i) => {
-      const coin = new THREE.Mesh(geometry, this.#coinPaint);
-      coin.visible = false;
-      this.#stage.overlay.add(coin);
-      const [spin, high, aside] = [
-        4 + Math.random() * 6,
-        130 + Math.random() * 130,
-        (Math.random() - 0.5) * 60,
-      ];
-      await this.#player.wait(i * 0.045);
-      coin.visible = true;
-      await this.#player.play(0.95, (t) => {
-        const a = this.#stage.toPage(from.x, from.z, from.y);
-        const b = this.#hook(hung);
-        coin.position.set(
-          mix(a.x, b.x + aside * 0.4, t) + aside * Math.sin(Math.PI * t),
-          mix(-a.y, b.y - b.size * 0.6, t * t) + Math.sin(Math.PI * t) * high,
-          500,
-        );
-        coin.scale.setScalar(mix(0.036 * a.scale, 0.1 * b.size, t));
-        coin.rotation.set(t * spin, t * spin * 0.7, 0);
-      });
-      this.#stage.overlay.remove(coin);
-    });
-    await Promise.all(all);
-    geometry.dispose();
-    hung.speed += 3;
   }
 }

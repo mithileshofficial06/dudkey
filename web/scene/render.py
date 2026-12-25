@@ -2,7 +2,8 @@
 
     blender -b --python web/scene/render.py -- <file.png> [stop] [width] [samples] [options]
 
-Stops: sign, office, 101, 102, 103, road, all. Options: sealed (NO lights up at 102).
+Stops: sign, office, 101, 102, 103, road, all, and closer ones, see below. Options: sealed (NO
+lights up at 102), broken (the door of 101 stands open).
 """
 
 import math
@@ -10,6 +11,7 @@ import sys
 from pathlib import Path
 
 import bpy
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -24,6 +26,10 @@ STOPS = {
     '103': (14.9, 15.0, -2.6),
     'road': (25.4, 15.5, -2.6),
     'door': (8.6, 5.2, 0.1),
+    'meter': (0.62, 3.0, 0.78),
+    'pot': (3.7, 1.7, 0.75),
+    'lock': (1.9, 0.8, 0.8),
+    'machine': (6.0, 2.4, 0.1),
     'all': (3.5, 42.0, -3.0),
 }
 EYE = 1.55
@@ -57,6 +63,14 @@ def camera(stop, aspect):
     bpy.context.scene.camera = eye
 
 
+def open_door(number):
+    hinge = Vector((motel.ROOMS[number] + motel.HINGE[0], motel.HINGE[1], 0))
+    turn = Matrix.Translation(hinge) @ Matrix.Rotation(motel.AJAR, 4, 'Z') @ Matrix.Translation(-hinge)
+    for thing in bpy.data.objects:
+        if thing.get('part') in (f'door{number}', f'movelock{number}'):
+            thing.matrix_world = turn @ thing.matrix_world
+
+
 def main():
     args = sys.argv[sys.argv.index('--') + 1 :]
     file = Path(args[0]).resolve()
@@ -82,6 +96,10 @@ def main():
 
     groups = motel.every_group()
     groups -= {'no101', 'no103'} | (set() if 'sealed' in options else {'no102'})
+    groups -= {'open101', 'open102', 'open103'}
+    if 'broken' in options:
+        open_door('101')
+        groups |= {'open101'}
     motel.switch(groups)
     scene.render.filepath = str(file)
     bpy.ops.render.render(write_still=True)

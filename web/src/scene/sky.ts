@@ -101,10 +101,13 @@ export function farPaint(
         #if KIND == 0
           float up = clamp(vWorld.y / uHigh, 0.0, 1.0);
           colour = mix(uFoot, uTop, smoothstep(0.0, 0.78, up));
-          // Layers of stone, and grooves that the rain cut.
-          float layer = texture2D(uNoise, vec2(vWorld.x * 0.0021, up * 2.6)).g - 0.5;
-          float groove = texture2D(uNoise, vec2(vWorld.x * 0.052, up * 0.13)).g - 0.5;
-          colour *= 1.0 + layer * 0.28 * up + groove * 0.42 * smoothstep(0.30, 0.75, up);
+          // Layers of stone that lie a little askew, cliffs that the rain has cut, and rubble below.
+          vec2 bent = texture2D(uNoise, vec2(vWorld.x * 0.0047, up * 0.31)).rg - 0.5;
+          float layer = texture2D(uNoise, vec2(vWorld.x * 0.0008 + bent.x * 0.03, up * 1.7 + bent.y * 0.36)).g - 0.5;
+          float cut = texture2D(uNoise, vec2(vWorld.x * 0.021 + bent.x * 0.55 + up * 0.05, up * 0.045 + bent.y * 0.12)).g;
+          float cliff = smoothstep(0.34, 0.62, up + bent.y * 0.25);
+          float rubble = texture2D(uNoise, vWorld.xy * vec2(0.031, 0.047)).g - 0.5;
+          colour *= 1.0 + layer * 0.24 * cliff - smoothstep(0.52, 0.80, cut) * 0.26 * cliff + rubble * 0.18 * (1.0 - cliff);
         #elif KIND == 1
           float far = smoothstep(4.0, 120.0, -vWorld.z);
           float tuft = texture2D(uNoise, vWorld.xz * vec2(0.05, 0.016)).g * (1.0 - far);
