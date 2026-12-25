@@ -132,8 +132,9 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     about = pack_geometry(folder)
     scales = pack_light(folder)
-    told = {'white': scales, 'ground': about['ground'], 'paints': about['paints'], 'places': about['places']}
+    told = {'white': scales, 'ground': about['ground'], 'paints': about['paints']}
     (OUT / 'scene.json').write_text(json.dumps(told, separators=(',', ':')) + '\n')
 
 
-main()
+if __name__ == '__main__':
+    main()

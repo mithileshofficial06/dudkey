@@ -414,7 +414,7 @@ def export(folder, whole, parts, keep, spots, rest):
         for m in bpy.data.materials if m.name in used
     }
     np.savez(folder / 'geometry.npz', **arrays)
-    about = {'pieces': pieces, 'paints': paints, 'ground': GROUND, 'places': motel.PLACES}
+    about = {'pieces': pieces, 'paints': paints, 'ground': GROUND}
     (folder / 'geometry.json').write_text(json.dumps(about, indent=1))
     log('geometry', len(pieces), 'pieces', sum(len(a) for k, a in arrays.items() if k.endswith('_at')) // 3, 'triangles')
 

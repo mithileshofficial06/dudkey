@@ -25,15 +25,9 @@ export function prop(
   ink = '#fff6e4',
   worn = 1,
 ) {
-  const { uAround, uWhite, uAroundLight, uLamps, uDay } = switches;
   return new THREE.ShaderMaterial({
     uniforms: {
       ...switches,
-      uAround,
-      uWhite,
-      uAroundLight,
-      uLamps,
-      uDay,
       uColour: { value: new THREE.Color(colour) },
       uInk: { value: new THREE.Color(ink) },
       uRough: { value: rough },
@@ -317,7 +311,6 @@ export interface Thing {
   group: THREE.Group;
   /** What flies to the door. The fob stays with it. */
   key: THREE.Object3D;
-  fob?: THREE.Object3D;
   materials: Prop[];
 }
 
@@ -406,10 +399,9 @@ export function makeThing(look: Look, switches: Switches): Thing {
     coin.position.y = -0.43;
   }
 
-  let fob: THREE.Group | undefined;
   if (look.fob) {
     const { colour, big, small, ink } = look.fob;
-    fob = new THREE.Group();
+    const fob = new THREE.Group();
     const plate = add(
       extrude(fobShape(), 0.045, 0.016),
       prop(switches, colour, 0.16, 0, fobText(big, small), ink),
@@ -420,7 +412,7 @@ export function makeThing(look: Look, switches: Switches): Thing {
     fob.position.set(-0.05, 0, 0.06);
     group.add(fob);
   }
-  return { group, key, fob, materials };
+  return { group, key, materials };
 }
 
 /** The bell on the counter of the office. */

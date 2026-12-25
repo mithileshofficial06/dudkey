@@ -55,7 +55,6 @@ export class Rail {
   readonly #player: Player;
   readonly #things = new Map<string, Hung>();
   readonly #rods = new Map<HTMLElement, THREE.Mesh>();
-  readonly #coins: THREE.Mesh[] = [];
   readonly #rodPaint: THREE.ShaderMaterial;
   readonly #coinPaint: THREE.ShaderMaterial;
   calm = false;
@@ -258,10 +257,10 @@ export class Rail {
     }
   }
 
-  /** The key rattles while the network thinks. Call the result to stop. */
-  rattle(id: string, number: '101' | '102' | '103'): () => void {
+  /** The key rattles while the network thinks. */
+  rattle(id: string, number: '101' | '102' | '103'): void {
     const hung = this.#things.get(id);
-    if (!hung || hung.look.kind !== 'key' || this.calm) return () => {};
+    if (!hung || hung.look.kind !== 'key' || this.calm) return;
     const start = performance.now();
     hung.pose = () => {
       const t = (performance.now() - start) / 1000;
@@ -273,7 +272,6 @@ export class Rail {
         0.92,
       );
     };
-    return () => {};
   }
 
   /** A dud. It comes out of the lock and falls on the mat. */
@@ -431,7 +429,6 @@ export class Rail {
       const coin = new THREE.Mesh(geometry, this.#coinPaint);
       coin.visible = false;
       this.#stage.overlay.add(coin);
-      this.#coins.push(coin);
       const [spin, high, aside] = [
         4 + Math.random() * 6,
         130 + Math.random() * 130,
@@ -454,7 +451,6 @@ export class Rail {
     });
     await Promise.all(all);
     geometry.dispose();
-    this.#coins.length = 0;
     hung.speed += 3;
   }
 }

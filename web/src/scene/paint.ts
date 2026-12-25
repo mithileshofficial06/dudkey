@@ -12,10 +12,7 @@ export interface SceneFile {
     string,
     { colour: string; rough?: number; metal?: number; foot?: string; high?: number }
   >;
-  places: { arrow: [number, number][] };
 }
-
-export type Uniforms = Record<string, THREE.IUniform>;
 
 /** The switches of the motel. All materials share them. */
 export function lights(

@@ -11,7 +11,6 @@ export const NUMBERS: Number[] = ['101', '102', '103'];
 
 export interface Motel {
   scene: THREE.Scene;
-  file: SceneFile;
   switches: Switches;
   night: THREE.IUniform<number>;
   ground: ReturnType<typeof makeGround>;
@@ -136,7 +135,7 @@ export async function loadMotel(
     }
     if (part === 'board') board = mesh;
   }
-  return { scene, file, switches, night, ground, doors, coins, neon, board: board! };
+  return { scene, switches, night, ground, doors, coins, neon, board: board! };
 }
 
 const nameOf = (thing: THREE.Object3D): string => thing.userData.name ?? thing.name;

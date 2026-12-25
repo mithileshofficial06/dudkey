@@ -752,7 +752,6 @@ def road_sign(p, fonts):
         tube('ray', [(sx, y + 0.09, sz), tip3], [0.022, 0.006], p.brass, sides=8)
         lathe('raybulb', [(0, -0.035), (0.026, -0.022), (0.036, 0), (0.026, 0.022), (0, 0.035)], tip3, warm, 'bulbs', sides=12)
     lathe('starball', [(0, -0.12), (0.08, -0.09), (0.12, 0), (0.08, 0.09), (0, 0.12)], (sx, y + 0.09, sz), p.brass, sides=20)
-    write_places({'arrow': [[round(a, 3), round(b, 3)] for a, b in spots]})
 
 
 def jumble(line):
@@ -779,13 +778,6 @@ def jumble(line):
             v.co.z = cz + dx * math.sin(turn) + dz * math.cos(turn) + lift
     bm.to_mesh(line.data)
     bm.free()
-
-
-PLACES = {}
-
-
-def write_places(more):
-    PLACES.update(more)
 
 
 # ---- Plants and what stands beside the road ----
