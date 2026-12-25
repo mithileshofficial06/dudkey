@@ -6,6 +6,8 @@ const SLOW = 26;
 export const FEWEST = 0.5;
 /** So many pictures at the start, and after each change, say nothing about the rest. */
 const FIRST = 6;
+/** Measurements in a row, about five seconds together. */
+const A_WHILE = 12;
 
 export class Pace {
   /** Pixels of the picture for each pixel of the page. */
@@ -19,14 +21,21 @@ export class Pace {
   /** How it was with more pixels, until we know whether fewer are faster. */
   #before: { ratio: number; middle: number } | undefined;
   #helps = true;
+  /** It may try all pixels once more, after it was fast for a while. */
+  readonly #best = this.ratio;
+  #tried = false;
+  #fast = 0;
 
   constructor() {
     // Browsers hardly draw a page that is out of sight. That says nothing.
     document.addEventListener('visibilitychange', () => (this.#times = []));
   }
 
-  /** One more picture took this long. Says whether anything changes for the next ones. */
-  changes(ms: number): boolean {
+  /**
+   * One more picture took this long. Says whether anything changes for the next ones. `rests`
+   * means that nobody walks just now.
+   */
+  changes(ms: number, rests: boolean): boolean {
     if (this.still || this.#early-- > 0) return false;
     this.#times.push(ms);
     const sum = this.#times.reduce((all, one) => all + one, 0);
@@ -41,8 +50,16 @@ export class Pace {
       this.#helps = false;
       return this.#change(before.ratio);
     }
-    this.#slow = middle > SLOW ? this.#slow + 1 : 0;
-    if (this.#slow === 0 || (this.#slow === 1 && middle < 4 * SLOW)) return false;
+    if (middle <= SLOW) {
+      this.#slow = 0;
+      this.#fast++;
+      if (this.ratio === this.#best || this.#tried || this.#fast < A_WHILE || !rests) return false;
+      // Perhaps the computer was only busy with something else, as when the page came.
+      this.#tried = true;
+      return this.#change(this.#best);
+    }
+    this.#fast = 0;
+    if (++this.#slow === 1 && middle < 4 * SLOW) return false;
     this.#slow = 0;
     if (this.#helps && this.ratio > FEWEST) {
       this.#before = { ratio: this.ratio, middle };
