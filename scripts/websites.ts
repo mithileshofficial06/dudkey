@@ -1,8 +1,9 @@
 /**
  * What teams say about their tokens on their websites, in the file stellar.toml (SEP-1).
  *
- * Some websites turn away whole data centres, and GitHub has its computers in those. But a
- * website that does not answer has taken nothing back. So what it said last still counts.
+ * A hundred websites and more do not give that file to computers in certain data centres, and
+ * GitHub has some there. But a website that does not answer has taken nothing back. So what it
+ * said last still counts.
  */
 
 import { Resolver } from 'node:dns/promises';

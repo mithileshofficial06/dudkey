@@ -37,7 +37,7 @@ working:
 
 We read the whole mainnet ledger to see how common this is, all 135 million entries, on
 25 December 2026 ([result](data/mainnet-census.json), [script](scripts/census.ts),
-[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51782433342)):
+[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51788111175)):
 
 | On mainnet                     | Tokens that somebody holds                                                                       | With 100 holders or more |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------ |
