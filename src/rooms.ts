@@ -53,6 +53,21 @@ export async function furnish(
   code: string,
   tell: Tell = () => {},
 ): Promise<Room> {
+  const made = await makeToken(net, payer, code, tell);
+  return { ...made, signedBefore: await letPartnerIn(net, payer, made, tell) };
+}
+
+/**
+ * A token with a second signer and an offer, and its contract. The two transactions do not
+ * need each other, so with a `deployer` of its own the second one is as early as the first.
+ */
+export async function makeToken(
+  net: Net,
+  payer: Party,
+  code: string,
+  tell: Tell = () => {},
+  deployer = payer,
+): Promise<Omit<Room, 'signedBefore'>> {
   const done = (what: string, answer: Answer) => tell(what, must(what, answer));
   const [master, coSigner, partner, holder] = [1, 2, 3, 4].map(() => Keypair.random()) as Four;
   const issuer = master.publicKey();
@@ -60,44 +75,53 @@ export async function furnish(
   const create = (key: Keypair, xlm: string) =>
     Operation.createAccount({ destination: key.publicKey(), startingBalance: xlm });
 
-  done(
-    'token, signer, offer',
-    await net.send(
-      payer,
-      [
-        create(master, '150'),
-        create(partner, '10'),
-        create(holder, '10'),
-        Operation.setOptions({
-          source: issuer,
-          setFlags: AuthRevocableFlag | AuthClawbackEnabledFlag,
-        }),
-        Operation.changeTrust({ source: holder.publicKey(), asset: token }),
-        Operation.payment({
-          source: issuer,
-          destination: holder.publicKey(),
-          asset: token,
-          amount: '1000000',
-        }),
-        Operation.setOptions({
-          source: issuer,
-          signer: { ed25519PublicKey: coSigner.publicKey(), weight: 1 },
-        }),
-        Operation.manageSellOffer({
-          source: issuer,
-          selling: token,
-          buying: Asset.native(),
-          amount: ON_SALE,
-          price: PRICE,
-        }),
-      ],
-      [master, holder],
-    ),
-  );
-  done('token contract', await net.call(payer, deployContract(token)));
+  const operations = [
+    create(master, '150'),
+    create(partner, '10'),
+    create(holder, '10'),
+    Operation.setOptions({
+      source: issuer,
+      setFlags: AuthRevocableFlag | AuthClawbackEnabledFlag,
+    }),
+    Operation.changeTrust({ source: holder.publicKey(), asset: token }),
+    Operation.payment({
+      source: issuer,
+      destination: holder.publicKey(),
+      asset: token,
+      amount: '1000000',
+    }),
+    Operation.setOptions({
+      source: issuer,
+      signer: { ed25519PublicKey: coSigner.publicKey(), weight: 1 },
+    }),
+    Operation.manageSellOffer({
+      source: issuer,
+      selling: token,
+      buying: Asset.native(),
+      amount: ON_SALE,
+      price: PRICE,
+    }),
+  ];
+  const making = net.send(payer, operations, [master, holder]);
+  const deploying = net.call(deployer, deployContract(token));
+  // Whoever waits for the first one hears of the second one's trouble later.
+  deploying.catch(() => {});
+  done('token, signer, offer', await making);
+  done('token contract', await deploying);
+  return { token, master, coSigner, partner, holder };
+}
+
+/** Lets a partner make some, and signs a payment of new units that nobody sends for now. */
+export async function letPartnerIn(
+  net: Net,
+  payer: Party,
+  { token, master, partner, holder }: Omit<Room, 'signedBefore'>,
+  tell: Tell = () => {},
+): Promise<Prepared> {
+  const issuer = master.publicKey();
   const until = (await net.ledger()) + LEDGERS_IN_A_DAY;
   const allow = approve(net, token, issuer, partner.publicKey(), ALLOWED, until);
-  done('allowance', await net.call(own(master), allow));
+  tell('allowance', must('allowance', await net.call(own(master), allow)));
 
   const payment = invoke(
     contractOf(net, token),
@@ -107,8 +131,7 @@ export async function furnish(
     val.i128(1n),
   );
   const trial = await net.prepare(payer.address, payment);
-  const signedBefore = await net.sign(trial, [own(master)], LEDGERS_IN_A_DAY);
-  return { token, master, coSigner, partner, holder, signedBefore };
+  return net.sign(trial, [own(master)], LEDGERS_IN_A_DAY);
 }
 
 type Four = [Keypair, Keypair, Keypair, Keypair];
