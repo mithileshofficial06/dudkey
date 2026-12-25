@@ -1,13 +1,6 @@
 /** Every way we know to get more out of a token, tried with real transactions. */
 
-import {
-  Asset,
-  Claimant,
-  type Keypair,
-  Operation,
-  SorobanDataBuilder,
-  xdr,
-} from '@stellar/stellar-sdk';
+import { Asset, Claimant, Keypair, Operation, SorobanDataBuilder, xdr } from '@stellar/stellar-sdk';
 import {
   type Answer,
   type Net,
@@ -157,10 +150,11 @@ export const ATTACKS: Attack[] = [
       price: '0.1',
     }),
   ]),
-  byMaster('add-signer', 'give another key the same rights', (room, me) => [
+  byMaster('add-signer', 'give another key the same rights', (room) => [
     Operation.setOptions({
       source: issuer(room),
-      signer: { ed25519PublicKey: me.address, weight: 1 },
+      // Nobody's key, or whoever has it would need no key of the issuer from here on.
+      signer: { ed25519PublicKey: Keypair.random().publicKey(), weight: 1 },
     }),
   ]),
   byMaster('weight-back', 'turn the master key back on', (room) => [

@@ -2,7 +2,7 @@
  * The whole story on testnet, with real transactions:
  *
  *   npm run demo             run it
- *   npm run demo -- --save   run it and keep the results in evidence/
+ *   npm run demo -- --save   run it and keep the results in evidence/testnet-run.*
  *
  * Three tokens start out the same. One is never locked, one is locked the way
  * the guides say, one is sealed. Every attack is tried on all three. The run
@@ -31,6 +31,12 @@ const net = new Net(TESTNET);
 const started = Date.now();
 const say = (line = '') => console.log(line);
 const at = (hash?: string) => (hash ? net.link('tx', hash) : '');
+/** The transactions of the lock and of the seal, for the record. */
+const steps: { what: string; hash: string }[] = [];
+const note = (what: string, { hash = '' }: Answer) => {
+  steps.push({ what, hash });
+  return at(hash);
+};
 
 say('Dudkey on testnet. Every line stands for real transactions.\n');
 
@@ -73,16 +79,15 @@ const openedPots = Promise.all(
   }),
 );
 const bookIssuer = own(rooms.BYBOOK.master);
-must(
-  'pot',
-  await net.call(bookIssuer, openPot(net, rooms.BYBOOK.token, terms(bookIssuer, REWARD))),
-);
+const bookPromise = openPot(net, rooms.BYBOOK.token, terms(bookIssuer, REWARD));
+note('BYBOOK: 100 XLM in the pot', must('pot', await net.call(bookIssuer, bookPromise)));
 const guest = guests[1]![0]!;
 must('pot', await net.call(guest, openPot(net, rooms.BYBOOK.token, terms(guest, SMALL_CHANGE))));
 const book = must('lock', await lockByTheBook(net, rooms.BYBOOK));
 await openedPots;
 
-say(`\nBYBOOK is locked the way the guides say. No key works any more: ${at(book.hash)}`);
+const bookLock = note('BYBOOK: signers off, master key off', book);
+say(`\nBYBOOK is locked the way the guides say. No key works any more: ${bookLock}`);
 const leftovers = await find(net, rooms.BYBOOK.token);
 for (const way of leftovers.ways) say(`  still open: ${inWords(way)}`);
 if (leftovers.ways.length !== 2) throw new Error('BYBOOK should have two leftovers');
@@ -91,6 +96,8 @@ if (leftovers.ways.length !== 2) throw new Error('BYBOOK should have two leftove
 
 say('\nSEALED is sealed:');
 const locksmith = Keypair.random();
+const tell = (step: string, what: string, answer: Answer) =>
+  say(`  ${step.padEnd(5)}  ${what.padEnd(46)}${note(`SEALED: ${what}`, answer)}`);
 for await (const step of seal(net, rooms.SEALED.token, {
   keys: [rooms.SEALED.master],
   fresh: locksmith,
@@ -103,16 +110,16 @@ for await (const step of seal(net, rooms.SEALED.token, {
       for (const way of step.ways) say(`         ${inWords(way)}`);
       break;
     case 'swap':
-      say(`  swap   old keys off, a new one on, offers cancelled   ${at(step.answer.hash)}`);
+      tell('swap', 'old keys off, a new one on, offers cancelled', step.answer);
       break;
     case 'clean':
-      for (const { hash } of step.answers) say(`  clean  an allowance set to zero   ${at(hash)}`);
+      for (const answer of step.answers) tell('clean', 'an allowance set to zero', answer);
       break;
     case 'pot':
-      say(`  pot    ${fromUnits(REWARD)} XLM for whoever still gets in   ${at(step.answer.hash)}`);
+      tell('pot', `${fromUnits(REWARD)} XLM for whoever still gets in`, step.answer);
       break;
     case 'lock':
-      say(`  lock   the new key turns itself off   ${at(step.answer.hash)}`);
+      tell('lock', 'the new key turns itself off', step.answer);
       break;
     case 'check':
       say(`  check  ${step.ways.length} ways left`);
@@ -122,7 +129,10 @@ for await (const step of seal(net, rooms.SEALED.token, {
 // ---- Every attack on all three ----
 
 type Row = Pick<Attack, 'id' | 'by' | 'what'> & { answers: Partial<Record<Name, Answer>> };
-const rows = new Map<string, Row>();
+const everything = [...ATTACKS, ...byNewKey(locksmith)];
+const rows = new Map(
+  everything.map(({ id, by, what }): [string, Row] => [id, { id, by, what, answers: {} }]),
+);
 const wrong: string[] = [];
 /** Contract calls as they were on the open token, where all of them work. */
 const worked = new Map<string, Prepared>();
@@ -148,14 +158,7 @@ async function attack(name: Name, attacks: Attack[], people: Party[]): Promise<v
     if (name === 'OPENED' && answer.prepared) worked.set(attack.id, answer.prepared);
     const { ok, said, hash } = answer;
     judge(name, attack, answer);
-    const row = rows.get(attack.id) ?? {
-      id: attack.id,
-      by: attack.by,
-      what: attack.what,
-      answers: {},
-    };
-    row.answers[name] = { ok, said, ...(hash && { hash }) };
-    rows.set(attack.id, row);
+    rows.get(attack.id)!.answers[name] = { ok, said, ...(hash && { hash }) };
   };
   const waiting = attacks.filter(({ last }) => !last);
   await Promise.all(
@@ -185,7 +188,7 @@ say('\nEvery attack on all three tokens. This takes a minute or two.\n');
 await attack('OPENED', ATTACKS, guests[0]!);
 await Promise.all([
   attack('BYBOOK', ATTACKS, guests[1]!),
-  attack('SEALED', [...ATTACKS, ...byNewKey(locksmith)], guests[2]!),
+  attack('SEALED', everything, guests[2]!),
 ]);
 
 const word = (answer?: Answer) => (answer ? (answer.ok ? 'WORKS' : 'refused') : '');
@@ -224,14 +227,51 @@ if (process.argv.includes('--save')) {
     pot: potContract(net),
     tokens: NAMES.map((name) => `${name}:${issuerOf(rooms[name].token)}`),
     asExpected: wrong.length === 0,
+    steps,
     attacks: [...rows.values()],
   };
   const folder = new URL('../evidence/', import.meta.url);
   await mkdir(folder, { recursive: true });
   await writeFile(new URL('testnet-run.json', folder), `${JSON.stringify(evidence, null, 2)}\n`);
-  say('Saved in evidence/testnet-run.json');
+  await writeFile(new URL('testnet-run.md', folder), readable(evidence));
+  say('Saved in evidence/testnet-run.md and evidence/testnet-run.json');
 }
 if (wrong.length > 0) {
   console.error(`\nNOT AS EXPECTED:\n${wrong.join('\n')}`);
   process.exitCode = 1;
+}
+
+/** The same results for people, with a link behind every answer that is on the ledger. */
+function readable({ ranAt, pot, tokens }: { ranAt: string; pot: string; tokens: string[] }) {
+  const cell = (answer?: Answer) => {
+    if (!answer) return '';
+    const text = answer.ok ? '**works**' : 'refused';
+    return answer.hash ? `[${text}](${at(answer.hash)})` : text;
+  };
+  const table = [...rows.values()].map(
+    ({ by, what, answers }) =>
+      `| ${by} | ${what} | ${NAMES.map((name) => cell(answers[name])).join(' | ')} |`,
+  );
+  return `# A full run on testnet
+
+Written by \`npm run demo -- --save\` on ${ranAt.slice(0, 16).replace('T', ' ')} UTC. The network's own words for each
+refusal are in [testnet-run.json](testnet-run.json).
+
+- Pot contract: [${pot}](${net.link('contract', pot)})
+${tokens.map((token) => `- ${token.split(':')[0]}: [${token.split(':')[1]}](${net.link('asset', token.replace(':', '-'))})`).join('\n')}
+
+## The locks
+
+${steps.map(({ what, hash }) => `- [${what}](${at(hash)})`).join('\n')}
+
+## The attacks
+
+A refusal without a link never got onto the ledger: the network turns a transaction with a
+wrong signature away at the door. Where a contract does the checking, the failed transaction
+is on the ledger, and the link leads to it.
+
+| Who | What | OPENED | BYBOOK | SEALED |
+| --- | --- | --- | --- | --- |
+${table.join('\n')}
+`;
 }
