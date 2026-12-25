@@ -28,7 +28,7 @@ watches it happen and pays.
 
 ## The problem
 
-128,641 accounts hold a token called AQUA. Its website says:
+128,640 accounts hold a token called AQUA. Its website says:
 ["There will only ever be 100 billion AQUA tokens in existence."](https://aqua.network/.well-known/stellar.toml)
 Its issuer is locked, and
 [we found no way to make more](https://mithileshofficial06.github.io/dudkey/token/?AQUA-GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA).
@@ -57,9 +57,9 @@ goes on working:
 - **another admin** of the token's contract: that one can mint,
 - a **deleted issuer**: its old key can open the account again.
 
-We read the whole mainnet ledger to see how common this is, all 138 million entries, on
+We read the whole mainnet ledger to see how common this is, all 139 million entries, on
 25 December 2026 ([result](data/mainnet-census.json), [script](scripts/census.ts),
-[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51814957482)):
+[the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51821596459)):
 
 | On mainnet                     | Tokens that somebody holds                                                                       | With 100 holders or more |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------ |
@@ -100,10 +100,10 @@ of them has won pots on testnet:
 
 | Proof       | What has to happen in front of the contract                           | Seen on testnet                                                                                                                                                                                                                                                          |
 | ----------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/e54427b6097d707996d0b33901b6e1ddb134b4a48156c202310001daa06868d3)                                                                                                                                       |
-| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/22e0ce6adf99e61d687cf32ec3d8b96bf2b22bec879c08747d9582c7274f7518)                                                                                                                                      |
-| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/38ab34a5ab7fffd24eac03751d1db1ee16f142ac259b3342dab0ab44de6ef6ce)                                                                                                                                           |
-| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/e416149dd5a40e55a1fa049af5c582ee1cfb1341ed7ae7e7400b18f0588566cb), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
+| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/bf4f0f36a8819083e34bb606347b559c487625b2cdc4cd7f530652958d6c6464)                                                                                                                                       |
+| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/fcf5aab05ffa7fb977534250111921bc6ca00f8e43892300942e4b44c07f05a8)                                                                                                                                      |
+| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/6138f1fa11626359bd75f8d7ef33ffc5f5452b209239b777da45a501f26dea74)                                                                                                                                           |
+| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/eb9208ce2dcd3315a572407e6c75f00473183b8ef9ab87cc507700ec32d52280), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
 
 If nobody can show one, the money goes back after the end date. The contract has no owner, no
 upgrade and no pause.
@@ -115,11 +115,11 @@ that they have looked too, and believe it. The page, the badge and `find` keep t
 BYBOOK, a token that was locked the usual way. Each paid 50 XLM and had the units at once. 10 XLM
 went to the seller, and 40 stayed with the contract. Then an old partner came with an allowance
 and took the pot. That one proof was enough for all three: they got their 40 XLM back
-([one](https://stellar.expert/explorer/testnet/tx/5cf1a0e84b963ec43e0596ae2e6dec8c3556038fee99a1343b503b6292fbf57e),
-[two](https://stellar.expert/explorer/testnet/tx/1736c0038d76c9e227ed6994e4575ce53fce3b0bfd9fcce36fcbed23d50ece2a),
-[three](https://stellar.expert/explorer/testnet/tx/bd6e8b2099c467e9476adbaba291cf435f507c3a1d2535874cb896ec541b928e)). The promise of
+([one](https://stellar.expert/explorer/testnet/tx/3c19aad480c90c79e202c109f4f2388ca86b73e1dc21974bed9f00728ef58b08),
+[two](https://stellar.expert/explorer/testnet/tx/95d93ddba364ec3321224f2193a3219a1f94408f826086baa898c14cefb0e65b),
+[three](https://stellar.expert/explorer/testnet/tx/a615fb0fd1c3ae6e6bb35d0aebd539e7bb84738921c64368d0d165f9925e878f)). The promise of
 SEALED held, so there
-[the seller got the rest](https://stellar.expert/explorer/testnet/tx/5b6902adbc9065824f76c89be25002c3b03096ac3c85a8a6f8455bd11db4886d).
+[the seller got the rest](https://stellar.expert/explorer/testnet/tx/a50bd817700757f48c9c5f44c71c5d394ba5cf4455d9dd017b4519602c26ed75).
 
 ### What it costs
 
@@ -134,13 +134,32 @@ SEALED held, so there
 An exchange that puts 1,000 XLM on a token for 90 days gets 1,000 XLM back if nobody shows it
 wrong. So it pays with the wait, and with 0.15 XLM.
 
+### How large a pot has to be
+
+A thief can show the way in and take the pot, or say nothing and sell. So a pot only means
+something if it holds more than selling would bring. `find` says how much that is right now, on the
+markets of the network itself: all XLM that others offer for the token, and all that lies in its
+pool. The last count added it up for the 2,947 tokens with a hundred holders or more that are locked
+and have no way left:
+
+| A pot of    | is enough for            |
+| ----------- | ------------------------ |
+| 100 XLM     | 2,319 of them, 79 %      |
+| 1,000 XLM   | 2,733 of them, 93 %      |
+| 10,000 XLM  | 2,916 of them, 99 %      |
+| 100,000 XLM | 2,940 of them, all but 7 |
+
+Most of them are hardly traded, so a small pot does. AQUA is one of the seven: it takes 975,097 XLM.
+Markets against other tokens, exchanges that are made of contracts, and those outside the ledger
+come on top. So this is the least that a pot should hold, and `check` asks for it.
+
 ## Who it is for
 
 **Whoever has to say yes or no to somebody else's token.** An exchange that lists it, a pool that
 lends against it, an app that shows it. They have to look at the lock anyway. A pot turns that into
 something others can rely on: whoever proves them wrong gets paid for it. 2,953 tokens with a
-hundred holders or more have a locked issuer. A pot can stand behind each of them, and nobody has
-to ask its team.
+hundred holders or more have a locked issuer. Of 2,947 nobody can make more, as far as the ledger
+shows. A pot can stand behind each of these, and nobody has to ask its team.
 
 **Teams that are about to lock theirs.** The seal does it in the right order, and leaves their own
 money behind. 436 tokens with a hundred holders or more promise an end while their issuer can go
@@ -317,11 +336,12 @@ The last one it leaves to the buyer.
 
 - A pot does not stop a thief. Whoever can make one unit can make a billion, and take the pot
   too. The pot makes them show it, in public.
-- A full pot is no proof. It says what a lie would cost, so it has to grow with the token. 100 XLM
-  are enough to try it, but not for a token that is traded: a thief would rather sell in silence.
-  A team can also win its own pot. It gets its money back, and the pot says "broken" for good.
-- A sealed token is not a good token. Anybody can make one with a well-known name. So the badge
-  says who made it, and nothing here says what a token is worth.
+- A full pot is no proof. It says what a lie would cost, so it has to be
+  [large enough](#how-large-a-pot-has-to-be), and to grow with the token. A team can also win its own
+  pot. It gets its money back, and the pot says "broken" for good.
+- A sealed token is not a good token. Anybody can make one with a well-known name. The badge says who
+  made it, and on mainnet it warns if that name belongs to one of the 500 that most accounts know.
+  Nothing here says what a token is worth.
 - Anybody can open a pot, with any promise. So look at what it says, until when, and whose money
   it is. After its end it can still be won, until somebody sends the money back.
 - The warranty pays for a promise that somebody has proved false in time, and only what stayed

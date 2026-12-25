@@ -65,6 +65,24 @@ suite('the census', () => {
     assert.equal(leaking.length, Number(selling) + others.length);
   });
 
+  test('says how large a pot has to be', () => {
+    const { tokens, enough } = census.pots;
+    const table = enough.slice(0, -1).map(({ xlm, tokens: good }, at) => {
+      const part = at < 3 ? `${Math.round((good / tokens) * 100)} %` : `all but ${tokens - good}`;
+      return `| ${count(xlm)} XLM | ${count(good)} of them, ${part} |`;
+    });
+    const aqua = largest.find(({ token }) => token.startsWith('AQUA:GBNZILST'))!;
+    says(
+      readme,
+      `for the ${count(tokens)} tokens with a hundred holders or more that are locked`,
+      ...table,
+      `it takes ${count(Math.ceil(Number(aqua.loot)))} XLM`,
+      `Of ${count(tokens)} nobody can make more`,
+      `one of the ${Object.keys(census.names).length} that most accounts know`,
+    );
+    assert.equal(table.length, 4);
+  });
+
   test('compares what teams promise with what there is', () => {
     const open = promised.filter((one) => !one.locked);
     const [broken, kept] = [true, false].map((is) => open.filter((one) => isPassed(one) === is));
