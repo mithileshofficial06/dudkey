@@ -1,7 +1,7 @@
 /** The pot contract: money behind the promise that no more of a token will be made. */
 
-import { Address, Asset, Contract, Operation, hash, xdr } from '@stellar/stellar-sdk';
-import { type Answer, type Net, type Party, invoke, val } from './network.ts';
+import { type Asset, Contract, xdr } from '@stellar/stellar-sdk';
+import { type Net, type Party, deploy, invoke, val, xlmContract } from './network.ts';
 import { contractOf } from './token.ts';
 
 /** How somebody shows that more can still be made. */
@@ -46,21 +46,11 @@ export async function isWiped(net: Net): Promise<boolean> {
   return (await net.ask((server) => server.getLedgerEntries(instance))).entries.length === 0;
 }
 
-/** Puts a new pot contract on the network. It has no owner, so it does not matter who pays. */
+/** Puts a new pot contract on the network. */
 export async function deployPot(net: Net, payer: Party, wasm: Uint8Array) {
-  const mustWork = (what: string, answer: Answer) => {
-    if (!answer.ok) throw new Error(`${what}: ${answer.said}`);
-    return answer;
-  };
-  const upload = mustWork('upload', await net.call(payer, Operation.uploadContractWasm({ wasm })));
-  const create = Operation.createCustomContract({
-    address: new Address(payer.address),
-    wasmHash: hash(wasm),
-    constructorArgs: [val.address(Asset.native().contractId(net.network.passphrase))],
-  });
-  const created = mustWork('create', await net.call(payer, create));
-  net.network.pot = String(created.value);
-  return { pot: net.network.pot, upload, created };
+  const deployed = await deploy(net, payer, wasm, val.address(xlmContract(net)));
+  net.network.pot = deployed.contract;
+  return deployed;
 }
 
 export function openPot(net: Net, token: Asset, terms: Terms): xdr.Operation {

@@ -53,7 +53,7 @@ const banker = own(Keypair.random());
 await net.fund(banker.address);
 if (await isWiped(net)) {
   const code = await readFile(new URL('../artifacts/dudkey_pot.wasm', import.meta.url));
-  const { pot, created } = await deployPot(net, banker, code);
+  const { contract: pot, created } = await deployPot(net, banker, code);
   note('The pot contract, again', created);
   say(`Testnet was wiped, so the pot contract is back at a new place:\n${pot}\n`);
 }

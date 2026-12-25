@@ -3,6 +3,7 @@
 import {
   Account,
   Address,
+  Asset,
   type Keypair,
   Networks,
   Operation,
@@ -11,6 +12,7 @@ import {
   type Transaction,
   TransactionBuilder,
   authorizeEntry,
+  hash,
   inspectAuthEntry,
   nativeToScVal,
   rpc,
@@ -31,6 +33,8 @@ export interface Network {
   friendbot?: string;
   /** Where the pot contract is. */
   pot?: string;
+  /** Where the desk is, the example of a contract that relies on pots. */
+  desk?: string;
   /** The last time that we read all of its ledger. */
   census?: Census;
 }
@@ -43,6 +47,7 @@ export const TESTNET: Network = {
   explorer: 'https://stellar.expert/explorer/testnet',
   friendbot: 'https://friendbot.stellar.org',
   pot: testnet.pot,
+  desk: testnet.desk.contract,
 };
 
 export const MAINNET: Network = {
@@ -374,6 +379,25 @@ export class Refused extends Error {}
 export function invoke(contract: string, name: string, ...args: xdr.ScVal[]): xdr.Operation {
   return Operation.invokeContractFunction({ contract, function: name, args });
 }
+
+/** Puts a contract on the network. Ours have no owner, so it does not matter who pays. */
+export async function deploy(net: Net, payer: Party, wasm: Uint8Array, ...args: xdr.ScVal[]) {
+  const mustWork = (what: string, answer: Answer) => {
+    if (!answer.ok) throw new Error(`${what}: ${answer.said}`);
+    return answer;
+  };
+  const upload = mustWork('upload', await net.call(payer, Operation.uploadContractWasm({ wasm })));
+  const create = Operation.createCustomContract({
+    address: new Address(payer.address),
+    wasmHash: hash(wasm),
+    constructorArgs: args,
+  });
+  const created = mustWork('create', await net.call(payer, create));
+  return { contract: String(created.value), upload, created };
+}
+
+/** The contract that XLM has, like every other token. */
+export const xlmContract = ({ network }: Net) => Asset.native().contractId(network.passphrase);
 
 /** Values for contract calls. */
 export const val = {

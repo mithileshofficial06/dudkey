@@ -20,7 +20,7 @@
     "check": "tsc && prettier --check .",
     "format": "prettier --write .",
     "test": "node --test \"test/*.test.ts\"",
-    "build:contract": "stellar contract build --package dudkey-pot --out-dir artifacts --meta source_repo=github:mithileshofficial06/dudkey",
+    "build:contract": "stellar contract build --out-dir artifacts --meta source_repo=github:mithileshofficial06/dudkey",
     "deploy:contract": "npm run build:contract && node scripts/deploy.ts"
   },
   "dependencies": {
