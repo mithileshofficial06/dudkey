@@ -1,6 +1,6 @@
 /** Money of anybody on a token that is locked already. Its issuer cannot do this any more. */
 
-import { StrKey } from '@stellar/stellar-sdk';
+import { StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
 import { dayAt } from '../../../src/census.ts';
 import { countsToday, noMoney } from '../../../src/money.ts';
@@ -61,8 +61,12 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
 
   const pay = async (find: (tell: (what: string) => void) => Promise<Party>) => {
     const free = hold(byWallet, byTap);
-    const said = el('p', { className: 'small', role: 'status' }, 'One moment.');
-    place.replaceChildren(said);
+    const said = el('p', { className: 'small', role: 'status' });
+    const tell = (what: string) => {
+      said.textContent = what;
+      place.replaceChildren(said);
+    };
+    tell('One moment.');
     try {
       if (!report.complete && !risk.checked) {
         throw new Error('Tick the box above, if you want to take that risk');
@@ -77,7 +81,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
       if (back && !StrKey.isValidEd25519PublicKey(back)) {
         throw new Error('That is not an account that the money can go back to');
       }
-      const payer = await find((what) => (said.textContent = what));
+      const payer = await find(tell);
       const refundTo = back || payer.address;
       await canReceive(net, issuerOf(token), refundTo);
       const terms = {
@@ -104,8 +108,12 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
     event.preventDefault();
     void pay(async (tell) => {
       const address = await wallet.withMoney(net, tell);
-      const what = `You pay ${pretty(unitsIn(xlm.input))} XLM into the pot.`;
-      return { address, keys: [], ask: askIn(place, net, what) };
+      const paid = `${pretty(unitsIn(xlm.input))} XLM`;
+      const what = ({ operations: [step] }: Transaction) =>
+        step?.type === 'invokeHostFunction' && step.func.type === 'hostFunctionTypeCreateContract'
+          ? `The pot reads ${code} through a contract of its own, and nobody has turned that on yet. This does, and costs only the fee. After it you sign for the ${paid}.`
+          : `You pay ${paid} into the pot.`;
+      return { address, keys: [], ask: askIn(place, net, what, tell) };
     });
   };
   // Somebody without a wallet can try it too. The page makes an account and forgets it.

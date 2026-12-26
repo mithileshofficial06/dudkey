@@ -76,9 +76,14 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
     el('p', { className: 'choices' }, byWallet, ...(holder ? [byPage] : [])),
   );
 
+  const said = el('p', { className: 'small', role: 'status' });
+  const tell = (what: string) => {
+    said.textContent = what;
+    place.replaceChildren(said);
+  };
   const sell = async (find: (what: string) => Promise<Party>) => {
     const free = hold(byWallet, byPage);
-    place.replaceChildren(el('p', { className: 'small', role: 'status' }, 'One moment.'));
+    tell('One moment.');
     try {
       if (!report.complete && !risk.checked) {
         throw new Error('Tick the box above, if you want to take that risk');
@@ -111,7 +116,7 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
     event.preventDefault();
     void sell(async (what) => {
       const address = await wallet.connect(net);
-      return { address, keys: [], ask: askIn(place, net, what) };
+      return { address, keys: [], ask: askIn(place, net, what, tell) };
     });
   };
   byPage.onclick = () =>

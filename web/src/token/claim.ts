@@ -54,6 +54,7 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
       place,
       net,
       `One transaction: it makes the smallest piece more, 0.0000001, and you get ${prize}.`,
+      tell,
     );
     const sender = async (): Promise<Party> => {
       if (proof.by === 'issuer') return { address: issuerOf(token), keys: [], ask };

@@ -260,7 +260,8 @@ function buyRow(deal: Deal): HTMLElement {
     void buy(async () => {
       const address = await wallet.withMoney(net, (what) => (said.textContent = what));
       const what = `You pay ${pretty(sale.price)} XLM. ${pretty(sale.kept)} of them stay with the contract for ${timeInWords(sale.time)}.`;
-      return { address, keys: [], ask: askIn(place, net, what) };
+      const tell = (now: string) => (said.textContent = now);
+      return { address, keys: [], ask: askIn(place, net, what, tell) };
     });
   // Somebody without a wallet can try it too. The page makes an account and forgets it.
   byTap.onclick = () => void buy(() => newcomer(net));
@@ -298,10 +299,11 @@ function backRow({ number, sale, token }: Deal): HTMLElement {
     act(
       'As long as nobody has bought it, the seller can take it back.',
       'Take it back',
-      async (place) => {
+      async (place, tell) => {
         const address = own?.publicKey() ?? (await wallet.connect(net));
         if (address !== sale.seller) throw new Error('This wallet is not the seller');
-        const ask = askIn(place, net, `You get your ${pretty(sale.units)} ${codeOf(token)} back.`);
+        const what = `You get your ${pretty(sale.units)} ${codeOf(token)} back.`;
+        const ask = askIn(place, net, what, tell);
         const seller = own ? { address, keys: [own] } : { address, keys: [], ask };
         must(await net.call(seller, withdrawUnits(net, number)));
         await open(number);
@@ -428,7 +430,7 @@ function failed(error: unknown, again: () => void): void {
 function act(
   words: string,
   name: string,
-  task: (place: HTMLElement) => Promise<void>,
+  task: (place: HTMLElement, tell: (what: string) => void) => Promise<void>,
 ): HTMLElement {
   const place = el('div', { className: 'place' });
   const said = el('p', { className: 'small', role: 'status' });
@@ -437,7 +439,7 @@ function act(
     const free = hold(press);
     said.textContent = 'One moment.';
     try {
-      await task(place);
+      await task(place, (what) => (said.textContent = what));
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
       free();

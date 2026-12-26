@@ -1,6 +1,6 @@
 /** Seals a token on this page. Whoever holds the keys of the issuer signs once. */
 
-import { Asset, Keypair, Operation, StrKey } from '@stellar/stellar-sdk';
+import { Asset, Keypair, Operation, StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../../../src/amount.ts';
 import { called } from '../../../src/census.ts';
 import { siblings } from '../../../src/find.ts';
@@ -422,6 +422,12 @@ async function work(
     const code = called(token.toString());
     again(doneRow(`${code} is locked for good. Nobody can undo that, not even you.`, log));
   };
+  const ask =
+    signs.ask &&
+    (async (transaction: Transaction, again?: boolean) => {
+      await signs.ask!(transaction, again);
+      next('Changing the lock');
+    });
   const warn = (event: Event) => event.preventDefault();
   addEventListener('beforeunload', warn);
   try {
@@ -430,7 +436,7 @@ async function work(
       () => newcomer(net),
       () => next('Putting the pot contract back after a reset of testnet'),
     );
-    for await (const step of seal(net, token, { ...optionsOf(plan), ...signs })) {
+    for await (const step of seal(net, token, { ...optionsOf(plan), ...signs, ask })) {
       if (step.step === 'find') next(signs.ask ? 'Waiting for the issuer' : 'Changing the lock');
       if (step.step === 'swap') {
         const offers = step.closed.length > 0 ? ', offers cancelled' : '';
