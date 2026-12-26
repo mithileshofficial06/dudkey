@@ -134,6 +134,8 @@ const OVERTAKEN = 10;
 const LEDGERS_TO_SIGN = 100;
 /** What fetch says when nobody answers. Each browser has its own words for it. */
 const UNANSWERED = /failed to fetch|fetch failed|load failed|network ?error/i;
+/** Nobody has sent this transaction. A server that is asked for it says what time it is. */
+const NEVER_SENT = '0'.repeat(64);
 /** Trial runs that only read need a source account, but not a real one. */
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
@@ -161,8 +163,9 @@ export class Net {
   /** How many servers have refused to answer so far. */
   #turn = 0;
   /**
-   * The ledger with our last transaction. Several servers can share one address, and not all
-   * of them are equally far. One that has not got there yet would tell us old news.
+   * The newest ledger that we know of: the one with our last transaction, or the last that `now`
+   * has seen. Several servers can share one address, and not all of them are equally far. One that
+   * has not got there yet would tell us old news.
    */
   #since = 0;
   /** The last transaction of each account. An account can only have one under way. */
@@ -179,12 +182,13 @@ export class Net {
    * old news is an error in the end, never an answer.
    */
   async ask<T>(question: (server: rpc.Server) => Promise<T>, since = 0): Promise<T> {
+    const oldest = Math.max(since, this.#since);
     for (let attempt = 1; ; attempt++) {
       const turn = this.#turn;
       let failure: Error;
       try {
         const answer = await this.#soonest(question);
-        if (ledgerOf(answer) >= Math.max(since, this.#since)) return answer;
+        if (ledgerOf(answer) >= oldest) return answer;
         failure = new Error('The network lags behind. Try again in a minute');
       } catch (error) {
         // The SDK throws what the server said, and that is not always an Error.
@@ -316,10 +320,20 @@ export class Net {
     }
   }
 
-  /** The newest ledger, and when it was closed. Pots go by this clock, not by ours. */
+  /**
+   * The newest ledger, and when it was closed. Pots go by this clock, not by ours. Whatever is
+   * asked after this gets no older answer.
+   */
   async now(): Promise<{ ledger: number; time: number }> {
-    const { sequence, closeTime } = await this.ask((server) => server.getLatestLedger());
-    return { ledger: sequence, time: Number(closeTime) || Math.floor(Date.now() / 1000) };
+    const { latestLedger: ledger, latestLedgerCloseTime } = await this.ask(async (server) => {
+      // `getLatestLedger` says it too, but brings all of that ledger along, up to three megabytes.
+      const answer = await server.getTransaction(NEVER_SENT);
+      if (Number(answer.latestLedgerCloseTime)) return answer;
+      // Our own clock in its place would make old news look new.
+      throw new Error('The network does not say what time it is');
+    });
+    this.#since = Math.max(this.#since, ledger);
+    return { ledger, time: Number(latestLedgerCloseTime) };
   }
 
   async ledger(): Promise<number> {
@@ -503,11 +517,8 @@ function askedAgain(from: Party): Party {
 const isTaken = ({ status }: { status: string }) => status === 'PENDING' || status === 'DUPLICATE';
 
 /** The ledger that an answer is from. Some do not say, and then it does not matter. */
-function ledgerOf(answer: unknown): number {
-  type Dated = { latestLedger?: number; sequence?: number };
-  const { latestLedger, sequence = Infinity } = Object(answer) as Dated;
-  return latestLedger ?? sequence;
-}
+const ledgerOf = (answer: unknown): number =>
+  (Object(answer) as { latestLedger?: number }).latestLedger ?? Infinity;
 
 /** Where the network stores an account. */
 export function accountKey(address: string): xdr.LedgerKey {

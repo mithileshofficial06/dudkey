@@ -193,11 +193,34 @@ suite('when one of the servers lags behind', () => {
     const { net, send } = sender(t);
     await send();
     const ledgers = [98, 99, 101];
-    t.mock.method(rpc.Server.prototype, 'getLatestLedger', async () => ({
-      sequence: ledgers.shift(),
-      closeTime: '1798207599',
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({
+      latestLedger: ledgers.shift(),
+      latestLedgerCloseTime: '1798207599',
     }));
     assert.deepEqual(await net.now(), { ledger: 101, time: 1798207599 });
+  });
+
+  test('nothing that is asked after the clock is older than it', async (t) => {
+    const { net } = sender(t);
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({
+      latestLedger: 100,
+      latestLedgerCloseTime: '1798207599',
+    }));
+    assert.deepEqual(await net.ask(from([98])), { latestLedger: 98 });
+    await net.now();
+    assert.deepEqual(await net.ask(from([98, 99, 100])), { latestLedger: 100 });
+  });
+
+  test('one that hides the time is passed over, and our own clock does not stand in', async (t) => {
+    const { net } = sender(t);
+    const times = [undefined, '', '0', '1798207599'];
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({
+      latestLedger: 100,
+      latestLedgerCloseTime: times.shift(),
+    }));
+    assert.deepEqual(await net.now(), { ledger: 100, time: 1798207599 });
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({ latestLedger: 100 }));
+    await assert.rejects(net.now(), /does not say what time it is/);
   });
 
   test('whoever has seen a ledger can ask for news that is not older', async (t) => {

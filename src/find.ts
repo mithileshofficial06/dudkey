@@ -45,6 +45,19 @@ export type Way =
 export const countKeys = (ways: Way[]): number =>
   ways.reduce((sum, way) => sum + (way.way === 'sign' ? way.signers.length : 1), 0);
 
+/**
+ * How many there can be once all that is still open was used. A locked issuer cannot add to its
+ * offers and allowances, so that is a limit. Nothing, if somebody can make as many as they like.
+ */
+export function limitOf(ways: Way[], supply: bigint): bigint | undefined {
+  let limit = supply;
+  for (const way of ways) {
+    if (way.way !== 'offer' && way.way !== 'allowance') return undefined;
+    limit += way.amount;
+  }
+  return limit;
+}
+
 /** A way in plain words. */
 export function inWords(way: Way): string {
   switch (way.way) {
@@ -91,17 +104,34 @@ export interface Findings {
   approves: boolean;
 }
 
-/** `spenders` are addresses that may have an allowance from long ago. */
-export async function find(net: Net, token: Asset, spenders: string[] = []): Promise<Findings> {
+/**
+ * `spenders` are addresses that may have an allowance from long ago. `read` is for whoever has
+ * asked for the issuer already.
+ */
+export async function find(
+  net: Net,
+  token: Asset,
+  spenders: string[] = [],
+  read?: Issuer,
+): Promise<Findings> {
   const issuer = issuerOf(token);
   const { census } = net.network;
   const known = census ? spendersAt(census, `${token.getCode()}:${issuer}`) : [];
-  const { account, contract, ledger } = await readIssuer(net, token);
+  const { account, contract, ledger } = read ?? (await readIssuer(net, token));
+  const signers = account ? workingSigners(account.entry) : [];
+  // A lock is older than the last change of its account. If that is long ago, all that
+  // was ever allowed is dead by now. And a census reads every allowance there is. If the
+  // lock is older than that, nobody could allow anything since.
+  const locked = account && signers.length === 0 ? account.changed : ledger;
+  const quiet = ledger - locked > LONGEST_ALLOWANCE;
+  const counted = census !== undefined && locked <= census.ledger;
+
   // All that follows has to be at least as new as this. If the issuer was locked by then,
   // it could not allow or offer anything since, and nothing can hide between two servers.
   const [offers, recent] = await Promise.all([
     readOffers(net, token, ledger),
-    recentSpenders(net, token, ledger),
+    // What the census has read, nobody has to look for again.
+    recentSpenders(net, token, ledger, counted ? 0 : locked),
   ]);
   const [allowances, young] = await Promise.all([
     readAllowances(net, token, [...recent.spenders, ...known, ...spenders], ledger),
@@ -109,7 +139,6 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
   ]);
 
   const ways: Way[] = [];
-  const signers = account ? workingSigners(account.entry) : [];
   if (!account) ways.push({ way: 'reopen' });
   else if (signers.length > 0) {
     ways.push({ way: 'sign', signers, need: leastWeight(account.entry) });
@@ -118,13 +147,6 @@ export async function find(net: Net, token: Asset, spenders: string[] = []): Pro
     ways.push({ way: 'admin', who: contract.admin });
   }
   ways.push(...offers, ...allowances);
-
-  // A lock is older than the last change of its account. If that is long ago, all that
-  // was ever allowed is dead by now. And a census reads every allowance there is. If the
-  // lock is older than that, nobody could allow anything since.
-  const locked = account && signers.length === 0 ? account.changed : ledger;
-  const quiet = ledger - locked > LONGEST_ALLOWANCE;
-  const counted = census !== undefined && locked <= census.ledger;
   return {
     ledger,
     ways,
@@ -195,13 +217,20 @@ export function tiedUp({ num_sub_entries, ext }: AccountEntry): bigint {
   return BigInt(things) * HALF_XLM + BigInt(more?.liabilities.selling ?? 0);
 }
 
-async function readIssuer(net: Net, token: Asset) {
+/** Who the token obeys, at one ledger. */
+export interface Issuer {
+  account?: { entry: AccountEntry; changed: number } | undefined;
+  contract?: { admin?: string } | undefined;
+  ledger: number;
+}
+
+export async function readIssuer(net: Net, token: Asset): Promise<Issuer> {
   const instance = new Contract(contractOf(net, token)).getFootprint();
   const { entries, latestLedger } = await net.ask((server) =>
     server.getLedgerEntries(accountKey(issuerOf(token)), instance),
   );
-  let account: { entry: AccountEntry; changed: number } | undefined;
-  let contract: { admin?: string } | undefined;
+  let account: Issuer['account'];
+  let contract: Issuer['contract'];
   for (const { val, lastModifiedLedgerSeq } of entries) {
     if (val.type === 'account') {
       const entry = val.value.toJson() as unknown as AccountEntry;
@@ -232,21 +261,32 @@ async function readOffers(net: Net, token: Asset, since: number): Promise<Way[]>
   return ways;
 }
 
-/** Everybody whom the issuer gave an allowance, from the oldest day on record to `until`. */
-function recentSpenders(net: Net, token: Asset, until: number) {
+/**
+ * Everybody whom the issuer gave an allowance from the oldest day on record to the ledger `last`,
+ * as somebody knows it who has seen the ledger `until`.
+ */
+function recentSpenders(net: Net, token: Asset, until: number, last: number) {
   // Each server remembers other days, so one of them has to answer all of it.
   const contract = contractOf(net, token);
-  return net.ask((server) => spendersOn(server, contract, issuerOf(token), until), until);
+  return net.ask((server) => spendersOn(server, contract, issuerOf(token), until, last), until);
 }
 
-async function spendersOn(server: rpc.Server, contract: string, issuer: string, until: number) {
+async function spendersOn(
+  server: rpc.Server,
+  contract: string,
+  issuer: string,
+  until: number,
+  last: number,
+) {
   const { oldestLedger, latestLedger: newest } = await server.getHealth();
   // The oldest ledger may be gone by the time the first request arrives.
   const since = oldestLedger + 50;
   // A server that lags behind does not need to look for all of them first.
   if (newest < until) return { spenders: [], since, latestLedger: newest };
   const starts: number[] = [];
-  for (let start = since; start <= newest; start += LEDGERS_PER_REQUEST) starts.push(start);
+  for (let start = since; start <= Math.min(newest, last); start += LEDGERS_PER_REQUEST) {
+    starts.push(start);
+  }
   // Several machines can share one address. All of this is only as new as the slowest one.
   let latestLedger = newest;
 

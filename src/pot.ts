@@ -103,7 +103,7 @@ const ENTRIES_AT_ONCE = 200;
 const CALLS_AT_ONCE = 20;
 
 /** All pots a token has had, oldest first. Anybody can open some, so there may be many. */
-export async function readPots(net: Net, token: Asset): Promise<Pot[]> {
+export async function readPots(net: Net, token: Asset, since = 0): Promise<Pot[]> {
   const contract = potContract(net);
   const about = val.address(contractOf(net, token));
   const count = Number(await net.read(contract, 'count', about));
@@ -113,7 +113,7 @@ export async function readPots(net: Net, token: Asset): Promise<Pot[]> {
     const keys = numbers
       .slice(first, first + ENTRIES_AT_ONCE)
       .map((number) => potKey(contract, about, number));
-    const { entries } = await net.ask((server) => server.getLedgerEntries(...keys));
+    const { entries } = await net.ask((server) => server.getLedgerEntries(...keys), since);
     for (const { val: entry } of entries) {
       if (entry.type !== 'contractData') continue;
       found.set(scValToNative(entry.value.key)[2], scValToNative(entry.value.val));

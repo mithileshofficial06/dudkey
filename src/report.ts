@@ -3,7 +3,7 @@
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits } from './amount.ts';
 import { type Namesake, type Promised, namesakeOf, promiseOf } from './census.ts';
-import { type Findings, type Way, find, inWords, statsOf } from './find.ts';
+import { type Findings, type Way, find, inWords, limitOf, readIssuer, statsOf } from './find.ts';
 import { type Net, type Network, Refused } from './network.ts';
 import { flawOf, sum } from './money.ts';
 import { type Pot, isWiped, readPots } from './pot.ts';
@@ -33,14 +33,19 @@ export interface Report extends Findings {
   network: Network['name'];
   verdict: Verdict;
   /**
-   * What the clock of the network said when we asked, in Unix time. Not everything can be read from
-   * one ledger. `ledger` is the one with the issuer. Offers and allowances are from that one or a
-   * newer one, and the supply and the pots were read at the same moment.
+   * What the clock of the network said when we began to ask, in Unix time. Nothing in here is older
+   * than that. Not everything can be read from one ledger. `ledger` is the one with the issuer, and
+   * offers, allowances, the supply and the pots are from that one or a newer one.
    */
   time: number;
   /** When the last count of the whole ledger was, which `namesake` and `promised` are from. */
   counted?: string;
   supply: bigint;
+  /**
+   * How many there can be at most: `supply`, and all that is still open. Nothing, if somebody can
+   * make as many as they like, or if we could not look everywhere.
+   */
+  limit?: bigint | undefined;
   trustlines: number;
   /** Another token with the same name and more holders, as of the last count. */
   namesake?: Namesake | undefined;
@@ -69,11 +74,14 @@ export interface Backing {
 }
 
 export async function inspect(net: Net, token: Asset, spenders: string[] = []): Promise<Report> {
-  const [findings, stats, { pots, potContract }, { time }] = await Promise.all([
-    find(net, token, spenders),
-    statsOf(net, token),
-    potsOf(net, token),
-    net.now(),
+  // Nothing in a report may be older than its clock. So the issuer is asked once more if a ledger
+  // went by. Only then comes all that it could have changed before it was locked.
+  const [{ ledger, time }, first] = await Promise.all([net.now(), readIssuer(net, token)]);
+  const read = first.ledger < ledger ? await readIssuer(net, token) : first;
+  const [findings, stats, { pots, potContract }] = await Promise.all([
+    find(net, token, spenders, read),
+    statsOf(net, token, read.ledger),
+    potsOf(net, token, read.ledger),
   ]);
   if (!stats && findings.ways.some(({ way }) => way === 'reopen')) throw new NoSuchToken();
   const issuer = issuerOf(token);
@@ -91,6 +99,7 @@ export async function inspect(net: Net, token: Asset, spenders: string[] = []): 
     verdict: judge({ ...findings, ...said }),
     time,
     supply,
+    limit: findings.complete ? limitOf(findings.ways, supply) : undefined,
     trustlines,
     ...(census && { counted: census.readAt }),
     namesake: census && namesakeOf(census, name, trustlines),
@@ -169,10 +178,14 @@ export const toJson = (answer: object): string =>
   );
 
 /** Any other refusal than a missing contract is an error: "no pots" would be a guess. */
-async function potsOf(net: Net, token: Asset): Promise<Pick<Report, 'pots' | 'potContract'>> {
+async function potsOf(
+  net: Net,
+  token: Asset,
+  since: number,
+): Promise<Pick<Report, 'pots' | 'potContract'>> {
   if (!net.network.pot) return { pots: [], potContract: 'not here' };
   try {
-    return { pots: await readPots(net, token), potContract: 'here' };
+    return { pots: await readPots(net, token, since), potContract: 'here' };
   } catch (error) {
     if (error instanceof Refused && (await isWiped(net))) return { pots: [], potContract: 'wiped' };
     throw error;

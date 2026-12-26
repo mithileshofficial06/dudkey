@@ -23,9 +23,12 @@ export async function getJson<T>(url: string, since = 0): Promise<T> {
   for (;;) {
     const response = await fetch(url, { cache: 'no-store' }).catch(() => undefined);
     // Horizon does not know an account that was deleted. It has no offers then.
-    if (response?.status === 404) return { _embedded: { records: [] } } as T;
-    if (response?.ok) {
-      if (Number(response.headers.get('latest-ledger')) >= since) return response.json();
+    const unknown = response?.status === 404;
+    if (response?.ok || unknown) {
+      const ledger = response.headers.get('latest-ledger');
+      if (Number(ledger) >= since || (unknown && ledger === null)) {
+        return unknown ? ({ _embedded: { records: [] } } as T) : response.json();
+      }
       if (Date.now() > deadline) throw new Error('Horizon is too far behind the ledger');
       await sleep(1500);
       continue;

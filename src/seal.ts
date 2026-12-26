@@ -98,9 +98,9 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   if (pot) {
     if (await isWiped(net))
       throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
-    const { time } = await net.now();
-    if (pot.ends <= time) throw new Error('A pot has to stay for a while');
-    if (resumed && (await isFilled(net, token, { ...pot, refundTo }, time))) pot = undefined;
+    const now = await net.now();
+    if (pot.ends <= now.time) throw new Error('A pot has to stay for a while');
+    if (resumed && (await isFilled(net, token, { ...pot, refundTo }, now))) pot = undefined;
   }
   if (pot) {
     if (pot.most !== undefined) await promise(net, token, pot.most);
@@ -244,13 +244,13 @@ async function isFilled(
   net: Net,
   token: Asset,
   asked: Bet & Pick<Terms, 'refundTo'>,
-  now: number,
+  now: { ledger: number; time: number },
 ): Promise<boolean> {
   const issuer = issuerOf(token);
   const pots = await readPots(net, token);
-  const own = pots.filter((pot) => pot.funder === issuer && stands(pot, now));
+  const own = pots.filter((pot) => pot.funder === issuer && stands(pot, now.time));
   if (own.length === 0) return false;
-  const supply = asked.most ?? (await supplyOf(net, token));
+  const supply = asked.most ?? (await supplyOf(net, token, now.ledger));
   const asGood = ({ refundTo, xlm, ends, most }: Terms) =>
     refundTo === asked.refundTo &&
     xlm >= asked.xlm &&

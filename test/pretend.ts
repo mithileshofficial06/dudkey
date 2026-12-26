@@ -99,6 +99,8 @@ export class Pretend {
   readonly urls: string[] = [];
   /** Horizon has no answer to this. */
   silent: RegExp | undefined;
+  /** Horizon is a hundred ledgers behind when somebody asks for this for the first time. */
+  late: { asked: RegExp; before: () => void; after: () => void } | undefined;
   /** The transactions so far: what each did, in short. */
   readonly landed: string[][] = [];
   /** Runs right before transaction number `landed.length`. Others are faster sometimes. */
@@ -120,9 +122,13 @@ export class Pretend {
       if (this.silent?.test(url.href)) return new Response('', { status: 400 });
       const ghosts = /accounts\/\w+\/offers$/.test(url.pathname) ? this.ghosts : undefined;
       if (ghosts) this.ghosts = undefined;
-      const headers = { 'latest-ledger': ghosts ? '4999999' : '5000000' };
+      const late = this.late?.asked.test(url.href) ? this.late : undefined;
+      if (late) this.late = undefined;
+      const headers = { 'latest-ledger': ghosts ? '4999999' : late ? '4999900' : '5000000' };
       // Horizon answers in pages, and links to the next one even if there is none.
+      late?.before();
       const all = this.#horizon(decodeURIComponent(url.href), ghosts);
+      late?.after();
       const first = Number(url.searchParams.get('cursor') ?? 0);
       const records = all.slice(first, first + Number(url.searchParams.get('limit') ?? 10));
       url.searchParams.set('cursor', String(first + records.length));
