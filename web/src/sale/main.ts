@@ -11,7 +11,7 @@ import { inWords as wayInWords } from '../../../src/find.ts';
 import { explain, judgeAll } from '../../../src/money.ts';
 import type { Answer, Party } from '../../../src/network.ts';
 import { type Pot, mostFor } from '../../../src/pot.ts';
-import { type Report, inspect } from '../../../src/report.ts';
+import { type Report, inspect, toJson } from '../../../src/report.ts';
 import { type Chapter, type Stand, standOf, storyOf } from '../../../src/story.ts';
 import { parseToken } from '../../../src/token.ts';
 import {
@@ -25,7 +25,7 @@ import {
 } from '../../../src/warranty.ts';
 import { bar } from '../bars.ts';
 import { TEST, newcomer } from '../nets.ts';
-import { $, away, copied, el, hold, reading, rewrite } from '../parts.ts';
+import { $, away, copied, el, hold, reading, rewrite, trouble } from '../parts.ts';
 import { receiptAt } from '../places.ts';
 import * as drawer from '../token/drawer.ts';
 import { paint, say, show } from '../token/photo.ts';
@@ -75,7 +75,9 @@ async function open(number: number): Promise<void> {
       dealRow(sale, token),
       row('The token', el('ol', { className: 'log' }, reading('Looking for ways to make more'))),
     );
-    const [report, story] = await Promise.all([inspect(net, token), storyOf(net, number)]);
+    const story = storyOf(net, number);
+    story.catch(() => {}); // Its row says so. Whether somebody can buy does not depend on it.
+    const report = await inspect(net, token);
     tell({ number, sale, token, report, pot: report.pots[sale.pot]!, story });
   } catch (error) {
     failed(error, () => void open(number));
@@ -89,7 +91,9 @@ interface Deal {
   report: Report;
   /** The one that the warranty relies on. */
   pot: Pot;
-  story: Chapter[];
+  story: Promise<Chapter[]>;
+  /** What a buyer should hear first, because this is not what they had read before. */
+  news?: string;
 }
 
 function tell(deal: Deal): void {
@@ -113,7 +117,7 @@ function tell(deal: Deal): void {
     ...(stand === 'for sale' ? [buyRow(deal)] : []),
     potRow(deal),
     tokenRow(net, report),
-    ...(story.length > 0 ? [storyRow(story, codeOf(token))] : []),
+    laterRow(story),
     ...(stand === 'for sale' ? [backRow(deal)] : []),
     row(
       'Send it',
@@ -214,8 +218,12 @@ function risks({ sale, token, report, pot }: Deal): string[] {
   ];
 }
 
+/** What a buyer agrees to. If any of it changes, they have to read it again. */
+const facts = ({ sale, report, pot }: Deal): string =>
+  toJson([sale, pot, report.ways, report.complete, pot.most > mostFor(report.supply)]);
+
 function buyRow(deal: Deal): HTMLElement {
-  const { number, sale, report, pot, token } = deal;
+  const { number, sale, report, pot, token, news = '' } = deal;
   // The buyer agrees to what the pot allows for here, after having read it.
   const most = pot.most > mostFor(report.supply) ? pot.most : mostFor(report.supply);
   const { flaw } = judgeAll(report, { time: sale.time, most })[sale.pot]!;
@@ -224,13 +232,13 @@ function buyRow(deal: Deal): HTMLElement {
     return row(
       'Your turn',
       el('p', { className: 'lead careful' }, 'Nobody can buy this now.'),
-      small(`${why}.`),
+      small(`${why}. ${news && 'Nothing was paid.'}`),
     );
   }
   const against = risks(deal);
   const known = el('input', { type: 'checkbox' });
   const place = el('div', { className: 'place' });
-  const said = el('p', { className: 'small', role: 'status' });
+  const said = el('p', { className: 'small', role: 'status' }, news);
   const byWallet = el('button', { className: 'arrow', type: 'button' }, 'Buy with my wallet');
   const byTap = el(
     'button',
@@ -247,12 +255,16 @@ function buyRow(deal: Deal): HTMLElement {
       const [now, again] = await Promise.all([readSale(net, number), inspect(net, token)]);
       if (!now) throw new Error('The seller has taken it back');
       if (now.buyer) throw new Error('Somebody has bought it already');
-      if (again.ways.length > report.ways.length) throw new Error('Somebody can make more now');
+      const fresh = { ...deal, sale: now, report: again, pot: again.pots[now.pot]! };
+      if (facts(fresh) !== facts(deal)) {
+        const news = 'Something has changed since you read this. Nothing was paid. Read it again.';
+        return tell({ ...fresh, news });
+      }
       must(await net.call(buyer, buyUnits(net, number, buyer.address, most)));
       mine.add(buyer.address);
       await open(number);
     } catch (error) {
-      said.textContent = `${(error as Error).message}. Nothing was paid.`;
+      said.replaceChildren(...trouble(error, 'Nothing was paid.'));
       free();
     }
   };
@@ -365,25 +377,33 @@ const WHAT: Record<Chapter['what'], string> = {
   withdrawn: 'Taken back by the seller',
 };
 
-function storyRow(story: Chapter[], code?: string): HTMLElement {
-  return row(
-    'What happened',
-    el(
-      'ol',
-      { className: 'log' },
-      ...story.map(({ what, transaction, time, held }) => {
-        const to = held === undefined ? '' : held ? ' to the seller' : ' to the buyer';
-        const when = momentAt(Date.parse(time) / 1000);
-        return el(
-          'li',
-          {},
-          el('span', {}, `${WHAT[what]}${to}, ${when}`),
-          away(receiptAt(transaction), 'receipt'),
-        );
-      }),
-    ),
-    ...(code ? [] : [small('The network keeps this list for about a week.')]),
+const chapters = (story: Chapter[]): HTMLElement =>
+  el(
+    'ol',
+    { className: 'log' },
+    ...story.map(({ what, transaction, time, held }) => {
+      const to = held === undefined ? '' : held ? ' to the seller' : ' to the buyer';
+      const when = momentAt(Date.parse(time) / 1000);
+      return el(
+        'li',
+        {},
+        el('span', {}, `${WHAT[what]}${to}, ${when}`),
+        away(receiptAt(transaction), 'receipt'),
+      );
+    }),
   );
+
+const KEPT = 'The network keeps this list for about a week.';
+const TOO_LATE = 'That was more than a week ago, and the network keeps no longer list.';
+
+/** The story comes when it comes. Everything else on this page works without it. */
+function laterRow(story: Promise<Chapter[]>): HTMLElement {
+  const place = el('div', {}, el('ol', { className: 'log' }, reading('Asking what happened')));
+  story.then(
+    (story) => place.replaceChildren(story.length > 0 ? chapters(story) : small(TOO_LATE)),
+    () => place.replaceChildren(small('Nobody could tell us right now. All else here is true.')),
+  );
+  return row('What happened', place);
 }
 
 /** The contract has nothing under this number any more, or never had. */
@@ -408,7 +428,7 @@ async function over(number: number): Promise<void> {
   rewrite(
     register,
     row('The deal', el('p', {}, words)),
-    ...(last ? [storyRow(story)] : []),
+    ...(last ? [row('What happened', chapters(story), small(KEPT))] : []),
     searchRow('Another'),
   );
 }
@@ -441,7 +461,7 @@ function act(
     try {
       await task(place, (what) => (said.textContent = what));
     } catch (error) {
-      said.textContent = `${(error as Error).message}.`;
+      said.replaceChildren(...trouble(error));
       free();
     }
   };

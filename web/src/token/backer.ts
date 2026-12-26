@@ -12,7 +12,7 @@ import { shorten } from '../../../src/shorten.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
 import { el, hold, sorry } from '../parts.ts';
-import { type Job, field, howMany, mayMissSome, stay, unitsIn } from './locksmith.ts';
+import { FORGOTTEN, type Job, field, howMany, mayMissSome, stay, unitsIn } from './locksmith.ts';
 import { paidRow } from './register.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
@@ -77,6 +77,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
       // The page may have been open for hours.
       const now = await inspect(net, token, spenders);
       if (now.ways.length > 0) throw new Error(`Somebody can make more ${code} now`);
+      if (report.complete && !now.complete) throw new Error(FORGOTTEN);
       const back = refund.input.value.trim();
       if (back && !StrKey.isValidEd25519PublicKey(back)) {
         throw new Error('That is not an account that the money can go back to');

@@ -11,7 +11,7 @@ import { offerUnits, potFor, timeInWords, whyNot } from '../../../src/warranty.t
 import { el, hold, sorry } from '../parts.ts';
 import { saleAt } from '../places.ts';
 import * as drawer from './drawer.ts';
-import { type Job, field, unitsIn } from './locksmith.ts';
+import { FORGOTTEN, type Job, field, unitsIn } from './locksmith.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
 
@@ -33,7 +33,10 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
   });
   const which = el('p', { className: 'small', role: 'status' });
   const need = (): Need => ({ time: times.find(({ input }) => input.checked)!.time });
-  const tellPot = () => (which.textContent = behind(report, need()));
+  /** What this form goes by. It moves on only together with what it says about the pot. */
+  let known = report;
+  const potIn = ({ pots, supply, time }: Report) => potFor(pots, supply, time, need().time);
+  const tellPot = () => (which.textContent = behind(known, need()));
   for (const { input } of times) input.onchange = tellPot;
   tellPot();
 
@@ -81,7 +84,7 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
     said.textContent = what;
     place.replaceChildren(said);
   };
-  const sell = async (find: (what: string) => Promise<Party>) => {
+  const sell = async (find: () => Promise<(what: string) => Party>) => {
     const free = hold(byWallet, byPage);
     tell('One moment.');
     try {
@@ -95,14 +98,25 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
         time: need().time,
       };
       if (terms.kept > terms.price) throw new Error('More would stay back than they cost');
-      const seller = await find(
-        `You leave ${pretty(terms.units)} ${code} with the contract, for whoever pays ${pretty(terms.price)} XLM. You can take them back as long as nobody has.`,
-      );
+      const party = await find();
       // The page may have been open for hours.
       const now = await inspect(net, token, spenders);
       if (now.ways.length > 0) throw new Error(`Somebody can make more ${code} now`);
-      const pot = potFor(now.pots, now.supply, now.time, terms.time);
+      if (report.complete && !now.complete) throw new Error(FORGOTTEN);
+      const [before, pot] = [potIn(known), potIn(now)];
+      known = now;
+      tellPot();
       if (pot === undefined) throw new Error(behind(now, need()).replace(/\.$/, ''));
+      if (pot !== before) {
+        throw new Error(
+          'The buyers would rely on another pot now, see above. Press again if that is fine',
+        );
+      }
+      const seller = party(
+        `You leave ${pretty(terms.units)} ${code} with the contract, for whoever pays ${pretty(terms.price)} XLM. ` +
+          `For ${timeInWords(terms.time)} ${pretty(terms.kept)} of these stay back, and pot ${pot} with ` +
+          `${pretty(now.pots[pot]!.xlm)} XLM stands behind it. You can take all back as long as nobody has bought.`,
+      );
       const offer = offerUnits(net, token, { seller: seller.address, pot, ...terms });
       const answer = await net.call(seller, offer);
       if (!answer.ok) throw new Error(whyNot(answer));
@@ -114,15 +128,15 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
   };
   form.onsubmit = (event) => {
     event.preventDefault();
-    void sell(async (what) => {
+    void sell(async () => {
       const address = await wallet.connect(net);
-      return { address, keys: [], ask: askIn(place, net, what, tell) };
+      return (what) => ({ address, keys: [], ask: askIn(place, net, what, tell) });
     });
   };
   byPage.onclick = () =>
     void sell(async () => {
       const key = Keypair.fromSecret(holder!);
-      return { address: key.publicKey(), keys: [key] };
+      return () => ({ address: key.publicKey(), keys: [key] });
     });
   return el('div', {}, form, place);
 }

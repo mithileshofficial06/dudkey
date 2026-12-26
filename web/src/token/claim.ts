@@ -9,7 +9,7 @@ import { shorten } from '../../../src/shorten.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { whyNot } from '../../../src/warranty.ts';
 import { newcomer } from '../nets.ts';
-import { el, hold } from '../parts.ts';
+import { el, hold, trouble } from '../parts.ts';
 import type { Job } from './locksmith.ts';
 import { paidRow } from './register.ts';
 import { askIn } from './signing.ts';
@@ -92,7 +92,7 @@ function button(
       if (!answer.ok) throw new Error(whyNot(answer));
       again(paidRow(done, answer));
     } catch (error) {
-      said.textContent = `${(error as Error).message}.`;
+      said.replaceChildren(...trouble(error));
       free();
     }
   };

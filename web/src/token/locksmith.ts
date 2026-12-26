@@ -42,6 +42,10 @@ export interface Job {
   again: (done?: HTMLElement) => void;
 }
 
+/** For a form that did not have to warn of old allowances when somebody has opened it. */
+export const FORGOTTEN =
+  'The network has forgotten the first days of this token since you came here, so an old allowance may be alive. Load this page again';
+
 /** The tap of the testnet gives a little more than what is missing. */
 const SPARE = 10_000_000n;
 

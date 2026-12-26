@@ -150,6 +150,20 @@ async function losePage(page: Page, act: () => Promise<void>): Promise<void> {
   await page.unroute('**/*', cut);
 }
 
+/** Horizon's true answer about the offers of an issuer, and one more. */
+async function withOffer(route: Route, token: Asset): Promise<void> {
+  const response = await route.fetch();
+  const answer = await response.json();
+  answer._embedded.records.push({
+    id: '1',
+    selling: { asset_code: token.getCode(), asset_issuer: token.getIssuer() },
+    buying: { asset_type: 'native' },
+    amount: '5.0000000',
+    price: '2.0000000',
+  });
+  await route.fulfill({ response, json: answer });
+}
+
 /** How many transactions the issuer has sent so far. */
 async function sentBy(net: Net, issuer: string): Promise<number> {
   const url = `${net.network.horizon}/accounts/${issuer}/transactions?order=desc&limit=50`;
@@ -215,6 +229,16 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await button('Sell from the account that has all HANDED').click();
       await headline('100 HANDED for 50 XLM.');
       const bought = Number(new URL(page.url()).search.slice(1));
+      // Horizon tells of an offer that was not there when they read the page. Nobody signs blindly.
+      const signedSoFar = wallet.signed;
+      const isOffers = (url: URL) => url.pathname === `/accounts/${issuerOf(token)}/offers`;
+      await page.route(isOffers, (route) => withOffer(route, token));
+      await button('Buy with my wallet').click();
+      await says('Something has changed since you read this. Nothing was paid. Read it again.');
+      await says('More HANDED can be made: an open offer makes 5 more for 2 XLM each.');
+      assert.equal(wallet.signed, signedSoFar);
+      await page.unroute(isOffers);
+      await page.reload();
       await button('Buy with my wallet').click();
       await sign(page, page.locator('#headline').getByText('40 XLM wait.'));
       await says('You are the buyer.');
@@ -239,11 +263,24 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await page.goto(pageOf(token));
       await page.getByLabel('How many HANDED').fill('25');
       await page.getByText('10 minutes').click();
+      await says('The buyers rely on pot 0, with 100 XLM.');
+      // The form names a pot, and then a larger one appears. The seller has to hear that first.
+      const larger = openPot(net, token, { ...terms, xlm: toUnits('200'), ends });
+      must('A larger pot on HANDED', await net.call(payer, larger));
+      const signedBefore = wallet.signed;
       await button('Sell with my wallet').click();
+      await says(
+        'The buyers would rely on another pot now, see above. Press again if that is fine',
+      );
+      await says('The buyers rely on pot 2, with 200 XLM.');
+      assert.equal(wallet.signed, signedBefore);
+      await button('Sell with my wallet').click();
+      await says('pot 2 with 200 XLM stands behind it');
       await sign(page, words('Please sign once more.'));
       await sign(page, page.locator('#headline').getByText('25 HANDED for 50 XLM.'));
       const offered = Number(new URL(page.url()).search.slice(1));
-      assert.equal((await readSale(net, offered))!.seller, visitor);
+      const { seller, pot } = (await readSale(net, offered))!;
+      assert.deepEqual([seller, pot], [visitor, 2]);
       await button('Take it back').click();
       await sign(page, page.locator('#headline').getByText('The seller took it back.'));
       assert.equal(await readSale(net, offered), undefined);
