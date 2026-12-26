@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
-import { decide } from '../src/decide.ts';
+import { decide, decideAbout } from '../src/decide.ts';
 import { DAY } from '../src/plan.ts';
 import type { Pot } from '../src/pot.ts';
 import type { Report } from '../src/report.ts';
+import { Pretend } from './pretend.ts';
 
 const NOW = 1_800_000_000;
 const XLM = 10_000_000n;
@@ -39,6 +40,18 @@ const report = (change: Partial<Report> = {}): Report => ({
   young: true,
   approves: false,
   ...change,
+});
+
+suite('a decision', () => {
+  test('is not made on old news', async () => {
+    const room = new Pretend();
+    room.signers.set(room.issuer, 0);
+    const ask = () => room.run(() => decideAbout(room.net, room.token, { days: 30, xlm: 0n }));
+    assert.equal((await ask()).yes, true);
+    // A server that has stopped still answers, with the last ledger that it has seen.
+    room.time -= 11 * 60;
+    await assert.rejects(ask, /newest ledger that we can see is 11 minutes old/);
+  });
 });
 
 suite('the answer for whoever has to decide', () => {

@@ -3,7 +3,7 @@
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../amount.ts';
 import { type Judged, type Need, explain, judgeAll, mainFlaw } from '../money.ts';
-import type { Answer } from '../network.ts';
+import type { Answer, Net } from '../network.ts';
 import { DAY } from '../plan.ts';
 import { mostFor } from '../pot.ts';
 import { type Report, inspect } from '../report.ts';
@@ -57,7 +57,7 @@ export async function sellSome(token: Asset): Promise<void> {
   say(`If nobody does, they are yours. The proof has to be made at pot ${pot}, which ends on`);
   say(`${day(ends)}. So nobody can buy after ${day(ends - need.time)}.\n`);
   await sure(code);
-  await stillGood(token, pot, need);
+  await stillGood(testnet, token, pot, need);
   const terms = { units, price, kept, time: need.time };
   const offer = offerUnits(testnet, token, { seller: seller.address, pot, ...terms });
   const { value, hash } = must(await testnet.call(seller, offer));
@@ -88,8 +88,8 @@ function choose(report: Report, need: Need, code: string): number {
 }
 
 /** Somebody may have thought for an hour before they said yes. */
-async function stillGood(token: Asset, number: number, need: Need): Promise<void> {
-  const report = await inspect(testnet, token, flags.spender.map(parseAddress));
+export async function stillGood(net: Net, token: Asset, number: number, need: Need): Promise<void> {
+  const report = await inspect(net, token, flags.spender.map(parseAddress));
   const { flaw, ...one } = judgeAll(report, need)[number]!;
   const open = report.ways.length > 0;
   if (!open && !flaw) return;
@@ -126,7 +126,7 @@ export async function buySome(number: number): Promise<void> {
   say(`If somebody shows before then that more ${code} can be made, you get them back.`);
   say('If nobody does, they go to the seller.\n');
   await sure(code);
-  await stillGood(token, sale.pot, need);
+  await stillGood(testnet, token, sale.pot, need);
   const buy = buyUnits(testnet, number, buyer.address, need.most);
   say(`Bought: ${testnet.link('tx', must(await testnet.call(buyer, buy)).hash!)}\n`);
   say(`To pay out what stayed back  npm run dudkey settle ${number}`);

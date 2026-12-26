@@ -60,6 +60,9 @@ export interface Decision {
   version: typeof RULES;
 }
 
+/** The network closes a ledger every five seconds or so. A server that has stopped keeps its last. */
+const OLD_NEWS = 10 * 60;
+
 /** Looks at everything that the rules need, and decides. `spenders` may have an old allowance. */
 export async function decideAbout(
   net: Net,
@@ -72,6 +75,13 @@ export async function decideAbout(
     inspect(net, token, spenders),
     demand.xlm === undefined ? lootOf(net, token) : undefined,
   ]);
+  const age = Math.floor(Date.now() / 1000) - report.time;
+  if (age > OLD_NEWS) {
+    const minutes = Math.round(age / 60).toLocaleString('en');
+    throw new Error(
+      `The newest ledger that we can see is ${minutes} minutes old. That is no answer`,
+    );
+  }
   return { ...decide(report, { ...demand, ...(loot !== undefined && { loot }) }), report };
 }
 

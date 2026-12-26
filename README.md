@@ -339,6 +339,11 @@ are. `pots` has all of it, also what was won or went back. `potContract` says wh
 it is `not here` on mainnet, and `wiped` after a reset of testnet. `version` goes up when one of these
 words changes its meaning.
 
+Not all of this can be read from one ledger. The issuer is from the one in `ledger`, offers and
+allowances are from that one or a newer one, and the supply and the pots were read at the same moment,
+`time`. What the last count knows is as old as `counted`. `decide` gives no answer if the newest ledger
+is more than ten minutes old.
+
 Amounts are whole numbers of the smallest unit in code, and decimal text in JSON:
 
 ```js

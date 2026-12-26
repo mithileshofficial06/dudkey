@@ -32,8 +32,14 @@ export interface Report extends Findings {
   token: string;
   network: Network['name'];
   verdict: Verdict;
-  /** When the network closed the ledger that this is from, in Unix time. */
+  /**
+   * What the clock of the network said when we asked, in Unix time. Not everything can be read from
+   * one ledger. `ledger` is the one with the issuer. Offers and allowances are from that one or a
+   * newer one, and the supply and the pots were read at the same moment.
+   */
   time: number;
+  /** When the last count of the whole ledger was, which `namesake` and `promised` are from. */
+  counted?: string;
   supply: bigint;
   trustlines: number;
   /** Another token with the same name and more holders, as of the last count. */
@@ -86,6 +92,7 @@ export async function inspect(net: Net, token: Asset, spenders: string[] = []): 
     time,
     supply,
     trustlines,
+    ...(census && { counted: census.readAt }),
     namesake: census && namesakeOf(census, name, trustlines),
     promised: census && promiseOf(census, name),
     ...said,
