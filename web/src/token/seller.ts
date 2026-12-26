@@ -1,7 +1,7 @@
 /** Puts some of a locked token up for sale, with a part of the price that stays back. */
 
 import { Keypair } from '@stellar/stellar-sdk';
-import { pretty, toUnits } from '../../../src/amount.ts';
+import { pretty } from '../../../src/amount.ts';
 import { dayAt } from '../../../src/census.ts';
 import { type Need, countsToday, explain, judgeAll, mainFlaw } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
@@ -85,8 +85,8 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
       }
       const terms = {
         units: unitsIn(units.input),
-        price: toUnits(price.input.value),
-        kept: toUnits(kept.input.value),
+        price: unitsIn(price.input),
+        kept: unitsIn(kept.input),
         time: need().time,
       };
       if (terms.kept > terms.price) throw new Error('More would stay back than they cost');

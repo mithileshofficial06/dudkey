@@ -9,7 +9,7 @@
 
 import { StrKey, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
-import { dayAt, isFakeXlm, momentAt } from './census.ts';
+import { called, dayAt, momentAt } from './census.ts';
 import { type NamedAsset, type Page, getJson, pagesOf } from './horizon.ts';
 import { type Net, type Network, whyFailed, xlmContract } from './network.ts';
 import type { Proof } from './pot.ts';
@@ -263,10 +263,6 @@ export const mayLackMoves = ({ ok, operations, contract }: Receipt): boolean =>
   ok &&
   (operations.some((name) => SILENT.test(name)) || (contract !== undefined && !contract.kind));
 
-/** What an amount is called. The name of the network's own money is free for anybody to take. */
-export const called = (asset: string): string =>
-  isFakeXlm(asset) ? `fake ${asset.split(':')[0]}` : asset.split(':')[0]!;
-
 function movesOf(step: Step, trades: Trade[]): Move[] {
   if (step.type === 'create_account') {
     const { starting_balance: amount, funder: from, account: to } = step;
@@ -366,7 +362,8 @@ export function inWords(receipt: Receipt): { title: string; words: string } {
   const units = `${pretty(total('units'))} ${code}`;
   if (!ok) {
     const who = contract ? 'The contract said no' : 'The network said no';
-    const why = receipt.why ? `: ${receipt.why}` : '';
+    const [first = '', ...rest] = receipt.why ?? '';
+    const why = first && `: ${first.toLowerCase()}${rest.join('')}`;
     return { title: 'Refused.', words: `${who}${why}. Nothing moved, except the fee.` };
   }
   switch (contract?.kind && contract.call) {

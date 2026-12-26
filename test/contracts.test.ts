@@ -107,14 +107,20 @@ suite('the warranty understands', () => {
   });
 
   test('that people want words and not numbers', async () => {
-    const reasons = (await contract.Spec.fromWasm(contracts.warranty.code)).errorCases();
-    assert.equal(reasons.length, 9);
-    for (const { value } of reasons) {
+    const specs = await Promise.all(
+      [contracts.pot, contracts.warranty].map(({ code }) => contract.Spec.fromWasm(code)),
+    );
+    // Nobody can meet these from our pages. They are about how a contract was put on the network,
+    // which tokens it takes, and how holders are counted.
+    const rare = [101, 102, 111, 112];
+    const reasons = specs.flatMap((spec) => spec.errorCases()).map(({ value }) => value);
+    assert.equal(reasons.length, 21);
+    for (const value of reasons.filter((value) => !rare.includes(value))) {
       const words = whyNot({ said: `failing with contract error (contract ${value})` });
       assert.doesNotMatch(words, /\d/);
     }
     // What somebody else refuses keeps its words.
-    assert.equal(whyNot({ said: 'refused (contract 110)' }), 'refused (contract 110)');
+    assert.equal(whyNot({ said: 'refused (contract 5)' }), 'refused (contract 5)');
     assert.equal(whyNot({ said: 'tx_bad_auth' }), 'tx_bad_auth');
   });
 });

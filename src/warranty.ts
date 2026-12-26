@@ -103,11 +103,19 @@ export function timeInWords(seconds: number): string {
   return days === 1 ? '1 day' : `${days} days`;
 }
 
-/** What the contract means by its numbers. Those below 200 are from the contracts of tokens. */
+/** What contracts mean by their numbers: those of tokens, then the pot, then the warranty. */
 const REFUSALS: Record<string, string> = {
   6: 'This account does not exist on the network yet. It needs some XLM first',
   10: 'This account does not own enough for that',
   13: 'This account has none of that token',
+  103: 'The contract of this token obeys somebody other than its issuer',
+  104: 'A pot needs some XLM',
+  105: 'A pot has to stay for a while',
+  106: 'The issuer is locked, so it could never use the money that it gets back',
+  107: 'There is no such pot',
+  108: 'Somebody has won it already, or it went back',
+  109: 'It cannot go back before its time is over',
+  110: 'That does not show that more can be made',
   201: 'There must be something to sell, and some of its price has to stay back for a while',
   202: 'There is no such pot',
   203: 'The pot behind it is closed',

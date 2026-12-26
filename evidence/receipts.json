@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-26T11:58:42.155Z",
+  "readAt": "2026-12-26T12:07:17.149Z",
   "receipts": [
     {
       "version": 1,
@@ -2114,7 +2114,7 @@
       "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "pot": 0,
       "proof": "admin",
-      "why": "failing with contract error (contract 110)"
+      "why": "That does not show that more can be made"
     },
     {
       "version": 1,
@@ -2139,7 +2139,7 @@
       "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "pot": 1,
       "proof": "admin",
-      "why": "failing with contract error (contract 110)"
+      "why": "That does not show that more can be made"
     },
     {
       "version": 1,
@@ -2164,7 +2164,7 @@
       "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "pot": 0,
       "proof": "holders",
-      "why": "failing with contract error (contract 110)"
+      "why": "That does not show that more can be made"
     },
     {
       "version": 1,

@@ -6,7 +6,9 @@ const UNITS = 10_000_000n;
 /** "12.5" tokens in units. */
 export function toUnits(amount: string): bigint {
   const [, whole, part = ''] = /^(\d+)(?:\.(\d{1,7}))?$/.exec(amount.trim()) ?? [];
-  if (whole === undefined) throw new Error(`Not an amount: ${amount}`);
+  if (whole === undefined) {
+    throw new Error(amount.trim() ? `Not an amount: ${amount}` : 'An amount is missing');
+  }
   return BigInt(whole) * UNITS + BigInt(part.padEnd(7, '0'));
 }
 

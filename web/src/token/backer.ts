@@ -1,7 +1,7 @@
 /** Money of anybody on a token that is locked already. Its issuer cannot do this any more. */
 
 import { StrKey } from '@stellar/stellar-sdk';
-import { pretty, toUnits } from '../../../src/amount.ts';
+import { pretty } from '../../../src/amount.ts';
 import { countsToday, noMoney } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
 import { endOf } from '../../../src/plan.ts';
@@ -64,11 +64,12 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
       if (!report.complete && !risk.checked) {
         throw new Error('Tick the box above, if you want to take that risk');
       }
-      const amount = toUnits(xlm.input.value);
+      const amount = unitsIn(xlm.input);
+      if (amount <= 0n) throw new Error('A pot needs some XLM');
+      const ends = stay(days.input);
       // The page may have been open for hours.
       const now = await inspect(net, token, spenders);
       if (now.ways.length > 0) throw new Error(`Somebody can make more ${code} now`);
-      const ends = endOf(stay(days.input), now.time);
       const back = refund.input.value.trim();
       if (back && !StrKey.isValidEd25519PublicKey(back)) {
         throw new Error('That is not an account that the money can go back to');
@@ -80,7 +81,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
         funder: payer.address,
         refundTo,
         xlm: amount,
-        ends,
+        ends: endOf(ends, now.time),
         ...(mayMissSome(report) && { most: unitsIn(most.input) }),
       };
       await fillPot(net, token, payer, terms, report.hasContract);
@@ -94,7 +95,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
     event.preventDefault();
     void pay(async (tell) => {
       const address = await wallet.withMoney(net, tell);
-      const what = `You pay ${pretty(toUnits(xlm.input.value))} XLM into the pot.`;
+      const what = `You pay ${pretty(unitsIn(xlm.input))} XLM into the pot.`;
       return { address, keys: [], ask: askIn(place, net, what) };
     });
   };

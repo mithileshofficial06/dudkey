@@ -137,7 +137,7 @@ export function order(job: Job): HTMLElement {
     let pot = 'The money for the pot';
     let until = 'the day above';
     try {
-      pot = `${pretty(toUnits(xlm.input.value))} XLM`;
+      pot = `${pretty(unitsIn(xlm.input))} XLM`;
       until = day(endOf(stay(days.input), report.time));
     } catch {
       // Somebody is still typing. The form says what is wrong once they want to go on.

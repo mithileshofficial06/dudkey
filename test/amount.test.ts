@@ -17,7 +17,7 @@ test('an amount becomes units and comes back the same', () => {
 
 test('what is not an amount is refused', () => {
   for (const text of ['', '-1', '1,5', '.5', '1.', '1e3', '0.00000001', 'XLM']) {
-    assert.throws(() => toUnits(text), /Not an amount/, text);
+    assert.throws(() => toUnits(text), /Not an amount: .|^Error: An amount is missing/, text);
   }
 });
 
