@@ -1,0 +1,65 @@
+/**
+ * Reads every transaction of the recorded run back from the network, and those that the README
+ * links to, and keeps what it says in evidence/receipts.json: who got how much from whom, in which
+ * ledger. The pages show that, also when the test network has started from zero again. `--check` changes nothing. It compares the file with the network,
+ * and fails if one of them says something else.
+ */
+
+import { readFile, writeFile } from 'node:fs/promises';
+import { Net, TESTNET } from '../src/network.ts';
+import { type Receipt, inWords, readReceipt } from '../src/receipt.ts';
+
+const FILE = new URL('../evidence/receipts.json', import.meta.url);
+const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+
+interface Step {
+  what: string;
+  hash: string;
+}
+interface Run {
+  steps: Step[];
+  attacks: { answers: Record<string, { hash?: string }> }[];
+  warranty: { trades: Step[] };
+  refund: string;
+}
+const run: Run = JSON.parse(await read('evidence/testnet-run.json'));
+const linked = [
+  ...(await read('README.md')).matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g),
+];
+const hashes = new Set([
+  ...[...run.steps, ...run.warranty.trades].map(({ hash }) => hash),
+  ...run.attacks.flatMap(({ answers }) => Object.values(answers).flatMap(({ hash }) => hash ?? [])),
+  run.refund,
+  ...linked.map(([, hash]) => hash!),
+]);
+
+const net = new Net(TESTNET);
+const receipts: Receipt[] = [];
+const left = [...hashes];
+// A few at a time keep the servers happy.
+const reader = async () => {
+  for (let hash = left.pop(); hash; hash = left.pop()) receipts.push(await readReceipt(net, hash));
+};
+await Promise.all(Array.from({ length: 5 }, reader));
+receipts.sort((a, b) => a.time.localeCompare(b.time) || a.transaction.localeCompare(b.transaction));
+for (const receipt of receipts) console.log(`${receipt.time}  ${inWords(receipt).title}`);
+
+if (!process.argv.includes('--check')) {
+  const readAt = new Date().toISOString();
+  await writeFile(FILE, `${JSON.stringify({ readAt, receipts }, undefined, 2)}\n`);
+  console.log(`\n${receipts.length} receipts in evidence/receipts.json`);
+} else {
+  const { receipts: kept }: { receipts: Receipt[] } = JSON.parse(await readFile(FILE, 'utf8'));
+  const wrong = receipts.filter((receipt) => {
+    const before = kept.find(({ transaction }) => transaction === receipt.transaction);
+    // The network forgets after a week what a contract has answered. What it still says has to fit.
+    return !before || !Object.entries(receipt).every(([name, value]) => same(before, name, value));
+  });
+  for (const { transaction } of wrong) console.error(`Not what we kept: ${transaction}`);
+  console.log(`\n${receipts.length - wrong.length} of ${receipts.length} are as we kept them`);
+  if (wrong.length > 0) process.exitCode = 1;
+}
+
+function same(before: Receipt, name: string, value: unknown): boolean {
+  return JSON.stringify(before[name as keyof Receipt]) === JSON.stringify(value);
+}

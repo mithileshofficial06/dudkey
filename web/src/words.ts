@@ -54,7 +54,7 @@ const WORDS: Record<string, [title: string, text: string]> = {
   ],
   ledger: [
     'Ledger',
-    'The public book of the network. Every transaction is in it for good. The links here open a public website that shows it, stellar.expert.',
+    'The public book of the network. Every transaction is in it for good. The links here open receipts. They say in plain words what the book has, and lead to the same on a website that is not ours, stellar.expert.',
   ],
   unit: [
     'Smallest piece',

@@ -8,7 +8,7 @@
 import { type Asset, Keypair, Operation } from '@stellar/stellar-sdk';
 import { toUnits } from '../../src/amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from '../../src/attacks.ts';
-import { supplyOf } from '../../src/find.ts';
+import { countKeys, supplyOf } from '../../src/find.ts';
 import { lootOf } from '../../src/market.ts';
 import { type Answer, type Party, type Prepared, TESTNET, own, sleep } from '../../src/network.ts';
 import { type Pot, claimPot, openPot, readPots } from '../../src/pot.ts';
@@ -26,6 +26,7 @@ import { seal } from '../../src/seal.ts';
 import { contractOf, issuerOf, parseToken } from '../../src/token.ts';
 import { buyUnits, offerUnits, readSale, settleSale } from '../../src/warranty.ts';
 import { addressOf, brisk, mainnet, restoreContracts } from './nets.ts';
+import { receiptAt } from './places.ts';
 import type {
   Bought,
   CheckIn,
@@ -236,11 +237,9 @@ export class Stay implements Visit {
     });
     for await (const step of steps) {
       switch (step.step) {
-        case 'find': {
-          const keys = step.ways.map((way) => (way.way === 'sign' ? way.signers.length : 1));
-          yield { step: 'find', count: keys.reduce((sum, some) => sum + some, 0) };
+        case 'find':
+          yield { step: 'find', count: countKeys(step.ways) };
           break;
-        }
         case 'swap':
           yield this.#sealed('swap', 'new lock', step.answer);
           break;
@@ -387,7 +386,7 @@ export class Stay implements Visit {
   }
 
   #link({ hash }: Answer): string | undefined {
-    return hash && this.#net.link('tx', hash);
+    return hash && receiptAt(hash);
   }
 
   #write(what: string, answer: Answer): void {

@@ -11,12 +11,13 @@
  * single answer is not the expected one.
  */
 
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
 import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from './attacks.ts';
 import { decideAbout } from './decide.ts';
-import { find, inWords } from './find.ts';
+import { countKeys, find, inWords } from './find.ts';
 import {
   type Answer,
   Net,
@@ -106,8 +107,11 @@ if (await isWiped(net)) {
   say(`Testnet was wiped, so the pot contract is back at a new place:\n${pot.contract}\n`);
 }
 const contracts = { pot: potContract(net), warranty: warrantyContract(net) };
+/** The sha256 of the code that testnet runs under these addresses today. */
+const running: Record<string, string> = {};
 for (const [name, contract] of Object.entries(contracts)) {
   const onLedger = await net.ask((server) => server.getContractWasmByContractId(contract));
+  running[name] = createHash('sha256').update(onLedger).digest('hex');
   if (!(await code(name)).equals(onLedger)) wrong.push(`${name}: testnet has other code`);
 }
 const payers = [0, 1, 2].map(() => own(Keypair.random())) as [Party, Party, Party];
@@ -234,6 +238,8 @@ if (leftovers.ways.length !== 2) throw new Error('BYBOOK should have two leftove
 say('\nSEALED is sealed:');
 const tell = (step: string, what: string, answer: Answer) =>
   say(`  ${step.padEnd(5)}  ${what.padEnd(46)}${note(`SEALED: ${what}`, answer)}`);
+/** How many keys there were, how many allowances had to go, and what was left. */
+const seen = { found: 0, cleaned: 0, left: -1 };
 for await (const step of seal(net, rooms.SEALED.token, {
   keys: [rooms.SEALED.master],
   fresh: locksmith,
@@ -242,6 +248,7 @@ for await (const step of seal(net, rooms.SEALED.token, {
 })) {
   switch (step.step) {
     case 'find':
+      seen.found = countKeys(step.ways);
       say(`  find   ${step.ways.length} ways to make more`);
       for (const way of step.ways) say(`         ${inWords(way)}`);
       break;
@@ -249,6 +256,7 @@ for await (const step of seal(net, rooms.SEALED.token, {
       tell('swap', 'old keys off, a new one on, offers cancelled', step.answer);
       break;
     case 'clean':
+      seen.cleaned = step.answers.length;
       for (const answer of step.answers) tell('clean', 'an allowance set to zero', answer);
       break;
     case 'pot':
@@ -258,6 +266,7 @@ for await (const step of seal(net, rooms.SEALED.token, {
       tell('lock', 'the new key turns itself off', step.answer);
       break;
     case 'check':
+      seen.left = step.findings.ways.length;
       say(`  check  ${step.findings.ways.length} ways left`);
   }
 }
@@ -412,9 +421,11 @@ const record = {
   network: TESTNET.name,
   ranAt: new Date(started).toISOString(),
   pot: contracts.pot,
+  code: running,
   tokens: Object.entries(shops).map(([name, { token }]) => `${name}:${issuerOf(token)}`),
   asExpected: wrong.length === 0,
   steps,
+  seal: seen,
   attacks: [...rows.values()],
   warranty: { contract: contracts.warranty, trades },
   refund: refund.hash!,
@@ -432,7 +443,7 @@ if (wrong.length > 0) {
 }
 
 /** The same results for people, with a link behind every answer that is on the ledger. */
-function readable({ ranAt, pot, tokens, refund }: typeof record) {
+function readable({ ranAt, pot, code, tokens, refund }: typeof record) {
   const cell = (answer?: Answer) => {
     if (!answer) return '';
     const text = answer.ok ? '**works**' : 'refused';
@@ -451,7 +462,10 @@ refusal are in [testnet-run.json](testnet-run.json).
 ${tokens.map((token) => `- ${token.split(':')[0]}: [${token.split(':')[1]}](${net.link('asset', token.replace(':', '-'))})`).join('\n')}
 
 First the run compared both contracts on testnet with the code in [artifacts](../artifacts),
-byte for byte. CI builds that code from the source on every push.
+byte for byte. CI builds that code from the source on every push. The sha256 of what testnet ran:
+
+- the pot: \`${code['pot']}\`
+- the warranty: \`${code['warranty']}\`
 
 ## The locks
 

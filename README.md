@@ -106,10 +106,10 @@ of them has won pots on testnet:
 
 | Proof       | What has to happen in front of the contract                           | Seen on testnet                                                                                                                                                                                                                                                          |
 | ----------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/bf4f0f36a8819083e34bb606347b559c487625b2cdc4cd7f530652958d6c6464)                                                                                                                                       |
-| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/fcf5aab05ffa7fb977534250111921bc6ca00f8e43892300942e4b44c07f05a8)                                                                                                                                      |
-| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/6138f1fa11626359bd75f8d7ef33ffc5f5452b209239b777da45a501f26dea74)                                                                                                                                           |
-| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/eb9208ce2dcd3315a572407e6c75f00473183b8ef9ab87cc507700ec32d52280), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
+| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/f668ced745a4e7f22a6ead5afde3cc5ddc17a6e936c2d9bad0e2ae23a82ab965)                                                                                                                                       |
+| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/f70fc546361bc26591cb37c018e3557494a138c41708e52a28d422cfe8767ccc)                                                                                                                                      |
+| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/afcc17df7e5670cd644f636be64f42dab54fd9edf8081afcaadc8cd2a013a90e)                                                                                                                                           |
+| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/fe2b3e713cc16c6923fceb3e6a54c56cf698b074a5438aa9e7cea906737eb949), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
 
 If nobody can show one, the money goes back after the end date. The contract has no owner, no
 upgrade and no pause.
@@ -121,11 +121,11 @@ that they have looked too, and believe it. The page, the badge and `find` keep t
 BYBOOK, a token that was locked the usual way. Each paid 50 XLM and had the units at once. 10 XLM
 went to the seller, and 40 stayed with the contract. Then an old partner came with an allowance
 and took the pot. That one proof was enough for all three: they got their 40 XLM back
-([one](https://stellar.expert/explorer/testnet/tx/3c19aad480c90c79e202c109f4f2388ca86b73e1dc21974bed9f00728ef58b08),
-[two](https://stellar.expert/explorer/testnet/tx/95d93ddba364ec3321224f2193a3219a1f94408f826086baa898c14cefb0e65b),
-[three](https://stellar.expert/explorer/testnet/tx/a615fb0fd1c3ae6e6bb35d0aebd539e7bb84738921c64368d0d165f9925e878f)). The promise of
+([one](https://mithileshofficial06.github.io/dudkey/receipt/?3f32bb040f03730362db5d8f572b9a45746db2a3a1cd9f6922b402cd152d0169),
+[two](https://mithileshofficial06.github.io/dudkey/receipt/?6732668d8926b90c003307fdd8552fb8e3e0a5407089ce539c43cab16ff3ab08),
+[three](https://mithileshofficial06.github.io/dudkey/receipt/?ce8b0fd12b150faf91bf1926d7c587b3be341d92d6b7822dabbfe286a8512a15)). The promise of
 SEALED held, so there
-[the seller got the rest](https://stellar.expert/explorer/testnet/tx/a50bd817700757f48c9c5f44c71c5d394ba5cf4455d9dd017b4519602c26ed75).
+[the seller got the rest](https://mithileshofficial06.github.io/dudkey/receipt/?49e43ad65e1582125d6ea7f3114255654fa988cddfdee61ebc6c6ac1836cc6bd).
 
 ### What it costs
 
@@ -247,6 +247,7 @@ npm run dudkey refund CODE:ISSUER   # send back what nobody won in time
 npm run dudkey sell CODE:ISSUER     # sell some of it with a warranty
 npm run dudkey buy NUMBER           # buy that, once we have looked at the token and its pot
 npm run dudkey settle NUMBER        # pay out what stayed back, to whoever it belongs to
+npm run dudkey receipt TRANSACTION  # who got how much from whom in it, and why
 ```
 
 `seal` asks before it changes anything, and goes on where it stopped if it is interrupted.

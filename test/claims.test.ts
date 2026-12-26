@@ -137,9 +137,8 @@ suite('the run on testnet', () => {
       ),
       [crowd.claim, `claim with ${crowd.holders} holders`],
     ]);
-    const shown = [...readme.matchAll(/testnet\/tx\/([0-9a-f]{64})/g)].map(([, hash]) =>
-      kept.get(hash!),
-    );
+    const links = readme.matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g);
+    const shown = [...links].map(([, hash]) => kept.get(hash!));
     assert.deepEqual(shown, [
       'claim-master',
       'claim-allowance',

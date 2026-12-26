@@ -18,6 +18,7 @@ import {
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer, restorePot } from '../nets.ts';
 import { el, line, sorry, waiting } from '../parts.ts';
+import { receiptAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { day } from './register.ts';
 import { askIn } from './signing.ts';
@@ -280,9 +281,7 @@ async function work(
   const log = el('ol', { className: 'log', ariaLive: 'polite' }, waiting('Looking for keys'));
   const next = (what: string) => (log.querySelector('.waits > span')!.textContent = what);
   const write = (what: string, { hash }: { hash?: string }) =>
-    log.lastElementChild!.before(
-      line(what, { ok: true, ...(hash && { link: net.link('tx', hash) }) }),
-    );
+    log.lastElementChild!.before(line(what, { ok: true, ...(hash && { link: receiptAt(hash) }) }));
   before.hidden = true;
   before.after(log);
   const hold = (event: Event) => event.preventDefault();

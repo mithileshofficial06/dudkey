@@ -41,6 +41,10 @@ export type Way =
   /** Somebody may still take units from the issuer, which makes them. */
   | { way: 'allowance'; spender: string; amount: bigint; until: number };
 
+/** How many keys these are. Of the signers of an issuer each has one. */
+export const countKeys = (ways: Way[]): number =>
+  ways.reduce((sum, way) => sum + (way.way === 'sign' ? way.signers.length : 1), 0);
+
 /** A way in plain words. */
 export function inWords(way: Way): string {
   switch (way.way) {

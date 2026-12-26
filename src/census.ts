@@ -125,6 +125,10 @@ export function summary({
 /** The same for a time of the ledger. */
 export const dayAt = (time: number) => dayOf(new Date(time * 1000).toISOString());
 
+/** With the minute, where a day is not enough. */
+export const momentAt = (time: number) =>
+  `${dayAt(time)}, ${new Date(time * 1000).toISOString().slice(11, 16)} UTC`;
+
 export const dayOf = (time: string) =>
   new Date(time).toLocaleDateString('en-GB', {
     day: 'numeric',

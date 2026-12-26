@@ -19,6 +19,16 @@ const census: Plugin = {
   },
 };
 
+/** The motel at night, which is the same on several pages. */
+const room: Plugin = {
+  name: 'room',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) =>
+      html.replace('<!-- room -->', () => readFileSync(here('./room.html'), 'utf8')),
+  },
+};
+
 /**
  * The pages make keys. So they run no code from elsewhere, and talk to nobody but this site
  * and the servers of the network.
@@ -51,7 +61,7 @@ export default defineConfig({
   root: import.meta.dirname,
   // Works at any address, also below /dudkey/ on GitHub Pages.
   base: './',
-  plugins: [census, policy],
+  plugins: [census, room, policy],
   build: {
     outDir: '../dist',
     emptyOutDir: true,
@@ -61,6 +71,7 @@ export default defineConfig({
       input: {
         motel: 'web/index.html',
         token: 'web/token/index.html',
+        receipt: 'web/receipt/index.html',
         badge: 'web/badge/index.html',
         dudkey: 'web/src/dudkey.ts',
       },

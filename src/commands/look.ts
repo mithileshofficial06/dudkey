@@ -2,16 +2,17 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough, toUnits } from '../amount.ts';
-import { promiseInWords } from '../census.ts';
+import { momentAt, promiseInWords } from '../census.ts';
 import { type Decision, USUAL_DAYS, decideAbout, unsaid } from '../decide.ts';
 import { supplyOf } from '../find.ts';
 import { lootOf } from '../market.ts';
 import { explain, judgeAll, mainFlaw, noMoney } from '../money.ts';
 import { readPots } from '../pot.ts';
+import { inWords, parseHash, readReceipt, roleOf } from '../receipt.ts';
 import { type Report, inspect, toJson } from '../report.ts';
 import { parseAddress } from '../token.ts';
 import { wholeNumber } from './ask.ts';
-import { netOf, testnet } from './nets.ts';
+import { mainnet, netOf, testnet } from './nets.ts';
 import { flags } from './options.ts';
 import { day, describe, introduce, listWays, say } from './say.ts';
 
@@ -84,6 +85,27 @@ function sayAsked({ asked: { days, most, xlm }, version }: Decision, code: strin
   const time = days === 1 ? 'for a day' : `for ${days} days`;
   say(`Asked for: ${xlm === 0n ? 'no money' : `${money}, ${time}`},`);
   say(`on a promise of at most ${rough(most)} ${code}. Rules ${version}.\n`);
+}
+
+/** Who got how much from whom in one transaction. */
+export async function showReceipt(text: string): Promise<void> {
+  const net = flags.mainnet ? mainnet : testnet;
+  const receipt = await readReceipt(net, parseHash(text));
+  if (flags.json) return say(JSON.stringify(receipt, undefined, 2));
+  const { title, words } = inWords(receipt);
+  say(`${title}\n${words}\n`);
+  const who = (address?: string) => {
+    const role = address && roleOf(receipt, address);
+    return `${role ? `${role}, ` : ''}${address ?? 'nobody'}`;
+  };
+  for (const { amount, asset, from, to } of receipt.moves) {
+    say(`  ${pretty(toUnits(amount))} ${asset.split(':')[0]}`);
+    say(`    from ${who(from)}\n    to   ${who(to)}`);
+  }
+  const { fee, ledger, time, transaction } = receipt;
+  say(`\nThe fee is not in here. It was ${fee.xlm} XLM.`);
+  say(`${momentAt(Date.parse(time) / 1000)}, ledger ${ledger} of ${net.network.name}:`);
+  say(net.link('tx', transaction));
 }
 
 export async function showPots(token: Asset): Promise<void> {

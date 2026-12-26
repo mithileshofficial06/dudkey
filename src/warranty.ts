@@ -7,6 +7,7 @@
 import type { Asset, xdr } from '@stellar/stellar-sdk';
 import { type Answer, type Net, type Party, deploy, invoke, val, xlmContract } from './network.ts';
 import { judgeAll } from './money.ts';
+import { DAY } from './plan.ts';
 import { type Pot, potContract } from './pot.ts';
 import { contractOf } from './token.ts';
 
@@ -92,6 +93,14 @@ export async function readSale(net: Net, number: number): Promise<Sale | undefin
   const { seller, token, pot, buyer, until, terms } = stored;
   const time = Number(terms.time);
   return { seller, token, pot, buyer: buyer ?? undefined, until: Number(until), ...terms, time };
+}
+
+/** How long a warranty is. */
+export function timeInWords(seconds: number): string {
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} minutes`;
+  if (seconds < DAY) return `${Math.round(seconds / 3600)} hours`;
+  const days = Math.round(seconds / DAY);
+  return days === 1 ? '1 day' : `${days} days`;
 }
 
 /** What the contract means by its numbers. The first one is from the token's contract. */
