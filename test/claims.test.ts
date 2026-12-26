@@ -6,11 +6,13 @@ import { suite, test } from 'node:test';
 import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import crowd from '../evidence/holders.json' with { type: 'json' };
+import race from '../evidence/deadlines.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
 import { toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
 import { dayAt, isPassed, summary, thousands as count } from '../src/census.ts';
 
+const PAGE = 'https://mithileshofficial06.github.io/dudkey/';
 const file = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const text = (path: string) =>
   file(path)
@@ -140,6 +142,15 @@ suite('the run on testnet', () => {
     );
   });
 
+  test('says for which sales one proof counted', () => {
+    for (const { pot, minutes, got, settled } of race.sales) {
+      const came = pot > 0 ? 'to the other pot' : got === 'seller' ? 'too late' : 'in time';
+      const went = got === 'seller' ? 'to the seller' : 'back to the buyer';
+      const row = `| ${minutes} minutes | ${came} | [${went}](${PAGE}receipt/?${settled}) |`;
+      assert.ok(readme.includes(row), row);
+    }
+  });
+
   test('used the contracts that we name', () => {
     assert.equal(run.pot, testnet.pot);
     assert.equal(run.warranty.contract, testnet.warranty.contract);
@@ -164,6 +175,11 @@ suite('the run on testnet', () => {
         ),
       ),
       [crowd.claim, `claim with ${crowd.holders} holders`],
+      [race.proof, 'the proof for four sales'],
+      ...race.sales.map(({ minutes, settled }): [string, string] => [
+        settled,
+        `the sale with ${minutes} minutes`,
+      ]),
     ]);
     const links = readme.matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g);
     const shown = [...links].map(([, hash]) => kept.get(hash!));
@@ -177,6 +193,8 @@ suite('the run on testnet', () => {
       'claim with 199 holders',
       ...Array(3).fill('BYBOOK: the promise was broken, so the buyer gets 40 XLM back'),
       'SEALED: the promise held, so the seller gets the other 40 XLM',
+      'the proof for four sales',
+      ...[2, 9, 12, 6].map((minutes) => `the sale with ${minutes} minutes`),
     ]);
     assert.equal(crowd.pot, testnet.pot);
   });

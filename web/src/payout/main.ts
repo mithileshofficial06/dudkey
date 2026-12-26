@@ -6,7 +6,14 @@
 import receiptsFile from '../../../evidence/receipts.json?url';
 import { pretty } from '../../../src/amount.ts';
 import { dayAt } from '../../../src/census.ts';
-import { type Bought, type Payout, payoutOf } from '../../../src/payout.ts';
+import {
+  type Bought,
+  type Payout,
+  type Race,
+  type Timed,
+  payoutOf,
+  raceOf,
+} from '../../../src/payout.ts';
 import type { Receipt } from '../../../src/receipt.ts';
 import { bar } from '../bars.ts';
 import { $, away, el } from '../parts.ts';
@@ -26,13 +33,13 @@ const sum = (sales: Bought[], key: 'price' | 'atOnce' | 'kept' | 'units') =>
 try {
   const answer = await fetch(receiptsFile);
   const { receipts } = (await answer.json()) as { receipts: Receipt[] };
-  tell(payoutOf(receipts, 'BYBOOK'), payoutOf(receipts, 'SEALED'));
+  tell(payoutOf(receipts, 'BYBOOK'), payoutOf(receipts, 'SEALED'), raceOf(receipts, 'INTIME'));
 } catch (error) {
   say('Nobody could look.');
   $('#register').replaceChildren(row('Sorry', lead(`${(error as Error).message}.`)));
 }
 
-function tell(broken: Payout, kept: Payout): void {
+function tell(broken: Payout, kept: Payout, race: Race): void {
   const { sales, pot, token } = broken;
   const won = pot.won!;
   const day = dayAt(Date.parse(won.time) / 1000);
@@ -95,6 +102,7 @@ function tell(broken: Payout, kept: Payout): void {
       ),
     ),
     otherRow(kept),
+    clockRow(race),
     row(
       'Your turn',
       el(
@@ -129,6 +137,51 @@ function tell(broken: Payout, kept: Payout): void {
         el('a', { href: tokenAt(kept.token, 'testnet') }, kept.token.split(':')[0]!),
         '.',
       ),
+    ),
+  );
+}
+
+/** For which sales a proof counts. Each one is as long as the time it had. */
+function clockRow({ token, proof, sales }: Race): HTMLElement {
+  const start = Math.min(...sales.map(({ from }) => from));
+  const end = Math.max(...sales.map(({ until }) => until));
+  const place = (time: number) => String((time - start) / (end - start));
+  const told = ({ pot, from, until, held, kept, settled }: Timed) => {
+    const its = pot === proof.pot;
+    const why = !its
+      ? 'but relied on the pot of somebody else. Nobody has shown that one anything. '
+      : held
+        ? 'and they were over when the proof came. '
+        : 'and the proof came in time. ';
+    const strip = el('i', {});
+    strip.style.setProperty('--from', place(from));
+    strip.style.setProperty('--to', place(until));
+    if (its) strip.append(el('i', {}));
+    return el(
+      'li',
+      { className: held ? 'stays' : 'back' },
+      strip,
+      el('b', {}, `${pretty(kept)} XLM ${held ? 'to the seller' : 'back to the buyer'}. `),
+      `This sale had ${Math.round((until - from) / 60)} minutes, ${why}`,
+      receipt(settled),
+    );
+  };
+  const clock = el(
+    'div',
+    { className: 'clock' },
+    el('p', {}, 'the proof'),
+    el('ol', {}, ...sales.map(told)),
+  );
+  clock.style.setProperty('--proof', place(proof.at));
+  return row(
+    'The clock',
+    lead('A proof counts for each sale that relies on that pot and still has time.'),
+    clock,
+    small(
+      `We tried that with four sales of another token, ${token.split(':')[0]}, and `,
+      receipt(proof.transaction, 'one proof'),
+      '. Nobody had settled the first sale when it came, and that money went to the seller all the ',
+      'same. What counts is when the proof was there, and not who asks first.',
     ),
   );
 }

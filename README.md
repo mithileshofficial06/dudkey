@@ -134,11 +134,23 @@ went to the seller, and 40 stayed with the contract. Then an old partner came wi
 and took the pot. That one proof was enough for all three: they got their 40 XLM back
 ([one](https://mithileshofficial06.github.io/dudkey/receipt/?3f32bb040f03730362db5d8f572b9a45746db2a3a1cd9f6922b402cd152d0169),
 [two](https://mithileshofficial06.github.io/dudkey/receipt/?6732668d8926b90c003307fdd8552fb8e3e0a5407089ce539c43cab16ff3ab08),
-[three](https://mithileshofficial06.github.io/dudkey/receipt/?ce8b0fd12b150faf91bf1926d7c587b3be341d92d6b7822dabbfe286a8512a15)). A
-buyer whose time is over before the proof gets nothing back, and neither does one whose sale relies on
-[another pot](contracts/warranty/src/test.rs). The promise of
+[three](https://mithileshofficial06.github.io/dudkey/receipt/?ce8b0fd12b150faf91bf1926d7c587b3be341d92d6b7822dabbfe286a8512a15)). The promise of
 SEALED held, so there
 [the seller got the rest](https://mithileshofficial06.github.io/dudkey/receipt/?49e43ad65e1582125d6ea7f3114255654fa988cddfdee61ebc6c6ac1836cc6bd).
+
+A proof counts for each sale that relies on that pot and still has time. We tried that with four
+sales of another token and [one proof](https://mithileshofficial06.github.io/dudkey/receipt/?ca4ec7aaebfe75492195fe0fde7fddb061fcd9a991f4f0d0edc5498e8bf83130):
+
+| The sale relied on       | It had     | The proof came   | The 40 XLM that were left went                                                                                                              |
+| ------------------------ | ---------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| the pot of the proof     | 2 minutes  | too late         | [to the seller](https://mithileshofficial06.github.io/dudkey/receipt/?d2cfdacedae0108d3d717d59f6ab867bd32d2d1c964aee78f1e93d2f40be3856)     |
+| the pot of the proof     | 9 minutes  | in time          | [back to the buyer](https://mithileshofficial06.github.io/dudkey/receipt/?7bbe4796335ac2cc00f6d1e27b723b38a9b54ea0409da39f74508a1ef43e8780) |
+| the pot of the proof     | 12 minutes | in time          | [back to the buyer](https://mithileshofficial06.github.io/dudkey/receipt/?11cbb941c1bd793d325defe05c71f0be6409779ce8be00f39d771a32a4091839) |
+| the pot of somebody else | 6 minutes  | to the other pot | [to the seller](https://mithileshofficial06.github.io/dudkey/receipt/?2047b56358edd235535b4f5327d431f50f9005c179f2512326a39ca0bcd87364)     |
+
+Nobody had settled the first sale when the proof came. That money went to the seller all the same,
+because the contract compares the two times. [The page](https://mithileshofficial06.github.io/dudkey/payout/)
+draws it, and `node scripts/deadlines.ts` tries it again.
 
 ### What it costs
 

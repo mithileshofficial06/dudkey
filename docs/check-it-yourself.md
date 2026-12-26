@@ -16,6 +16,10 @@ and no account, except where it says so.
 to the seller at once and 120 waited. A forgotten key still worked, so the 120 went back to the
 buyers, and 100 XLM of the team went to whoever had shown it. Each amount links to its receipt.
 
+Further down, "The clock" shows one proof and four sales. It counted for two of them. One was over
+before the proof came, and one relied on the pot of somebody else, so there the seller got the rest.
+`node scripts/deadlines.ts` tries that again on testnet, in eight minutes.
+
 **Do it yourself. Live, about five minutes.** Open [the motel](https://mithileshofficial06.github.io/dudkey/)
 and press "Check in and try it".
 

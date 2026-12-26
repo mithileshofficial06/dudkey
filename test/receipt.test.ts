@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Address, Asset, Keypair, StrKey, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import race from '../evidence/deadlines.json' with { type: 'json' };
 import evidence from '../evidence/receipts.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
 import { pretty, toUnits } from '../src/amount.ts';
 import { type Net, TESTNET } from '../src/network.ts';
-import { payoutOf } from '../src/payout.ts';
+import { payoutOf, raceOf } from '../src/payout.ts';
 import type { Pot } from '../src/pot.ts';
 import {
   type Receipt,
@@ -68,6 +69,28 @@ suite('the receipts of the recorded run', () => {
       [['50 XLM', '40 XLM', true]],
     );
     assert.equal(pot.won, undefined);
+  });
+
+  // scripts/deadlines.ts has tried this, with four sales and one proof.
+  test('say for which sales a proof counts', () => {
+    const { proof, sales } = raceOf(receipts, 'INTIME');
+    assert.deepEqual(
+      sales.map(({ pot, until, held }) => [pot === proof.pot, proof.at < until, held]),
+      [
+        [true, false, true],
+        [true, true, false],
+        [true, true, false],
+        [false, true, true],
+      ],
+    );
+    // The first one was still waiting when the proof came. The seller got the rest all the same.
+    assert.ok(Date.parse(byHash.get(sales[0]!.settled)!.time) / 1000 > proof.at);
+    const told = sales.map(({ sale, held }) => [sale, held ? 'seller' : 'buyer']);
+    assert.deepEqual(
+      told,
+      race.sales.map(({ number, got }) => [number, got]),
+    );
+    assert.throws(() => raceOf(receipts, 'SEALED'), /no proof about SEALED/);
   });
 
   test('do not count a payment that nobody can show', () => {

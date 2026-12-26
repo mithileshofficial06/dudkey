@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-26T12:07:17.149Z",
+  "readAt": "2026-12-26T13:11:59.625Z",
   "receipts": [
     {
       "version": 1,
@@ -2381,6 +2381,530 @@
       },
       "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG",
       "pot": 5
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "789b953c8fd5638e5e015ca811c7d73b0bbd6a8ab84387bf3263e4f76efa668e",
+      "ledger": 6453297,
+      "time": "2026-12-26T13:02:25Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.1474006",
+        "payer": "GBQ4VWDCEKKAZOA5UUICYGM65724KYS6UERANHG2S4SKTJ5N3QQI7E77"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "50",
+          "asset": "XLM",
+          "from": "GBQ4VWDCEKKAZOA5UUICYGM65724KYS6UERANHG2S4SKTJ5N3QQI7E77",
+          "to": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA"
+        }
+      ],
+      "contract": {
+        "address": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
+        "call": "open",
+        "kind": "pot"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "most": "1000000",
+      "until": 1800882135,
+      "pot": 0
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "8cc41b546d5006cbc77c0f709fe783cc221ef937e77e6c8ef6a7b98138d00d64",
+      "ledger": 6453299,
+      "time": "2026-12-26T13:02:35Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.114274",
+        "payer": "GAEVFC2J6OZ4TW7JJZLCQEHECLAOLLQ4QM7ORB6OQYHFWSWNPNYMPSN6"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "50",
+          "asset": "XLM",
+          "from": "GAEVFC2J6OZ4TW7JJZLCQEHECLAOLLQ4QM7ORB6OQYHFWSWNPNYMPSN6",
+          "to": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA"
+        }
+      ],
+      "contract": {
+        "address": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
+        "call": "open",
+        "kind": "pot"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "most": "1000000",
+      "until": 1800882135,
+      "pot": 1
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "0caa8cac949d35efe47460c7f0c7887568c9acff11a97cfe9397c8f026209097",
+      "ledger": 6453301,
+      "time": "2026-12-26T13:02:45Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.1209052",
+        "payer": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "offer",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "pot": 0,
+      "wait": 120,
+      "sale": 200
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "569817367b766e304b5a94ce228a32da290882e6d392215a05eb595aff57cc52",
+      "ledger": 6453303,
+      "time": "2026-12-26T13:02:55Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0118564",
+        "payer": "GAEQRP3BIXLFCCZUJDHV5GOQB3A424AWYAOJL3DLYL6I4ZD2MREEADGT"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "GAEQRP3BIXLFCCZUJDHV5GOQB3A424AWYAOJL3DLYL6I4ZD2MREEADGT",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        },
+        {
+          "amount": "10",
+          "asset": "XLM",
+          "from": "GAEQRP3BIXLFCCZUJDHV5GOQB3A424AWYAOJL3DLYL6I4ZD2MREEADGT",
+          "to": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+        },
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GAEQRP3BIXLFCCZUJDHV5GOQB3A424AWYAOJL3DLYL6I4ZD2MREEADGT"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "buy",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 200,
+      "until": 1798290295
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "629483b522075b63eabfc8f7c5c934dcaa61ca4a5e60c527f1902ea11a29d795",
+      "ledger": 6453307,
+      "time": "2026-12-26T13:03:15Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.111355",
+        "payer": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "offer",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "pot": 0,
+      "wait": 720,
+      "sale": 201
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "6f6dc35672d0115d37e48646bfebf1ecc74a09a1e5ded64e87478b253439b5a2",
+      "ledger": 6453309,
+      "time": "2026-12-26T13:03:25Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0118564",
+        "payer": "GASKLXOKOZLJ4EGJLNBRLTN6EBIXORUNHVF36GHQ2VSANIDVFRW6URCZ"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "GASKLXOKOZLJ4EGJLNBRLTN6EBIXORUNHVF36GHQ2VSANIDVFRW6URCZ",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        },
+        {
+          "amount": "10",
+          "asset": "XLM",
+          "from": "GASKLXOKOZLJ4EGJLNBRLTN6EBIXORUNHVF36GHQ2VSANIDVFRW6URCZ",
+          "to": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+        },
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GASKLXOKOZLJ4EGJLNBRLTN6EBIXORUNHVF36GHQ2VSANIDVFRW6URCZ"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "buy",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 201,
+      "until": 1798290925
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "bd22a95bd34c1ff2c77aa0a46e63a1867c4612e7935bacb6137f99223d19f3d6",
+      "ledger": 6453311,
+      "time": "2026-12-26T13:03:35Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.111355",
+        "payer": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "offer",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "pot": 0,
+      "wait": 540,
+      "sale": 202
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "232851bf4d125b46c3d594f20511a190e03ef6b9f721c9c9874d12736ebaaa99",
+      "ledger": 6453313,
+      "time": "2026-12-26T13:03:45Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0118564",
+        "payer": "GA4HH3OQGUUFJ2X4ZVDB536QCEUWQYD2N5PD7KPBBFMXFBVHE4S3T7V5"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "GA4HH3OQGUUFJ2X4ZVDB536QCEUWQYD2N5PD7KPBBFMXFBVHE4S3T7V5",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        },
+        {
+          "amount": "10",
+          "asset": "XLM",
+          "from": "GA4HH3OQGUUFJ2X4ZVDB536QCEUWQYD2N5PD7KPBBFMXFBVHE4S3T7V5",
+          "to": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+        },
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GA4HH3OQGUUFJ2X4ZVDB536QCEUWQYD2N5PD7KPBBFMXFBVHE4S3T7V5"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "buy",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 202,
+      "until": 1798290765
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "16abd696d79adf0581f8f876cf2952ef59089ce25e6a3549992687ecad3370e8",
+      "ledger": 6453314,
+      "time": "2026-12-26T13:03:50Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.111355",
+        "payer": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "offer",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "pot": 1,
+      "wait": 360,
+      "sale": 203
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "e7297eaf0f888f694ac9fcd984e62b5a8e7a532167fe0ccd564f34ec8442bde3",
+      "ledger": 6453315,
+      "time": "2026-12-26T13:03:55Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0118564",
+        "payer": "GCTR4WWSE5P6CGD7AWISQGBGZV4OHMMBSSW54L3FNYC4EYU6SBHFBME4"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "GCTR4WWSE5P6CGD7AWISQGBGZV4OHMMBSSW54L3FNYC4EYU6SBHFBME4",
+          "to": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW"
+        },
+        {
+          "amount": "10",
+          "asset": "XLM",
+          "from": "GCTR4WWSE5P6CGD7AWISQGBGZV4OHMMBSSW54L3FNYC4EYU6SBHFBME4",
+          "to": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+        },
+        {
+          "amount": "10000",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GCTR4WWSE5P6CGD7AWISQGBGZV4OHMMBSSW54L3FNYC4EYU6SBHFBME4"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "buy",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 203,
+      "until": 1798290595
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "ca4ec7aaebfe75492195fe0fde7fddb061fcd9a991f4f0d0edc5498e8bf83130",
+      "ledger": 6453330,
+      "time": "2026-12-26T13:05:10Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0349284",
+        "payer": "GBESVYZJM5L6DYCWIO5JESXWFEYJGK3ADI62HCYBMPQTJJBV6JQPSPS3"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "0.0000001",
+          "asset": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+          "to": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+        },
+        {
+          "amount": "50",
+          "asset": "XLM",
+          "from": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
+          "to": "GDARFLLUIZM2NPWS2AEZEAWMBAL4BOX3WSHXDJB5AEI477BW6SAXGNJX"
+        }
+      ],
+      "contract": {
+        "address": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
+        "call": "claim",
+        "kind": "pot"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "pot": 0,
+      "proof": "allowance"
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "d2cfdacedae0108d3d717d59f6ab867bd32d2d1c964aee78f1e93d2f40be3856",
+      "ledger": 6453331,
+      "time": "2026-12-26T13:05:15Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0008504",
+        "payer": "GBESVYZJM5L6DYCWIO5JESXWFEYJGK3ADI62HCYBMPQTJJBV6JQPSPS3"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "settle",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 200,
+      "held": true
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "7bbe4796335ac2cc00f6d1e27b723b38a9b54ea0409da39f74508a1ef43e8780",
+      "ledger": 6453333,
+      "time": "2026-12-26T13:05:25Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0008503",
+        "payer": "GBESVYZJM5L6DYCWIO5JESXWFEYJGK3ADI62HCYBMPQTJJBV6JQPSPS3"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GA4HH3OQGUUFJ2X4ZVDB536QCEUWQYD2N5PD7KPBBFMXFBVHE4S3T7V5"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "settle",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 202,
+      "held": false
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "11cbb941c1bd793d325defe05c71f0be6409779ce8be00f39d771a32a4091839",
+      "ledger": 6453335,
+      "time": "2026-12-26T13:05:35Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0008503",
+        "payer": "GBESVYZJM5L6DYCWIO5JESXWFEYJGK3ADI62HCYBMPQTJJBV6JQPSPS3"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GASKLXOKOZLJ4EGJLNBRLTN6EBIXORUNHVF36GHQ2VSANIDVFRW6URCZ"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "settle",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 201,
+      "held": false
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "2047b56358edd235535b4f5327d431f50f9005c179f2512326a39ca0bcd87364",
+      "ledger": 6453389,
+      "time": "2026-12-26T13:10:05Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0008498",
+        "payer": "GBESVYZJM5L6DYCWIO5JESXWFEYJGK3ADI62HCYBMPQTJJBV6JQPSPS3"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "40",
+          "asset": "XLM",
+          "from": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+          "to": "GAMIR4LIHWGDIFDDZMEQRFPK6JHB5L46VZ4HG3LPV3SY2JJOQGHR6TXW"
+        }
+      ],
+      "contract": {
+        "address": "CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW",
+        "call": "settle",
+        "kind": "warranty"
+      },
+      "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+      "sale": 203,
+      "held": true
     }
   ]
 }

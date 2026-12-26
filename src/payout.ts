@@ -37,10 +37,29 @@ export interface Payout {
   };
 }
 
+/** A sale with its clock, in Unix time. A proof before the end counts, if its pot has heard it. */
+export interface Timed extends Bought {
+  pot: number;
+  from: number;
+  until: number;
+}
+
+export interface Race {
+  /** CODE:ISSUER. */
+  token: string;
+  proof: { pot: number; at: number; transaction: string };
+  sales: Timed[];
+}
+
+/** What was asked of our contracts about a token with that name, and went through. */
+function callsAbout(receipts: Receipt[], code: string) {
+  const about = receipts.filter(({ ok, token }) => ok && token?.startsWith(`${code}:`));
+  return (call: string) => about.filter(({ contract }) => contract?.call === call);
+}
+
 /** `code` is the name of a token that these receipts are about. */
 export function payoutOf(receipts: Receipt[], code: string): Payout {
-  const about = receipts.filter(({ ok, token }) => ok && token?.startsWith(`${code}:`));
-  const calls = (call: string) => about.filter(({ contract }) => contract?.call === call);
+  const calls = callsAbout(receipts, code);
   const sales = calls('buy').map((bought) => sold(bought, calls('settle')));
   const number = calls('offer')[0]?.pot;
   const opened = calls('open').find(({ pot }) => pot === number);
@@ -59,6 +78,25 @@ export function payoutOf(receipts: Receipt[], code: string): Payout {
     },
   };
 }
+
+/** One proof and several sales, those of the same pot first, and whoever had the least time. */
+export function raceOf(receipts: Receipt[], code: string): Race {
+  const calls = callsAbout(receipts, code);
+  const [shown] = calls('claim');
+  if (shown?.pot === undefined) throw new Error(`These receipts have no proof about ${code}`);
+  const proof = { pot: shown.pot, at: unix(shown), transaction: shown.transaction };
+  const sales = calls('buy').map((bought) => ({
+    ...sold(bought, calls('settle')),
+    pot: calls('offer').find(({ sale }) => sale === bought.sale)!.pot!,
+    from: unix(bought),
+    until: bought.until!,
+  }));
+  const isOther = ({ pot }: Timed) => Number(pot !== proof.pot);
+  sales.sort((a, b) => isOther(a) - isOther(b) || a.until - b.until);
+  return { token: shown.token!, proof, sales };
+}
+
+const unix = ({ time }: Receipt) => Date.parse(time) / 1000;
 
 function sold(bought: Receipt, settled: Receipt[]): Bought {
   const end = settled.find(({ sale }) => sale === bought.sale);

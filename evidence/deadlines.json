@@ -1,0 +1,52 @@
+{
+  "network": "testnet",
+  "ranAt": "2026-12-26T13:10:13.440Z",
+  "token": "INTIME:GD56AMCCK2KLRXK5ZMIWDGLABOWHU5DMKFQOAGDGZVU4E3VYIZ5ABPNT",
+  "opened": [
+    "789b953c8fd5638e5e015ca811c7d73b0bbd6a8ab84387bf3263e4f76efa668e",
+    "8cc41b546d5006cbc77c0f709fe783cc221ef937e77e6c8ef6a7b98138d00d64"
+  ],
+  "proof": "ca4ec7aaebfe75492195fe0fde7fddb061fcd9a991f4f0d0edc5498e8bf83130",
+  "sales": [
+    {
+      "number": 200,
+      "pot": 0,
+      "minutes": 2,
+      "offered": "0caa8cac949d35efe47460c7f0c7887568c9acff11a97cfe9397c8f026209097",
+      "bought": "569817367b766e304b5a94ce228a32da290882e6d392215a05eb595aff57cc52",
+      "until": "2026-12-26T13:04:55.000Z",
+      "settled": "d2cfdacedae0108d3d717d59f6ab867bd32d2d1c964aee78f1e93d2f40be3856",
+      "got": "seller"
+    },
+    {
+      "number": 202,
+      "pot": 0,
+      "minutes": 9,
+      "offered": "bd22a95bd34c1ff2c77aa0a46e63a1867c4612e7935bacb6137f99223d19f3d6",
+      "bought": "232851bf4d125b46c3d594f20511a190e03ef6b9f721c9c9874d12736ebaaa99",
+      "until": "2026-12-26T13:12:45.000Z",
+      "settled": "7bbe4796335ac2cc00f6d1e27b723b38a9b54ea0409da39f74508a1ef43e8780",
+      "got": "buyer"
+    },
+    {
+      "number": 201,
+      "pot": 0,
+      "minutes": 12,
+      "offered": "629483b522075b63eabfc8f7c5c934dcaa61ca4a5e60c527f1902ea11a29d795",
+      "bought": "6f6dc35672d0115d37e48646bfebf1ecc74a09a1e5ded64e87478b253439b5a2",
+      "until": "2026-12-26T13:15:25.000Z",
+      "settled": "11cbb941c1bd793d325defe05c71f0be6409779ce8be00f39d771a32a4091839",
+      "got": "buyer"
+    },
+    {
+      "number": 203,
+      "pot": 1,
+      "minutes": 6,
+      "offered": "16abd696d79adf0581f8f876cf2952ef59089ce25e6a3549992687ecad3370e8",
+      "bought": "e7297eaf0f888f694ac9fcd984e62b5a8e7a532167fe0ccd564f34ec8442bde3",
+      "until": "2026-12-26T13:09:55.000Z",
+      "settled": "2047b56358edd235535b4f5327d431f50f9005c179f2512326a39ca0bcd87364",
+      "got": "seller"
+    }
+  ]
+}

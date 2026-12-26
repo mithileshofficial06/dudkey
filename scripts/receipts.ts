@@ -1,6 +1,6 @@
 /**
- * Reads every transaction of the recorded run back from the network, and those that the README
- * links to, and keeps what it says in evidence/receipts.json: who got how much from whom, in which
+ * Reads every transaction of the recorded run back from the network, those of the four sales with
+ * one proof, and those that the README links to, and keeps what it says in evidence/receipts.json: who got how much from whom, in which
  * ledger. The pages show that, also when the test network has started from zero again. `--check` changes nothing. It compares the file with the network,
  * and fails if one of them says something else.
  */
@@ -22,7 +22,13 @@ interface Run {
   warranty: { trades: Step[] };
   refund: string;
 }
+interface Race {
+  opened: string[];
+  proof: string;
+  sales: { offered: string; bought: string; settled: string }[];
+}
 const run: Run = JSON.parse(await read('evidence/testnet-run.json'));
+const race: Race = JSON.parse(await read('evidence/deadlines.json'));
 const linked = [
   ...(await read('README.md')).matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g),
 ];
@@ -30,6 +36,9 @@ const hashes = new Set([
   ...[...run.steps, ...run.warranty.trades].map(({ hash }) => hash),
   ...run.attacks.flatMap(({ answers }) => Object.values(answers).flatMap(({ hash }) => hash ?? [])),
   run.refund,
+  ...race.opened,
+  race.proof,
+  ...race.sales.flatMap(({ offered, bought, settled }) => [offered, bought, settled]),
   ...linked.map(([, hash]) => hash!),
 ]);
 

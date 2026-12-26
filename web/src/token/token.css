@@ -374,6 +374,37 @@ html {
   display: grid;
   grid-template-columns: 5.6em 1fr;
   gap: 1.1em;
+/* Each sale is as long as its time was, and a mark says when the proof came. */
+.clock > p {
+  margin: 0.5em 0 0.35em calc(var(--proof) * 100%);
+  line-height: 1;
+}
+.clock li + li {
+  margin-top: 0.75em;
+}
+.clock li > i {
+  position: relative;
+  display: block;
+  height: 0.8em;
+  margin-bottom: 0.3em;
+  background:
+    linear-gradient(currentcolor, currentcolor) calc(var(--from) * 100%) 0 /
+      calc((var(--to) - var(--from)) * 100%) 100% no-repeat,
+    linear-gradient(rgb(36 28 20 / 0.28), rgb(36 28 20 / 0.28)) 0 50% / 100% 1px no-repeat;
+}
+.clock .stays > :is(i, b) {
+  color: #1f6b67;
+}
+.clock .back > i {
+  color: var(--red);
+}
+.clock i i {
+  position: absolute;
+  inset-block: -0.3em;
+  left: calc(var(--proof) * 100%);
+  width: 3px;
+  background: var(--ink);
+}
   align-items: start;
 }
 .keys li + li {
