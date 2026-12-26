@@ -51,6 +51,28 @@ suite('when a server refuses to answer', () => {
     await assert.rejects(twoServers().ask(never), new Error(FULL.message, { cause: FULL }));
   });
 
+  // A server that does not know a header turns browsers away, and only browsers. No other test
+  // would have noticed that the page had no second server.
+  test('a question carries no name of the SDK', async () => {
+    const real = globalThis.fetch;
+    const sent: string[][] = [];
+    globalThis.fetch = async (input, init) => {
+      sent.push([...new Request(input, init).headers.keys()]);
+      return Response.json({ jsonrpc: '2.0', id: 1, result: { status: 'healthy' } });
+    };
+    try {
+      const net = twoServers();
+      await net.ask((server) => server.getHealth());
+      await net.ask(async (server) => {
+        if (host(server) === 'one.test') throw new Error('busy');
+        return server.getHealth();
+      });
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.deepEqual(sent, [['content-type'], ['content-type']]);
+  });
+
   test('a lost connection is called what it is', async () => {
     const lost = () => Promise.reject(new TypeError('fetch failed'));
     await assert.rejects(twoServers().ask(lost), /^Error: The network gave no answer$/);

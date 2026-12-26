@@ -132,6 +132,18 @@ const UNANSWERED = /failed to fetch|fetch failed|load failed|network ?error/i;
 /** Trial runs that only read need a source account, but not a real one. */
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
 
+/**
+ * The SDK sends its name with every question. Some servers turn a browser away for that, and then
+ * a page would have no second server when it needs one.
+ */
+function serverAt(url: string): rpc.Server {
+  const server = new rpc.Server(url);
+  // Its client holds on to this very object, so another one in its place would change nothing.
+  const headers = server.httpClient.defaults.headers as Record<string, string>;
+  for (const name of Object.keys(headers)) delete headers[name];
+  return server;
+}
+
 export class Net {
   readonly network: Network;
   server: rpc.Server;
@@ -153,7 +165,7 @@ export class Net {
 
   constructor(network: Network) {
     this.network = network;
-    this.server = new rpc.Server(network.rpc[0]);
+    this.server = serverAt(network.rpc[0]);
   }
 
   /**
@@ -213,7 +225,7 @@ export class Net {
 
   #nextServer(turn: number): rpc.Server {
     const { rpc: servers } = this.network;
-    return new rpc.Server(servers[(turn + 1) % servers.length]!);
+    return serverAt(servers[(turn + 1) % servers.length]!);
   }
 
   /** What the network keeps about an account. Nothing, if there is none. */
@@ -316,7 +328,7 @@ export class Net {
   }
 
   /** The page for a transaction, account, token or contract in a public explorer. */
-  link(kind: 'tx' | 'account' | 'asset' | 'contract', id: string): string {
+  link(kind: 'tx' | 'account' | 'asset' | 'contract' | 'liquidity-pool', id: string): string {
     return `${this.network.explorer}/${kind}/${id}`;
   }
 
@@ -421,8 +433,7 @@ export class Net {
         return { ok: true, hash, said: 'success', value };
       }
       if (found.status === rpc.Api.GetTransactionStatus.FAILED) {
-        const said = refusal(found.diagnosticEventsXdr ?? []) ?? word(found.resultXdr.result);
-        return { ok: false, hash, said };
+        return { ok: false, hash, said: whyFailed(found) };
       }
       if (Date.now() > deadline + 10_000) return { ok: false, said: missing };
       if (Date.now() > sentAt + SECONDS_TO_SEND_AGAIN * 1000) {
@@ -577,6 +588,10 @@ function roomier({ operation, trial }: Prepared): Prepared {
 }
 
 /** Finds why a contract call failed: the first error is where it started. */
+/** Why the network would not do what is on its ledger, in its own words. */
+export const whyFailed = (found: rpc.Api.GetFailedTransactionResponse): string =>
+  refusal(found.diagnosticEventsXdr ?? []) ?? word(found.resultXdr.result);
+
 function refusal(events: xdr.DiagnosticEvent[]): string | undefined {
   for (const { event } of JSON.parse(JSON.stringify(events))) {
     const { topics, data } = event.body.v0;
