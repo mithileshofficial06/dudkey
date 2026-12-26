@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough, toUnits } from '../../src/amount.ts';
-import { promiseInWords, thousands } from '../../src/census.ts';
+import { promiseInWords, takenFor } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
 import { shorten } from '../../src/shorten.ts';
@@ -659,9 +659,8 @@ export class Story {
     this.#scenery?.tag('103 door', `${rounded(supply)} ${code}`);
 
     // Anybody can use a name again, and most people only look at the name.
-    const careful = namesake
-      ? `Careful, this is not the ${code} with ${thousands(namesake.holders)} holders. `
-      : '';
+    const other = takenFor(report.token, namesake);
+    const careful = other ? `Careful, this is not the ${other}. ` : '';
     const says = promised ? ` ${promiseInWords(promised, supply)}` : '';
     const how = ways.length === 1 ? 'one way' : `${ways.length} ways`;
     const told: Told =

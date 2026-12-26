@@ -70,6 +70,15 @@ export function namesakeOf(
   return known && known.token !== token && known.holders > holders ? known : undefined;
 }
 
+/** Anybody can call a token like the money of the network, and that one is on no list of tokens. */
+export const isFakeXlm = (token: string): boolean => /^x[li1]m:/i.test(token);
+
+/** What people may take a token for, because of its name. Nothing, if it is the best known one. */
+export function takenFor(token: string, namesake: Namesake | undefined): string | undefined {
+  if (isFakeXlm(token)) return 'XLM of the network itself';
+  return namesake && `${token.split(':')[0]} with ${thousands(namesake.holders)} holders`;
+}
+
 export interface Promised extends Pick<Told, 'site' | 'kind' | 'readAt' | 'confirmed'> {
   /** The most units that there will ever be, it says. */
   most: bigint;

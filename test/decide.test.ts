@@ -167,7 +167,12 @@ suite('the answer for whoever has to decide', () => {
 
   test('is no if a larger token has the name, unless that is known', () => {
     const namesake = { token: 'ROOM:GOTHER', holders: 1_021_333 };
-    assert.deepEqual(against({ namesake }), ['name: Another ROOM has 1,021,333 holders']);
+    assert.deepEqual(against({ namesake }), ['name: This is not the ROOM with 1,021,333 holders']);
     assert.deepEqual(against({ namesake }, { sameName: true }), []);
+    // The money of the network has no issuer, so it is on no list of tokens.
+    for (const token of ['XLM:GISSUER', 'xIm:GISSUER']) {
+      assert.deepEqual(against({ token }), ['name: This is not the XLM of the network itself']);
+    }
+    assert.deepEqual(against({ token: 'yXLM:GISSUER' }), []);
   });
 });

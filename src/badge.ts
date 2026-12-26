@@ -9,7 +9,7 @@
  */
 
 import { pretty } from './amount.ts';
-import { thousands } from './census.ts';
+import { takenFor } from './census.ts';
 import letters from './letters.json' with { type: 'json' };
 import { countsToday, inPots, noMoney } from './money.ts';
 import type { Pot, Proof } from './pot.ts';
@@ -94,11 +94,10 @@ export function badge(report: Report): string {
   const code = token.split(':')[0]!;
   const made = `Made by ${maker} on ${network}. Seen on ${day(time)}`;
   const [found, money] = badgeWords(report);
+  const other = takenFor(token, namesake);
   return tag(
-    namesake
-      ? [found, `Not the ${code} with ${thousands(namesake.holders)} holders`, `${money}. ${made}`]
-      : [found, money, made],
-    namesake && PAINT[verdict] === TEAL ? PAPER : PAINT[verdict],
+    other ? [found, `Not the ${other}`, `${money}. ${made}`] : [found, money, made],
+    other && PAINT[verdict] === TEAL ? PAPER : PAINT[verdict],
     `At ledger ${ledger}, by Dudkey`,
     code,
   );

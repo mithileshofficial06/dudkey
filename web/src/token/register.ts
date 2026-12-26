@@ -1,7 +1,7 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
 import { pretty } from '../../../src/amount.ts';
-import { promiseInWords, thousands } from '../../../src/census.ts';
+import { promiseInWords, takenFor } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.ts';
 import type { Net } from '../../../src/network.ts';
@@ -38,18 +38,13 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
   // Both ends of an address can be imitated, and a phone shows no title.
   const link = away(net.link('asset', report.token.replace(':', '-')), issuer);
   link.className = 'whole';
+  const other = takenFor(report.token, report.namesake);
   return row(
     'Token',
     stamp(report),
     el('p', { className: 'code' }, codeOf(report)),
     small(`Made on ${report.network} by `, link),
-    ...(report.namesake
-      ? [
-          careful(
-            `This is not the ${codeOf(report)} with ${thousands(report.namesake.holders)} holders.`,
-          ),
-        ]
-      : []),
+    ...(other ? [careful(`This is not the ${other}.`)] : []),
     // New money must not look like a clean start.
     ...(report.breaches > 0 && report.verdict !== 'broken'
       ? [careful('Its issuer has broken a promise before. Look at what was taken from its pots.')]

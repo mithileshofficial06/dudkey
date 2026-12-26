@@ -142,6 +142,8 @@ suite('the badge', () => {
       /<title>No key to USDC found\. Not the USDC with 1,021,333 holders\. Its issuer pays 100 XLM/,
     );
     assert.doesNotMatch(fake, /GOTHER/);
+    const borrowed = badge(report('sealed', 'XLM', { pots }));
+    assert.match(borrowed, /<title>No key to XLM found\. Not the XLM of the network itself\. /);
     // The green one is for the others.
     const colour = (svg: string) => /<path fill="(#\w+)"/.exec(svg)![1];
     assert.equal(colour(fake), colour(badge(report('locked'))));

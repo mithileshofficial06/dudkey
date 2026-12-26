@@ -10,7 +10,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough } from './amount.ts';
-import { thousands } from './census.ts';
+import { takenFor } from './census.ts';
 import { lootOf } from './market.ts';
 import { type Flaw, type Judged, explain, inPots, judgeAll, mainFlaw, sum } from './money.ts';
 import type { Net } from './network.ts';
@@ -95,10 +95,8 @@ export function decide(report: Report, demand: Demand): Decision {
   const rules = [final(report), complete(report)];
   if (xlm !== 0n) rules.push(money(report, judged, days, xlm));
   if (xlm === undefined && loot !== undefined) rules.push(enough(eligible, loot));
-  if (namesake && !sameName) {
-    const why = `Another ${token.split(':')[0]} has ${thousands(namesake.holders)} holders`;
-    rules.push({ rule: 'name', ok: false, why });
-  }
+  const other = takenFor(token, namesake);
+  if (other && !sameName) rules.push({ rule: 'name', ok: false, why: `This is not the ${other}` });
   return {
     yes: rules.every(({ ok }) => ok),
     rules,

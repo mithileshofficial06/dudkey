@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough } from '../amount.ts';
-import { thousands } from '../census.ts';
+import { takenFor } from '../census.ts';
 import { type Findings, inWords } from '../find.ts';
 import { flawOf } from '../money.ts';
 import type { Net } from '../network.ts';
@@ -20,10 +20,8 @@ export function introduce(net: Net, token: Asset, { ledger, time, namesake }: Re
   const code = token.getCode();
   say(`${code} on ${net.network.name}, ledger ${ledger.toLocaleString('en')}, ${minute(time)}`);
   say(`${net.link('asset', `${code}-${issuerOf(token)}`)}\n`);
-  if (!namesake) return;
-  say(
-    `Another ${code} has ${thousands(namesake.holders)} holders. Anybody can use a name again.\n`,
-  );
+  const other = takenFor(`${code}:${issuerOf(token)}`, namesake);
+  if (other) say(`This is not the ${other}. Anybody can use a name again.\n`);
 }
 
 export function listWays({ ways, complete, allowancesSince }: Findings): void {
