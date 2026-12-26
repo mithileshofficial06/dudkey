@@ -23,7 +23,9 @@ const sound = new Sound();
 /** Without a scene the page is one long read, and its links jump. */
 let go = (stop: Stop): void => void (location.hash = stop);
 explainWords();
-const story = new Story((stop) => go(stop));
+/** A link can lead right into the recorded run, without a bell and without waiting. */
+const recorded = new URLSearchParams(location.search).has('recorded');
+const story = new Story((stop) => go(stop), recorded);
 recount().catch(() => {}); // The numbers on the page are a little older then.
 
 /** A way that somebody wanted to go before there was a motel. */
@@ -33,6 +35,7 @@ const scenery = await build();
 document.removeEventListener('click', remember);
 if (scenery) await run(scenery);
 else readOnly();
+if (recorded) void story.replay();
 page.classList.remove('arriving');
 // The headline fades while its letters come into sight.
 if (scenery) page.classList.add('arrived');

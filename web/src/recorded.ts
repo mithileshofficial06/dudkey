@@ -4,10 +4,12 @@
  * transaction of that day, and the page says on every slip that it is not now.
  */
 
+import receiptsFile from '../../evidence/receipts.json?url';
 import runFile from '../../evidence/testnet-run.json?url';
-import { toUnits } from '../../src/amount.ts';
-import { TESTNET, sleep } from '../../src/network.ts';
-import { ON_SALE, SUPPLY } from '../../src/rooms.ts';
+import { sleep } from '../../src/network.ts';
+import { type Receipt, newUnits } from '../../src/receipt.ts';
+import { SUPPLY } from '../../src/rooms.ts';
+import { receiptAt } from './places.ts';
 import type {
   Bought,
   CheckIn,
@@ -29,6 +31,8 @@ interface Run {
   ranAt: string;
   tokens: string[];
   steps: Step[];
+  /** How many keys there were to SEALED, and how many allowances had to go. */
+  seal: { found: number; cleaned: number };
   attacks: {
     id: string;
     answers: Partial<Record<Name, { ok: boolean; said: string; hash?: string }>>;
@@ -48,22 +52,29 @@ const TRIED: Record<Item, string> = {
   locksmith: 'new-key-contract-mint',
 };
 
-const link = (hash: string) => `${TESTNET.explorer}/tx/${hash}`;
+const file = async <T>(url: string): Promise<T> => (await fetch(url)).json();
 
 export class Recorded implements Visit {
   readonly day: string;
   readonly wait = 0;
   readonly #run: Run;
+  /** What the network has booked for each transaction of that day. */
+  readonly #receipts: Map<string, Receipt>;
   readonly #note: (entry: Entry) => void;
   readonly #supply: Record<RoomNumber, bigint> = { '101': SUPPLY, '102': SUPPLY };
   #taken = false;
 
   static async load(note: (entry: Entry) => void): Promise<Recorded> {
-    return new Recorded(await (await fetch(runFile)).json(), note);
+    const [run, { receipts }] = await Promise.all([
+      file<Run>(runFile),
+      file<{ receipts: Receipt[] }>(receiptsFile),
+    ]);
+    return new Recorded(run, receipts, note);
   }
 
-  private constructor(run: Run, note: (entry: Entry) => void) {
+  private constructor(run: Run, receipts: Receipt[], note: (entry: Entry) => void) {
     this.#run = run;
+    this.#receipts = new Map(receipts.map((receipt) => [receipt.transaction, receipt]));
     this.#note = note;
     this.day = new Date(run.ranAt).toLocaleDateString('en-GB', {
       day: 'numeric',
@@ -81,27 +92,29 @@ export class Recorded implements Visit {
       done(part);
     }
     await sleep(700);
-    done('pot', this.#find('BYBOOK: 100 XLM in the pot'));
+    done('pot', this.#find('BYBOOK: 100 XLM in the pot').link);
     await sleep(700);
-    done('lock', this.#find('BYBOOK: signers off, master key off'));
+    done('lock', this.#find('BYBOOK: signers off, master key off').link);
   }
 
   async buy(): Promise<Bought> {
     await sleep(1200);
-    return { link: this.#find('BYBOOK: bought'), left: 30 * 60 };
+    const { link, receipt } = this.#find('BYBOOK: bought');
+    return { link, left: receipt.until! - Date.parse(receipt.time) / 1000 };
   }
 
   async *seal(): AsyncGenerator<SealStep> {
+    const { found, cleaned } = this.#run.seal;
     await sleep(900);
-    yield { step: 'find', count: 4 };
+    yield { step: 'find', count: found };
     await sleep(1500);
-    yield { step: 'swap', link: this.#find('SEALED: old keys off') };
+    yield { step: 'swap', link: this.#find('SEALED: old keys off').link };
     await sleep(1500);
-    yield { step: 'clean', count: 1, link: this.#find('SEALED: an allowance') };
+    yield { step: 'clean', count: cleaned, link: this.#find('SEALED: an allowance').link };
     await sleep(1500);
-    yield { step: 'pot', link: this.#find('SEALED: 100 XLM') };
+    yield { step: 'pot', link: this.#find('SEALED: 100 XLM').link };
     await sleep(1500);
-    yield { step: 'lock', link: this.#find('SEALED: the new key turns itself off') };
+    yield { step: 'lock', link: this.#find('SEALED: the new key turns itself off').link };
     await sleep(900);
     yield { step: 'check' };
   }
@@ -111,19 +124,21 @@ export class Recorded implements Visit {
     const name = NAMES[room];
     const { answers } = this.#run.attacks.find(({ id }) => id === TRIED[item])!;
     const { ok, said, hash } = answers[name]!;
-    const made = !ok ? 0n : item === 'coin' ? toUnits(ON_SALE) : 1n;
+    const receipt = this.#receipts.get(hash ?? '');
+    const made = ok && receipt ? newUnits(receipt) : 0n;
     this.#supply[room] += made;
-    // On that day the partner was the one who took the pot.
-    const potTaken = ok && item === 'partner' && !this.#taken;
+    // On that day one of them was the first at the pot, and only that one was paid.
+    const potTaken = ok && receipt?.proof !== undefined && !this.#taken;
     this.#taken ||= potTaken;
-    this.#note({ what: `${name}: ${item}`, ok, ...(hash && { link: link(hash) }) });
-    return { works: ok, said, ...(hash && { link: link(hash) }), made, potTaken };
+    const link = hash && receiptAt(hash);
+    this.#note({ what: `${name}: ${item}`, ok, ...(link && { link }) });
+    return { works: ok, said, ...(link && { link }), made, potTaken };
   }
 
   async settle(room: RoomNumber): Promise<Settled> {
     await sleep(1200);
-    const held = room === '102';
-    return { held, link: this.#find(`${NAMES[room]}: the promise`) };
+    const { link, receipt } = this.#find(`${NAMES[room]}: the promise`);
+    return { held: receipt.held === true, link };
   }
 
   async count(room: RoomNumber): Promise<bigint> {
@@ -143,11 +158,12 @@ export class Recorded implements Visit {
     return `?${token.replace(':', '-')}&testnet`;
   }
 
-  /** The link to a step of that day. It goes on the list of the visit too. */
-  #find(what: string): string {
+  /** A step of that day. It goes on the list of the visit too. */
+  #find(what: string): { link: string; receipt: Receipt } {
     const all = [...this.#run.steps, ...this.#run.warranty.trades];
     const step = all.find((one) => one.what.startsWith(what))!;
-    this.#note({ what: step.what, ok: true, link: link(step.hash) });
-    return link(step.hash);
+    const link = receiptAt(step.hash);
+    this.#note({ what: step.what, ok: true, link });
+    return { link, receipt: this.#receipts.get(step.hash)! };
   }
 }

@@ -8,6 +8,7 @@ import type { Report } from '../../src/report.ts';
 import { shorten } from '../../src/shorten.ts';
 import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work } from './guide.ts';
 import { $, away, el, line, rounded } from './parts.ts';
+import { motelAt } from './places.ts';
 import type { Look } from './scene/props.ts';
 import type { Scenery } from './scenery.ts';
 import type { StepId } from './steps.ts';
@@ -163,7 +164,11 @@ export class Story {
   #entries = 0;
   #looked = 0;
 
-  constructor(go: (stop: Stop) => void) {
+  /** Whether the visitor has asked for the recorded run, and needs no accounts. */
+  readonly #recorded: boolean;
+
+  constructor(go: (stop: Stop) => void, recorded = false) {
+    this.#recorded = recorded;
     this.#guide = new Guide(go);
     const form = $('#look');
     if (hasBegun()) {
@@ -221,7 +226,7 @@ export class Story {
 
   /** Nothing is said if this fails. The bell tries it again. */
   async #early(): Promise<void> {
-    if (this.#visit) return;
+    if (this.#visit || this.#recorded) return;
     try {
       const { Stay } = await network();
       this.#visit ??= new Stay((entry) => this.#register(entry));
@@ -244,7 +249,7 @@ export class Story {
       '101 is locked, the way the guides say',
     ]);
     const again: [string, () => void] = ['Ring again', () => void this.#checkIn()];
-    const other: [string, () => void] = ['See a recorded run', () => void this.#replay()];
+    const other: [string, () => void] = ['See a recorded run', () => void this.replay()];
     // Now and then the network is slow. Nobody should have to stand at the desk for long.
     const patience = setTimeout(() => work.offer(other), 60_000);
     let visit: Visit | undefined;
@@ -279,7 +284,7 @@ export class Story {
   }
 
   /** The same walk with the transactions of another day. */
-  async #replay(): Promise<void> {
+  async replay(): Promise<void> {
     const { Recorded } = await import('./recorded.ts');
     const visit = await Recorded.load((entry) => this.#register(entry));
     $('#register').replaceChildren();
@@ -311,6 +316,10 @@ export class Story {
       means:
         'The team promises that there will never be more. Whoever makes more all the same takes the 100 XLM.',
       proofs: [['The lock of BYBOOK', lock]],
+      // Whoever has come for the recorded run may have seen enough.
+      ...(this.#recorded && {
+        other: ['Do it live instead', () => void location.assign(motelAt('#office'))],
+      }),
       stamp: 'Checked in',
     });
     for (const step of ['buy', 'break-in', 'seal'] as const) this.#guide.reset(step);
@@ -390,7 +399,6 @@ export class Story {
         means:
           'The usual lock did not hold. It cost you 10 XLM instead of 50. Next door is a better lock.',
         proofs: [['Your money back', link]],
-        hint: 'The explorer shows \u201csettle \u2192 false\u201d. That is the answer to \u201cdid the promise hold?\u201d, and it is why the money went to you.',
         stamp: 'Paid back',
       });
       this.#summary.set('Warranty', ['You got 40 of your 50 XLM back.', link]);

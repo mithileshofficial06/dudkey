@@ -318,6 +318,55 @@ html {
   clip-path: polygon(0 52%, 16% 34%, 38% 60%, 84% 0, 100% 14%, 40% 100%);
   transform: none;
 }
+/* Money, as long as it is large. */
+.bar {
+  display: flex;
+  gap: 3px;
+}
+.bar li {
+  flex: 1 1 0;
+  min-width: 7.2em;
+  padding: 0.5em 0.7em 0.55em;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 0.86em;
+  line-height: 1.25;
+}
+.row .bar b {
+  display: block;
+  font:
+    400 1.9em / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: inherit;
+}
+.row .bar a {
+  color: inherit;
+  text-decoration-color: currentcolor;
+}
+.row .bar a:hover {
+  color: var(--ink);
+  background: var(--cream);
+}
+/* Four of them have to stand side by side on a phone as well. */
+@media (max-width: 560px) {
+  .bar li {
+    min-width: 0;
+    padding: 0.45em 0.42em 0.5em;
+    font-size: 0.8em;
+    letter-spacing: 0;
+  }
+  .row .bar b {
+    font-size: 1.75em;
+    letter-spacing: 0;
+  }
+}
+.bar .stays {
+  background: #1f6b67;
+}
+.bar .back {
+  background: var(--red);
+}
 .keys li {
   display: grid;
   grid-template-columns: 5.6em 1fr;
@@ -335,11 +384,11 @@ html {
 .keys .small {
   margin-top: 0.15em;
 }
-.row ul:not(.keys, .leaks, .log, .rules) li {
+.row ul:not(.keys, .leaks, .log, .rules, .bar) li {
   padding-left: 1.1em;
   text-indent: -1.1em;
 }
-.row ul:not(.keys, .leaks, .log, .rules) li::before {
+.row ul:not(.keys, .leaks, .log, .rules, .bar) li::before {
   content: '';
   display: inline-block;
   width: 0.5em;

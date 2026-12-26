@@ -72,6 +72,7 @@ export default defineConfig({
         motel: 'web/index.html',
         token: 'web/token/index.html',
         receipt: 'web/receipt/index.html',
+        payout: 'web/payout/index.html',
         badge: 'web/badge/index.html',
         dudkey: 'web/src/dudkey.ts',
       },
