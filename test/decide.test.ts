@@ -52,6 +52,17 @@ suite('a decision', () => {
     room.time -= 11 * 60;
     await assert.rejects(ask, /newest ledger that we can see is 11 minutes old/);
   });
+
+  test('is neither yes nor no if nobody says what waits for sellers', async () => {
+    const room = new Pretend();
+    room.signers.set(room.issuer, 0);
+    room.silent = /liquidity_pools/;
+    const ask = (demand: { xlm?: bigint }) =>
+      room.run(() => decideAbout(room.net, room.token, { days: 30, ...demand }));
+    await assert.rejects(ask({}), /Horizon said 400/);
+    // Whoever names a sum does not need the market.
+    assert.equal((await ask({ xlm: 0n })).yes, true);
+  });
 });
 
 suite('the answer for whoever has to decide', () => {
