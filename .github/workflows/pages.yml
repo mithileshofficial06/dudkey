@@ -11,6 +11,8 @@ on:
       - data/**
       - artifacts/**
       - deployments/**
+      - evidence/**
+      - examples/**
       - scripts/latest-count.ts
       - package-lock.json
       - .github/workflows/pages.yml

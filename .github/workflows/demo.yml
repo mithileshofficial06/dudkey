@@ -48,8 +48,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Does the network still say the same about the run that we kept?
+        run: node scripts/receipts.ts --check
       # Testnet has bad minutes. Only two bad runs in a row say something about the code.
       - run: npm run demo -- --save || npm run demo -- --save
+      - name: Read every transaction of this run back, and see who got paid
+        run: node scripts/receipts.ts && node --test test/receipt.test.ts
       - name: Show every transaction on the page of this run
         run: |
           sed 's/in \[testnet-run.json\](testnet-run.json)/in the file attached to this run/' \

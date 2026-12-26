@@ -7,7 +7,7 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { Net, TESTNET } from '../src/network.ts';
-import { type Receipt, inWords, readReceipt } from '../src/receipt.ts';
+import { NoSuchTransaction, type Receipt, inWords, readReceipt } from '../src/receipt.ts';
 
 const FILE = new URL('../evidence/receipts.json', import.meta.url);
 const read = (path: string) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
@@ -34,17 +34,32 @@ const hashes = new Set([
 ]);
 
 const net = new Net(TESTNET);
+/** Those that the network does not know any more. */
+const forgotten: string[] = [];
 const receipts: Receipt[] = [];
 const left = [...hashes];
 // A few at a time keep the servers happy.
 const reader = async () => {
-  for (let hash = left.pop(); hash; hash = left.pop()) receipts.push(await readReceipt(net, hash));
+  for (let hash = left.pop(); hash; hash = left.pop()) {
+    try {
+      receipts.push(await readReceipt(net, hash));
+    } catch (error) {
+      if (!(error instanceof NoSuchTransaction)) throw error;
+      forgotten.push(hash);
+    }
+  }
 };
 await Promise.all(Array.from({ length: 5 }, reader));
 receipts.sort((a, b) => a.time.localeCompare(b.time) || a.transaction.localeCompare(b.transaction));
 for (const receipt of receipts) console.log(`${receipt.time}  ${inWords(receipt).title}`);
 
-if (!process.argv.includes('--check')) {
+if (receipts.length === 0) {
+  // A few times a year testnet starts from zero. Then the file is all that is left, and stays.
+  console.log('Testnet does not know any of these any more. What we kept is history now.');
+} else if (forgotten.length > 0) {
+  console.error(`Testnet does not know these: ${forgotten.join(', ')}`);
+  process.exitCode = 1;
+} else if (!process.argv.includes('--check')) {
   const readAt = new Date().toISOString();
   await writeFile(FILE, `${JSON.stringify({ readAt, receipts }, undefined, 2)}\n`);
   console.log(`\n${receipts.length} receipts in evidence/receipts.json`);
