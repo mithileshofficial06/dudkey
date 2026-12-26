@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>A listing desk that asks Dudkey</title>
+    <!-- The one line that connects this desk with Dudkey. -->
+    <script type="importmap">
+      { "imports": { "dudkey": "https://mithileshofficial06.github.io/dudkey/dudkey.js" } }
+    </script>
+    <script type="module" src="desk.js"></script>
+    <style>
+      :root {
+        --line: 2px solid #111;
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        padding: clamp(1rem, 4vw, 3rem);
+        background: #f3f5f2;
+        color: #111;
+        font:
+          1rem/1.5 'Cascadia Mono',
+          Consolas,
+          'DejaVu Sans Mono',
+          monospace;
+      }
+      main {
+        max-width: 60rem;
+        margin: 0 auto;
+        border: var(--line);
+        background: #fff;
+      }
+      header,
+      fieldset,
+      section,
+      footer {
+        padding: 1rem 1.25rem;
+        border: 0;
+        border-bottom: var(--line);
+      }
+      footer {
+        border-bottom: 0;
+        font-size: 0.875rem;
+      }
+      h1 {
+        font-size: 1.25rem;
+      }
+      form {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+        border-bottom: var(--line);
+      }
+      fieldset {
+        border-bottom: 0;
+      }
+      fieldset + fieldset {
+        box-shadow: -2px 0 0 #111;
+      }
+      legend {
+        float: left;
+        width: 100%;
+        margin-bottom: 0.5rem;
+        font-weight: 700;
+      }
+      legend + * {
+        clear: both;
+      }
+      label {
+        display: block;
+        padding: 0.25rem 0;
+      }
+      small {
+        display: block;
+        padding-left: 1.6rem;
+        overflow-wrap: anywhere;
+        color: #444;
+      }
+      input {
+        accent-color: #111;
+      }
+      #step {
+        display: inline-block;
+        margin: 0.25rem 0 0.75rem;
+        padding: 0.75rem 1.25rem;
+        border: var(--line);
+        font-size: clamp(1.2rem, 4vw, 1.75rem);
+        font-weight: 700;
+      }
+      #step[data-kind='yes'] {
+        background: #0b6b3a;
+        color: #fff;
+      }
+      #step[data-kind='more'] {
+        background: #ffd54a;
+      }
+      #step[data-kind='no'] {
+        background: #a51d1d;
+        color: #fff;
+      }
+      #step[data-kind='unknown'] {
+        background: repeating-linear-gradient(135deg, #fff 0 12px, #dcdcdc 12px 24px);
+      }
+      #seen {
+        margin-top: 0.75rem;
+        color: #444;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Listing desk</h1>
+        <p>
+          An example. This exchange does not exist, but its questions and answers are real. They go
+          to Stellar's test network each time.
+        </p>
+      </header>
+      <form>
+        <fieldset>
+          <legend>A team wants us to sell</legend>
+          <label><input type="radio" name="token" value="SEALED" checked /> SEALED</label>
+          <small>There will never be more than a million. 100 XLM say so.</small>
+          <label><input type="radio" name="token" value="BYBOOK" /> BYBOOK</label>
+          <small>The same promise, with the usual lock.</small>
+        </fieldset>
+        <fieldset>
+          <legend>House rules</legend>
+          <label><input type="radio" name="rule" value="small" checked /> Small listing</label>
+          <small>At least 50 XLM behind the promise, for 30 days</small>
+          <label><input type="radio" name="rule" value="main" /> Main market</label>
+          <small>At least 1,000 XLM behind it, for 90 days</small>
+        </fieldset>
+        <fieldset>
+          <legend>To try it out</legend>
+          <label><input type="checkbox" name="line" value="cut" /> Cut the line</label>
+          <small>What the desk does when it cannot ask the network</small>
+        </fieldset>
+      </form>
+      <section aria-live="polite">
+        <h2 style="font-size: 1rem">Next step</h2>
+        <p id="step">Asking the ledger</p>
+        <ul id="why"></ul>
+        <p id="seen"></p>
+      </section>
+      <footer>
+        The answers come from
+        <a href="https://github.com/mithileshofficial06/dudkey">dudkey.js</a>. What the desk does
+        with them is
+        <a
+          href="https://github.com/mithileshofficial06/dudkey/blob/main/examples/listing-desk/next-step.js"
+          >its own, in 30 lines</a
+        >.
+      </footer>
+    </main>
+  </body>
+</html>

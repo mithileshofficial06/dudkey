@@ -11,38 +11,9 @@ import { type Demand, USUAL_DAYS, decide } from '../src/decide.ts';
 import { type Flaw, explain, flawOf, judgeAll, mainFlaw } from '../src/money.ts';
 import { DAY } from '../src/plan.ts';
 import { mostFor } from '../src/pot.ts';
-import { type Report, inspect } from '../src/report.ts';
+import type { Report } from '../src/report.ts';
 import { potFor } from '../src/warranty.ts';
-import { Pretend } from './pretend.ts';
-
-const SOMEBODY = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H';
-
-interface Money {
-  xlm: string;
-  most?: string;
-  days?: number;
-  state?: 'Broken' | 'Refunded';
-  funder?: string;
-}
-
-/** What we find out about 1,000 ROOM with this money on it. Its issuer is locked. */
-async function about(pots: Money[], change: (room: Pretend) => void = () => {}): Promise<Report> {
-  const room = new Pretend();
-  room.signers.set(room.issuer, 0);
-  for (const { xlm, most = '1000', days = 90, state, funder = room.issuer } of pots) {
-    const breach = { by: SOMEBODY, how: ['Issuer'], at: BigInt(room.time - DAY) };
-    room.pots.push({
-      funder,
-      refund_to: SOMEBODY,
-      most: toUnits(most),
-      xlm: toUnits(xlm),
-      ends: BigInt(room.time + days * DAY),
-      ...(state && { state: state === 'Broken' ? ['Broken', breach] : [state] }),
-    });
-  }
-  change(room);
-  return room.run(() => inspect(room.net, room.token));
-}
+import { SOMEBODY, about } from './pretend.ts';
 
 const badgeOf = (report: Report) => badgeWords(report)[1];
 /** What somebody hears who lists the token for the usual time. `loot` is in XLM. */

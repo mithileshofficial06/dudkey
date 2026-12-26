@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { type Plugin, defineConfig } from 'vite';
 import { MAINNET, TESTNET } from '../src/network.ts';
 
@@ -16,6 +16,21 @@ const census: Plugin = {
   generateBundle() {
     const source = readFileSync(here('../data/mainnet-census.json'));
     this.emitFile({ type: 'asset', fileName: 'census.json', source });
+  },
+};
+
+/**
+ * A site of somebody else that uses dudkey.js. It is only copied: whoever takes the folder and
+ * puts it on any server has the same.
+ */
+const example: Plugin = {
+  name: 'example',
+  generateBundle() {
+    const folder = here('../examples/listing-desk/');
+    for (const name of readdirSync(folder)) {
+      const source = readFileSync(new URL(name, folder));
+      this.emitFile({ type: 'asset', fileName: `example/${name}`, source });
+    }
   },
 };
 
@@ -61,7 +76,7 @@ export default defineConfig({
   root: import.meta.dirname,
   // Works at any address, also below /dudkey/ on GitHub Pages.
   base: './',
-  plugins: [census, room, policy],
+  plugins: [census, room, example, policy],
   build: {
     outDir: '../dist',
     emptyOutDir: true,

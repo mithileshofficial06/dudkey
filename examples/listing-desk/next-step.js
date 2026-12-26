@@ -1,0 +1,26 @@
+/**
+ * What this desk does with an answer of Dudkey. Dudkey says who can make more of a token and how
+ * much money stands against that. What follows from it is up to the exchange, and it is all here.
+ *
+ * `decision` comes from `decide` in dudkey.js. It is missing if nobody could look.
+ */
+export function nextStep(decision, pretty) {
+  if (!decision) {
+    return {
+      action: 'Send it to a person',
+      kind: 'unknown',
+      why: ['Nobody could look, so this is neither a yes nor a no'],
+    };
+  }
+  const { yes, rules, report, money, asked } = decision;
+  const why = rules.filter(({ ok }) => ok === yes).map((rule) => rule.why);
+  if (yes) return { action: 'Offer it with a warranty', kind: 'yes', why };
+  // More can be made. No money makes up for that.
+  if (report.ways.length > 0) return { action: 'Turn it down', kind: 'no', why };
+  if (!report.complete) return { action: 'Send it to a person', kind: 'unknown', why };
+  const missing = (asked.xlm ?? money.loot + 1n) - money.eligible;
+  if (missing > 0n) {
+    return { action: `Ask for ${pretty(missing)} XLM more behind it`, kind: 'more', why };
+  }
+  return { action: 'Send it to a person', kind: 'unknown', why };
+}

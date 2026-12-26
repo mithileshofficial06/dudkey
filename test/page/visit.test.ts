@@ -33,6 +33,7 @@ import { readSale } from '../../src/warranty.ts';
 import { STEPS, type StepId } from '../../web/src/steps.ts';
 
 const LIVE = process.env.LIVE === '1';
+const PUBLISHED = 'https://mithileshofficial06.github.io/dudkey/';
 /** Pictures of whatever went wrong. */
 const PICTURES = 'test-results';
 const NETWORKS = [TESTNET, MAINNET].flatMap(({ rpc, horizon, friendbot = '' }) =>
@@ -176,6 +177,15 @@ const linksIn = (page: Page, place: string) =>
     .locator(`${place} a[href*="/receipt/?"]`)
     .evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href));
 
+/** Sites of others load the published dudkey.js. Here they get the one that was built just now. */
+const useOurs = (page: Page) =>
+  page.route(`${PUBLISHED}**`, async (route) => {
+    const url = route.request().url().replace(PUBLISHED, address);
+    const response = await route.fetch({ url });
+    const headers = { ...response.headers(), 'access-control-allow-origin': '*' };
+    await route.fulfill({ response, headers });
+  });
+
 /** The transaction that a receipt is about. */
 const hashIn = (link: string) => link.split('?').at(-1)!;
 
@@ -252,6 +262,14 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
         await page.locator('#slip-office[data-phase="before"]').waitFor();
       }));
   }
+
+  test('is no yes and no no for the listing desk of somebody else', () =>
+    visit('desk', LAPTOP, async (page) => {
+      await useOurs(page);
+      await page.goto(new URL('example/', address).href);
+      await page.locator('#step').getByText('Send it to a person').waitFor();
+      assert.match(await page.locator('#why').innerText(), /neither a yes nor a no/);
+    }));
 
   test('does not guess about a sale', () =>
     visit('sale', LAPTOP, async (page) => {
@@ -384,6 +402,21 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       await page.waitForTimeout(3_000);
       assert.equal(await slip.getAttribute('data-phase'), 'before');
       assert.match(await slip.innerText(), /This room is for any token of the real network/);
+    }));
+
+  test('the listing desk of somebody else gets four answers', () =>
+    visit('desk', LAPTOP, async (page) => {
+      await useOurs(page);
+      await page.goto(new URL('example/', address).href);
+      const says = (words: string) => page.locator('#step').getByText(words).waitFor();
+      await says('Offer it with a warranty');
+      await page.getByLabel('Main market').check();
+      await says('Ask for 900 XLM more behind it');
+      await page.getByLabel('Cut the line').check();
+      await says('Send it to a person');
+      await page.getByLabel('Cut the line').uncheck();
+      await page.getByLabel('BYBOOK').check();
+      await says('Turn it down');
     }));
 
   test('somebody sells with a warranty, and only one can buy', () =>

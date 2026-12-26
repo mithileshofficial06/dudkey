@@ -14,7 +14,7 @@ import {
   nativeToScVal,
   scValToNative,
 } from '@stellar/stellar-sdk';
-import { fromUnits } from '../src/amount.ts';
+import { fromUnits, toUnits } from '../src/amount.ts';
 import type { Census } from '../src/census.ts';
 import {
   type AccountEntry,
@@ -26,6 +26,8 @@ import {
   TESTNET,
   val,
 } from '../src/network.ts';
+import { DAY } from '../src/plan.ts';
+import { type Report, inspect } from '../src/report.ts';
 
 const DONE: Answer = { ok: true, hash: 'hash', said: 'success' };
 
@@ -382,4 +384,37 @@ export class Pretend {
       });
     }
   }
+}
+
+export const SOMEBODY = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H';
+
+/** A pot, in the words of whoever writes a test. */
+interface Money {
+  xlm: string;
+  most?: string;
+  days?: number;
+  state?: 'Broken' | 'Refunded';
+  funder?: string;
+}
+
+/** What we find out about 1,000 ROOM with this money on it. Its issuer is locked. */
+export async function about(
+  pots: Money[],
+  change: (room: Pretend) => void = () => {},
+): Promise<Report> {
+  const room = new Pretend();
+  room.signers.set(room.issuer, 0);
+  for (const { xlm, most = '1000', days = 90, state, funder = room.issuer } of pots) {
+    const breach = { by: SOMEBODY, how: ['Issuer'], at: BigInt(room.time - DAY) };
+    room.pots.push({
+      funder,
+      refund_to: SOMEBODY,
+      most: toUnits(most),
+      xlm: toUnits(xlm),
+      ends: BigInt(room.time + days * DAY),
+      ...(state && { state: state === 'Broken' ? ['Broken', breach] : [state] }),
+    });
+  }
+  change(room);
+  return room.run(() => inspect(room.net, room.token));
 }
