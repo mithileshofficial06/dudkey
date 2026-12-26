@@ -42,6 +42,20 @@ not been paid out yet. Press the button, and you get the receipt.
 **See one that was refused.** The table at the top of [the README](../README.md) has a receipt of each kind: one
 payout, and one try that the contract turned away.
 
+**How long it took us.** Measured on 26 December 2026 on the published page, with an empty browser. The line
+was slow that hour, 0.1 to 0.5 MB a second.
+
+|                                           | Window of a laptop | Window of a phone |
+| ----------------------------------------- | ------------------ | ----------------- |
+| The first words, and buttons that work    | 2 to 4 seconds     | about 1 second    |
+| The motel behind them, in 3D              | 20 to 31 seconds   | 10 to 17 seconds  |
+| Who got paid, after the click             | 2.4 seconds        | 3.8 seconds       |
+| The recorded run, until the money is back | 28 seconds         | 30 seconds        |
+| All seven steps live, done by a program   | 2 to 4 minutes     |                   |
+
+One of four live visits did not count: a server of mainnet gave an answer that browsers refuse. The
+page asked the next one and went on, but our test had not allowed for that.
+
 **From the command line. Live, about five minutes.** `npm ci && npm run demo` makes three tokens,
 tries every attack that we know on each, and stops with an error if one answer is not the expected
 one. `npm run demo -- --save` writes [a list like this one](../evidence/testnet-run.md).
