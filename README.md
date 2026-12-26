@@ -181,8 +181,15 @@ have no way left:
 | 100,000 XLM | 2,940 of them, all but 7              |
 
 Most of them are hardly traded. AQUA is one of the seven. It took 975,097 XLM when we counted, and
-1.2 million a quarter of an hour later, because somebody had placed one large order. So `decide` does
-not go by the count. It adds the offers up again each time.
+1.2 million a quarter of an hour later, because somebody had placed one large order.
+
+How long is such a sum right? On 26 December 2026 we added it up twelve times within three hours, for
+the hundred of these tokens with the most holders ([what we saw](evidence/size-rule.json),
+[how](scripts/size-rule.ts)). For 74 of them it never moved, and for 1 by more than a tenth. Since the
+count of the day before it had for 3, and for AQUA by more than half. A pot of any size in the table
+would have got the same answer each time, for each of the hundred. But for 13 of them a single order
+was more than half of the sum, and whoever has placed it can take it back. So `decide` does not go by
+the count. It adds the offers up again each time, and if it cannot, it says neither yes nor no.
 
 This is a measure and no guarantee. Nobody could sell for exactly that much, and markets against
 other tokens, exchanges that are made of contracts and those outside the ledger are not in it.

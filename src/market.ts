@@ -16,19 +16,27 @@ import type { Net } from './network.ts';
  * It is never less than that. Markets against other tokens, exchanges that are made of contracts,
  * and those that are not on the ledger at all come on top.
  */
-export async function lootOf(net: Net, token: Asset): Promise<bigint> {
+export const lootOf = async (net: Net, token: Asset): Promise<bigint> =>
+  (await marketOf(net, token)).xlm;
+
+/** The same, with what of it lies in the pool, and what the largest single offer pays. */
+export async function marketOf(net: Net, token: Asset) {
   const { horizon } = net.network;
   const name = `${token.getCode()}:${token.getIssuer()}`;
-  let xlm = 0n;
+  let [offered, largest, pool] = [0n, 0n, 0n];
   const bids = `${horizon}/offers?selling=native&buying=${name}&limit=${RECORDS_PER_PAGE}`;
   for await (const offers of pagesOf<Offer>(bids)) {
-    for (const { amount } of offers) xlm += toUnits(amount);
+    for (const { amount } of offers) {
+      const xlm = toUnits(amount);
+      offered += xlm;
+      if (xlm > largest) largest = xlm;
+    }
   }
   const pools: Page<{ reserves: { asset: string; amount: string }[] }> = await getJson(
     `${horizon}/liquidity_pools?reserves=native,${name}`,
   );
   for (const { reserves } of pools._embedded.records) {
-    for (const { asset, amount } of reserves) if (asset === 'native') xlm += toUnits(amount);
+    for (const { asset, amount } of reserves) if (asset === 'native') pool += toUnits(amount);
   }
-  return xlm;
+  return { xlm: offered + pool, pool, largest };
 }

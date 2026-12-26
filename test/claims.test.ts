@@ -7,10 +7,11 @@ import census from '../data/mainnet-census.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import crowd from '../evidence/holders.json' with { type: 'json' };
 import race from '../evidence/deadlines.json' with { type: 'json' };
+import rounds from '../evidence/size-rule.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
 import { toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
-import { dayAt, isPassed, summary, thousands as count } from '../src/census.ts';
+import { dayAt, dayOf, isPassed, summary, thousands as count } from '../src/census.ts';
 
 const PAGE = 'https://mithileshofficial06.github.io/dudkey/';
 const file = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -109,6 +110,42 @@ suite('the census', () => {
       `one of the ${Object.keys(census.names).length} tokens that most accounts know`,
     );
     assert.equal(table.length, 4);
+  });
+
+  test('says how long the size of a pot is right', () => {
+    const { readAt, tokens } = rounds;
+    const all = tokens.map(({ token, seen }) => {
+      const sums = seen.map(({ xlm }) => xlm);
+      const before = Number(largest.find((one) => one.token === token)!.loot);
+      const single = Math.max(...seen.map((one) => one.largest / Math.max(1, one.xlm)));
+      return { token, sums, before, single };
+    });
+    const moved = (sums: number[], by: number) =>
+      Math.max(...sums) > Math.max(1, Math.min(...sums)) * by;
+    const since = (by: number) =>
+      all.filter(({ sums, before }) => moved([before, sums.at(-1)!], by));
+    const hours = (Date.parse(readAt.at(-1)!) - Date.parse(readAt[0]!)) / 3_600_000;
+    const often = all.filter(({ sums }) => moved(sums, 1.1)).length;
+    says(
+      readme,
+      `On ${dayOf(readAt[0]!)} we added it up twelve times within three hours`,
+      `For ${all.filter(({ sums }) => !moved(sums, 1)).length} of them it never moved, ` +
+        `and for ${often || 'none'} by more than a tenth`,
+      `count of the day before it had for ${since(1.1).length}, and for AQUA by more than half`,
+      `for ${all.filter(({ single }) => single > 0.5).length} of them a single order`,
+    );
+    assert.deepEqual([readAt.length, all.length, Math.ceil(hours)], [12, 100, 3]);
+    assert.deepEqual(
+      since(1.5).map(({ token }) => token.split(':')[0]),
+      ['AQUA'],
+    );
+    // "A pot of any size in the table would have got the same answer each time."
+    for (const { xlm } of census.pots.enough.slice(0, -1)) {
+      for (const { token, sums, before } of all) {
+        const answers = new Set([before, ...sums].map((sum) => sum < Number(xlm)));
+        assert.equal(answers.size, 1, `${xlm} XLM for ${token}`);
+      }
+    }
   });
 
   test('compares what teams promise with what there is', () => {
