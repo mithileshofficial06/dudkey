@@ -84,11 +84,15 @@ main {
 
 .slip {
   --margin: 6.6em;
+  --side: 1.3em;
+  --below: 1.05em;
   position: absolute;
   left: var(--edge);
   bottom: var(--foot);
   width: var(--slip);
-  height: var(--slip-high);
+  min-height: var(--slip-high);
+  /* It grows with a long answer, up to the floor plan. */
+  max-height: calc(100svh - var(--foot) - 5.4em);
   display: flex;
   flex-direction: column;
   color: var(--ink);
@@ -99,24 +103,24 @@ main {
 }
 .paper {
   position: relative;
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 0.7em 1.3em 1.05em 0;
+  padding: 0.7em var(--side) 0 0;
   overflow: hidden auto;
   scrollbar-width: thin;
   scrollbar-color: #c9b88f transparent;
+  --lines: linear-gradient(
+    90deg,
+    transparent calc(var(--margin) - 4px),
+    rgb(194 74 48 / 0.45) calc(var(--margin) - 4px) calc(var(--margin) - 3px),
+    transparent calc(var(--margin) - 3px) calc(var(--margin) - 1px),
+    rgb(194 74 48 / 0.45) calc(var(--margin) - 1px) var(--margin),
+    transparent var(--margin)
+  );
   background:
-    linear-gradient(
-        90deg,
-        transparent calc(var(--margin) - 4px),
-        rgb(194 74 48 / 0.45) calc(var(--margin) - 4px) calc(var(--margin) - 3px),
-        transparent calc(var(--margin) - 3px) calc(var(--margin) - 1px),
-        rgb(194 74 48 / 0.45) calc(var(--margin) - 1px) var(--margin),
-        transparent var(--margin)
-      )
-      0 2.24em no-repeat,
+    var(--lines) 0 2.24em no-repeat,
     linear-gradient(176deg, #f5eacf, var(--paper) 45%, #eadbb8);
   /* Torn off its block along the holes. */
   mask:
@@ -222,17 +226,31 @@ main {
 .pitch a:not(.arrow):hover {
   color: var(--coral-ink);
 }
-.rows dd a + a {
+.rows dd > a + a {
   margin-left: 1.1em;
 }
+.hint {
+  margin-top: 0.2em;
+  font-size: 0.86em;
+  line-height: 1.3;
+  color: #5b5140;
+}
+/* It stays in sight, while words that find no room scroll behind it. */
 .foot {
-  margin-top: auto;
-  padding: 0.7em 0 0 calc(var(--margin) + 0.75em);
+  flex: none;
+  position: sticky;
+  bottom: 0;
+  margin: auto calc(-1 * var(--side)) 0 0;
+  padding: 0.7em var(--side) var(--below) calc(var(--margin) + 0.75em);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5em 1.1em;
-  min-height: 3.3em;
+  min-height: calc(3.3em + var(--below));
+  background: var(--lines), linear-gradient(transparent, #ecdfbf 0.5em);
+}
+.foot:empty {
+  min-height: 0;
 }
 .foot .arrow {
   font-size: 1.06em;
@@ -428,7 +446,7 @@ main {
 /* ---- The first slip has no rows, it says what this is. ---- */
 
 .pitch {
-  height: auto;
+  min-height: 0;
 }
 .pitch .paper {
   padding: 1.05em 1.5em 1.15em 1.75em;
@@ -442,8 +460,11 @@ main {
   line-height: 1.27;
 }
 .pitch .foot {
-  padding-left: 0;
+  position: static;
+  margin: 0;
+  padding: 0.7em 0 0;
   min-height: 0;
+  background: none;
 }
 
 /* Three enamel signs that explain the idea without the motel. */
@@ -585,8 +606,7 @@ button.thing {
 .rail > .works > a {
   color: #fff6e4;
 }
-button.thing:hover:not([aria-disabled='true']) .name,
-button.thing:focus-visible .name {
+button.thing:is(:hover, :focus-visible):not([aria-disabled='true']) .name {
   background: #fbd98f;
 }
 button.thing:focus-visible {
@@ -769,15 +789,15 @@ button.thing:focus-visible .name {
   top: 0;
   width: var(--board-w);
   height: var(--board-h);
-  padding: 1.4em 1.8em 0.6em;
+  padding: 1.15em 1.6em 0.3em;
   display: grid;
-  grid-template-columns: 1.3fr 1.42fr 1.05fr;
-  gap: 1.7em;
+  grid-template-columns: 1.16fr 1fr;
+  gap: 1.8em;
   color: #2a2320;
   pointer-events: auto;
-  overflow: auto;
-  font-size: calc(var(--board-w) / 59);
-  line-height: 1.34;
+  overflow: hidden;
+  font-size: calc(var(--board-w) / 47);
+  line-height: 1.32;
 }
 .sheet h3 {
   font:
@@ -799,22 +819,30 @@ button.thing:focus-visible .name {
 .sheet code {
   font: inherit;
 }
+/* The numbers stand in a column of their own. */
+.census p:not(.small) {
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  gap: 0.7em;
+}
 .sheet .count {
   font:
     400 2.2em / 1 'League Gothic',
     sans-serif;
-  display: block;
+  text-align: right;
+  white-space: nowrap;
 }
 .sheet li {
+  position: relative;
   padding-left: 1.1em;
-  text-indent: -1.1em;
 }
 .sheet li::before {
   content: '';
-  display: inline-block;
+  position: absolute;
+  left: 0;
+  top: 0.4em;
   width: 0.55em;
   height: 0.55em;
-  margin-right: 0.55em;
   background: #d9a13b;
   transform: rotate(45deg);
 }
@@ -830,6 +858,27 @@ button.thing:focus-visible .name {
 .billboard .small {
   font-size: 0.84em;
   color: #5c4d42;
+}
+
+/* With room for one thing only. */
+.billboard.few {
+  display: block;
+  padding: 0.7em 1em 0;
+  font-size: calc(var(--board-w) / 30);
+}
+.few h3 {
+  font-size: 2em;
+}
+.few.few :is(.enough, .small) {
+  display: none;
+}
+/* What finds no room on the billboard goes on below the summary. */
+.paper > .sheet {
+  margin: 0.9em 0 0 calc(var(--margin) + 0.75em);
+}
+.paper > .sheet h3 {
+  font-size: 1.7em;
+  color: var(--coral-ink);
 }
 
 /* ---- Floor plan on an enamel plate: where you are, and what is done ---- */
@@ -1045,6 +1094,15 @@ html:not(.arriving) .curtain {
   .signs {
     display: none;
   }
+  /* The browser's own bars leave little. The button stays in sight. */
+  .pitch .paper {
+    padding-bottom: 0;
+  }
+  .pitch .foot {
+    position: sticky;
+    padding: 0.6em 0 0.9em;
+    background: linear-gradient(transparent, #ecdfbf 0.5em);
+  }
 }
 
 /* Hardly wider than high, like a tablet: the signs have their drawing above the words. */
@@ -1111,11 +1169,12 @@ html:not(.arriving) .curtain {
   }
   .slip {
     --margin: 5.2em;
+    --side: 1em;
+    --below: calc(0.8em + env(safe-area-inset-bottom));
+    max-height: var(--slip-high);
     filter: drop-shadow(0 -6px 12px rgb(6 12 13 / 0.4));
   }
   .paper {
-    padding-right: 1em;
-    padding-bottom: calc(0.8em + env(safe-area-inset-bottom));
     mask: none;
   }
   .rail,
@@ -1136,13 +1195,17 @@ html:not(.arriving) .curtain {
     padding: 0.32em 0;
   }
   .rows dt {
-    font-size: 0.56em;
+    font-family: 'Dudkey Engraved', sans-serif;
+    font-size: 0.68em;
     letter-spacing: 0;
-    padding-top: 0.5em;
+    padding-top: 0.3em;
   }
   .foot {
     min-height: 0;
     padding-top: 0.5em;
+  }
+  .stamp {
+    font-size: 1.22em;
   }
   .thing .name {
     min-height: 5.1em;
@@ -1155,47 +1218,21 @@ html:not(.arriving) .curtain {
     left: 0.4em;
     bottom: 0.3em;
   }
-  /* Six in a row leave no room for reasons. The slip has them. */
-  .why {
+  /* Six in a row leave room for the reason only. Its colour says that it was refused. */
+  .no {
     display: none;
   }
   .signs {
     display: none;
+  }
+  .pitch {
+    max-height: none;
   }
   .pitch .paper {
     padding: 0.95em 1.15em 1em;
   }
   .bell {
     width: 60%;
-  }
-  .billboard {
-    display: block;
-    padding: 0.55em 1em 0.3em;
-    font-size: calc(var(--board-w) / 27.5);
-    overflow: hidden;
-  }
-  .billboard h3 {
-    font-size: 1.9em;
-    margin-bottom: 0.15em;
-  }
-  .billboard p + p {
-    margin-top: 0.2em;
-  }
-  .billboard .small {
-    display: none;
-  }
-  .billboard .count {
-    display: inline;
-    font-size: 1.5em;
-  }
-  /* What finds no room on the billboard goes on below the summary. */
-  .paper > .sheet {
-    margin: 1.1em 0 0 calc(var(--margin) + 0.75em);
-    font-size: 0.94em;
-  }
-  .paper > .sheet h3 {
-    font-size: 1.7em;
-    color: var(--coral-ink);
   }
 }
 
@@ -1232,6 +1269,9 @@ html:not(.arriving) .curtain {
   height: auto;
   width: auto;
   overflow: visible;
+}
+.flat .slip {
+  max-height: none;
 }
 .flat main {
   pointer-events: auto;

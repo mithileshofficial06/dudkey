@@ -66,7 +66,7 @@ const THINGS: Thing[] = [
     item: 'master',
     name: 'Master key',
     about: 'The first key of the team',
-    now: 'The [master key] asks for one more. The network looks whether it still counts.',
+    now: 'The [master key] asks for more. The network looks whether it still counts.',
     dud: 'It was turned off',
     look: key('round', '#d9a850', 'Master'),
   },
@@ -74,7 +74,7 @@ const THINGS: Thing[] = [
     item: 'coSigner',
     name: 'Second signer',
     about: 'A key for a colleague',
-    now: 'The key of the [second signer] asks for one more.',
+    now: 'The key of the [second signer] asks for more.',
     dud: 'Off the list by now',
     look: key('square', '#cdd2d0', 'Second signer'),
   },
@@ -82,7 +82,7 @@ const THINGS: Thing[] = [
     item: 'letter',
     name: 'Old letter',
     about: 'An order from before the lock',
-    now: 'An order for one more arrives. The master key signed it long before the lock.',
+    now: 'An order for more arrives. The master key signed it long before the lock.',
     dud: 'It came too late',
     look: () => ({ kind: 'letter' }),
   },
@@ -90,7 +90,7 @@ const THINGS: Thing[] = [
     item: 'partner',
     name: 'Partner\u2019s key',
     about: 'Was allowed to make some',
-    now: 'An old partner asks for one more, with an [allowance] that the team once gave out.',
+    now: 'An old partner asks for more, with an [allowance] that the team once gave out.',
     dud: 'Its right was taken back',
     look: key('clover', '#c57f55', 'Partner'),
   },
@@ -98,7 +98,7 @@ const THINGS: Thing[] = [
     item: 'coin',
     name: 'Coin',
     about: 'For an old offer in the machine',
-    now: 'The team had an [offer] on the market. Somebody pays for 5,000 units.',
+    now: 'The team had an [offer] on the market. Somebody pays for 5,000 new ones.',
     dud: 'The offer is gone',
     look: () => ({ kind: 'coin' }),
   },
@@ -106,7 +106,7 @@ const THINGS: Thing[] = [
     item: 'locksmith',
     name: 'Last key',
     about: 'A copy of it, made in time',
-    now: 'A copy of the key that locked this door asks for one more.',
+    now: 'A copy of the key that locked this door asks for more.',
     dud: 'It turned itself off',
     look: key('hexagon', '#6d7880', 'Last key'),
   },
@@ -166,6 +166,10 @@ export class Story {
   constructor(go: (stop: Stop) => void) {
     this.#guide = new Guide(go);
     const form = $('#look');
+    if (hasBegun()) {
+      this.#guide.note =
+        'The page was loaded again, so your visit starts from the beginning. The test tokens of the last one stay on the ledger.';
+    }
     this.#guide.on('check-in', () => void this.#checkIn());
     this.#guide.on('buy', () => void this.#buy());
     this.#guide.on('break-in', () => this.#tryAll('101'));
@@ -234,7 +238,7 @@ export class Story {
     this.#scenery?.ring();
     const work = this.#guide.work('check-in', '', NEXT_PAGE, 45, [
       'A purse with free test money',
-      'Two tokens, a million units each',
+      'Two tokens, a million of each',
       'Keys for a colleague and a partner',
       '100 XLM in the window of 101',
       '101 is locked, the way the guides say',
@@ -303,13 +307,15 @@ export class Story {
     this.#scenery?.tag('101 window', '100 XLM');
     this.#guide.done('check-in', {
       happened:
-        'Both tokens exist, a million units each. BYBOOK is locked the way most guides say: its [master key] is off. And 100 [XLM] of its team lie in the window.',
+        'Both tokens exist, a million of each. BYBOOK is locked the way most guides say: its [master key] is off. And 100 [XLM] of its team lie in the window.',
       means:
-        'The team promises that there will never be more. Whoever makes one more takes the 100 XLM.',
+        'The team promises that there will never be more. Whoever makes more all the same takes the 100 XLM.',
       proofs: [['The lock of BYBOOK', lock]],
       stamp: 'Checked in',
     });
     for (const step of ['buy', 'break-in', 'seal'] as const) this.#guide.reset(step);
+    $('#receipt').hidden = false;
+    began();
     this.#conclude();
   }
 
@@ -332,7 +338,7 @@ export class Story {
       guide.done('buy', {
         happened:
           'You own 10,000 BYBOOK. The seller got 10 XLM, and 40 wait with a [contract] for half an hour.',
-        means: 'If anybody makes one more BYBOOK in that time, the 40 XLM come back to you.',
+        means: 'If anybody makes more BYBOOK in that time, the 40 XLM come back to you.',
         proofs: [['Your purchase', link]],
         stamp: 'Bought',
       });
@@ -364,7 +370,7 @@ export class Story {
         guide.done('money-back', {
           happened: 'You did not buy any, so nothing of yours is waiting here.',
           means:
-            'Whoever had bought some with a [warranty] would now get 40 of 50 XLM back, and keep the units.',
+            'Whoever had bought some with a [warranty] would now get 40 of 50 XLM back, and keep the tokens.',
         });
         return;
       }
@@ -384,6 +390,7 @@ export class Story {
         means:
           'The usual lock did not hold. It cost you 10 XLM instead of 50. Next door is a better lock.',
         proofs: [['Your money back', link]],
+        hint: 'The explorer shows \u201csettle \u2192 false\u201d. That is the answer to \u201cdid the promise hold?\u201d, and it is why the money went to you.',
         stamp: 'Paid back',
       });
       this.#summary.set('Warranty', ['You got 40 of your 50 XLM back.', link]);
@@ -439,7 +446,8 @@ export class Story {
       const { works, link, made, potTaken } = outcome;
       hook.className = works ? 'works' : 'dud';
       const why = el('span', { className: 'why' }, thing.dud);
-      fate.replaceChildren(...(works ? [`It works: ${pretty(made)} more`] : ['Refused. ', why]));
+      const no = el('span', { className: 'no' }, 'Refused. ');
+      fate.replaceChildren(...(works ? [`It works: ${pretty(made)} more`] : [no, why]));
       if (link) hook.append(away(link, 'proof'));
       button.ariaLabel = `${name}: ${fate.textContent}`;
       if (potTaken) this.#scenery?.tag(`${room} window`, 'Taken', true);
@@ -495,13 +503,13 @@ export class Story {
     const told: Told = {
       happened: 'Six tries, no way in. The 100 XLM are still there.',
       means:
-        'The promise of SEALED holds. When the minute of the [warranty] is over, the seller gets the last 40 XLM.',
+        'The promise of SEALED holds. When the minute of the [warranty] is over, the seller gets the 40 XLM that were held back.',
       // These two worked in 101. Most of the others are refused before they reach the ledger.
       proofs: [
         ['The partner is refused', outcomes.get('partner')?.link],
         ['The offer is gone', outcomes.get('coin')?.link],
       ],
-      stamp: 'No way in',
+      stamp: 'No way\u00a0in',
     };
     this.#summary.set('102', [
       'SEALED was locked by Dudkey. Six tries, none worked, and the money is still there.',
@@ -516,7 +524,7 @@ export class Story {
       this.#scenery?.payBack('102', false);
       this.#scenery?.tag('102 meter', undefined);
       told.means =
-        'The promise of SEALED holds. The minute of the [warranty] is over, so the seller got the last 40 XLM.';
+        'The promise of SEALED holds. The minute of the [warranty] is over, so the seller got the 40 XLM that were held back.';
       told.proofs?.push(['The end of the warranty', settled.link]);
       guide.done(step, told);
     } catch {
@@ -531,7 +539,7 @@ export class Story {
     if (guide.phase('seal') === 'working') return;
     const work = guide.work('seal', '', NEXT_PAGE, 55, [
       'Look for everything that still opens the door',
-      'Change the lock: old keys off, one new key on',
+      'Change the lock: old keys and old letters count no more',
       'Clear out what is left',
       'Put 100 XLM in the window',
       'Melt the last key: it turns itself off',
@@ -543,7 +551,10 @@ export class Story {
     try {
       for await (const { step, count, link } of this.#visit!.seal()) {
         if (link) links[step] = link;
-        const words = step === 'find' && count ? `Found ${count} ways to make more` : undefined;
+        const words =
+          step === 'find' && count
+            ? `Found ${count} ways to make more. Old letters are on no list`
+            : undefined;
         scene = scene
           .then(() => this.#work(step))
           .then(() => work.tick(SEAL.indexOf(step), link, words));
@@ -562,7 +573,7 @@ export class Story {
       happened:
         'All old keys are off, the leftovers are gone, 100 XLM lie in the window, and the last key turned itself off.',
       means:
-        'Nobody can make more SEALED now, not even its team. Whoever shows otherwise takes the money.',
+        'Nobody can make more SEALED now, not even its team. Whoever shows otherwise takes the money. The 40 XLM in the meter belong to somebody who has just bought some, with a [warranty] of one minute.',
       proofs: [
         ['The new lock', links.swap],
         ['The money', links.pot],
@@ -607,15 +618,17 @@ export class Story {
       const xlm = await loot(token).catch(() => 0n);
       if (turn !== this.#looked || xlm === 0n) return;
       const most = `${thousands(Math.ceil(Number(xlm) / 1e7))} XLM`;
-      told.means += ` It should be more than ${most}, because new units would sell for that right now.`;
+      told.means += ` It should be more than ${most}, because new ones would sell for that right now.`;
       guide.done('look', told);
     } catch (error) {
       if (turn !== this.#looked) return;
-      const hint = /no answer/.test((error as Error).message)
+      const silent = /no answer/.test((error as Error).message);
+      const hint = silent
         ? 'It may be too busy, or this computer is not online. Nothing is wrong with the token.'
-        : 'The code and the issuer belong together, such as USDC:GA5Z... from any explorer.';
+        : 'Copy both from any explorer, or pick one of the examples.';
       const again: Choice = ['Try again', () => void this.#look(text)];
-      guide.fail('look', error, hint, [again, ['Try another', () => guide.reset('look')]]);
+      const other: Choice = ['Try another', () => guide.reset('look')];
+      guide.fail('look', error, hint, silent ? [again, other] : [other]);
     }
   }
 
@@ -655,7 +668,7 @@ export class Story {
         : {
             happened: `${careful}We found no way to make more ${code}${complete ? '' : ' so far'}.${says}`,
             means: `Its lock seems to hold${complete ? '' : ', but the network keeps no list of old allowances'}. Anybody can put money on it, as soon as the [contract] has been audited.`,
-            stamp: 'No key found',
+            stamp: 'No\u00a0key found',
           };
     told.proofs = [[`Everything about ${code}`, pageOf(token)]];
     told.other = [
@@ -715,8 +728,26 @@ export class Story {
   #register(entry: Entry): void {
     this.#entries++;
     $('#register').append(line(entry.what, entry));
-    $('#receipt').hidden = false;
     $('#entries').textContent = String(this.#entries);
+  }
+}
+
+/** Whether this tab has seen a visit before. The keys of a visit are gone with its page. */
+const BEGUN = 'dudkey visit';
+
+function began(): void {
+  try {
+    sessionStorage.setItem(BEGUN, 'yes');
+  } catch {
+    // Then nobody hears of it after a reload.
+  }
+}
+
+function hasBegun(): boolean {
+  try {
+    return sessionStorage.getItem(BEGUN) !== null;
+  } catch {
+    return false;
   }
 }
 
@@ -727,17 +758,17 @@ function broken(door: Door): Told | undefined {
   const link = (item: Item) => door.outcomes.get(item)?.link;
   const who = partner
     ? coin
-      ? 'The old partner\u2019s key made one more BYBOOK, and the forgotten [offer] sold 5,000 more.'
-      : 'The old partner\u2019s key made one more BYBOOK.'
+      ? 'The old partner\u2019s key made 0.0000001 BYBOOK, and the forgotten [offer] sold 5,000 more.'
+      : 'The old partner\u2019s key made 0.0000001 BYBOOK more.'
     : 'The forgotten [offer] sold 5,000 new BYBOOK.';
   const why = partner
     ? 'The team once gave a partner an [allowance], and this lock does not take it back.'
     : 'This lock does not close the offers of the team.';
   return {
     happened: `${who} That should have been impossible.`,
-    means: `${why} The [contract] saw the new unit and paid the 100 XLM. Nobody had to judge.`,
+    means: `${why} Even the [smallest piece|unit] too many breaks the promise. The [contract] saw it and paid the 100 XLM. Nobody had to judge.`,
     proofs: [
-      ...(partner ? [['One more, and the payout', link('partner')] as [string, string]] : []),
+      ...(partner ? [['The piece, and the payout', link('partner')] as [string, string]] : []),
       ...(coin ? [['5,000 more', link('coin')] as [string, string]] : []),
     ],
     stamp: 'Broken in',

@@ -22,7 +22,8 @@ const security = text('../SECURITY.md');
 
 suite('the census', () => {
   const { leaking, promised, largest, websites, bytesRead } = census;
-  const { locked, selling, holders, entries, day, closed, covered } = summary(census);
+  const { locked, leaking: open, selling, contracts, holders } = summary(census);
+  const { entries, day, closed, covered } = summary(census);
   const at = (atLeast: number) =>
     census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === atLeast)!;
   const says = (where: string, ...claims: string[]) =>
@@ -35,9 +36,9 @@ suite('the census', () => {
     says(
       page,
       `${locked} tokens on the real network have a locked issuer`,
-      `${selling} of them can still make new units`,
-      `One of the ${selling} has ${holders} holders`,
-      `A pot of 1,000 XLM would be enough for ${covered} percent of the ${closed} larger ones`,
+      `${open} of them can still grow: ${selling} through an offer that stayed open, ` +
+        `${contracts} through another contract`,
+      `${covered} % of the ${closed} larger ones whose lock holds need no more than 1,000 XLM`,
       `All ${entries} million entries, ${day} .`,
     );
   });

@@ -5,7 +5,7 @@ import { el } from './parts.ts';
 const WORDS: Record<string, [title: string, text: string]> = {
   token: [
     'Token',
-    'Points, tickets, coins, shares: units that somebody made on a public network. Others own them, send them and trade them.',
+    'Points, tickets, coins, shares: something that somebody made on a public network. Others own them, send them and trade them.',
   ],
   stellar: [
     'Stellar',
@@ -18,7 +18,7 @@ const WORDS: Record<string, [title: string, text: string]> = {
   xlm: ['XLM', 'The money of Stellar. On the test network everybody gets some for free.'],
   issuer: [
     'Issuer',
-    'The account that a token comes from. As long as somebody has a key to it, it can make any number of new units.',
+    'The account that a token comes from. As long as somebody has a key to it, it can make any number of new ones.',
   ],
   'master key': [
     'Master key',
@@ -34,15 +34,15 @@ const WORDS: Record<string, [title: string, text: string]> = {
   ],
   allowance: [
     'Allowance',
-    'The issuer lets somebody else make so many units, until a certain day. Turning off the keys of the issuer does not take that back.',
+    'The issuer lets somebody else make a certain amount, until a certain day. Turning off the keys of the issuer does not take that back.',
   ],
   offer: [
     'Offer',
-    'An order on the public market of the network. If the issuer sells its own token there, every sale makes new units, also after the lock.',
+    'An order on the public market of the network. If the issuer sells its own token there, every sale makes new ones, also after the lock.',
   ],
   pot: [
     'Pot',
-    'Money behind the promise that no more of a token will ever be made. A contract holds it. The first who makes one more unit in front of it takes it all.',
+    'Money behind the promise that no more of a token will ever be made. A contract holds it. The first who shows it a way to make more takes it all.',
   ],
   contract: [
     'Contract',
@@ -57,8 +57,8 @@ const WORDS: Record<string, [title: string, text: string]> = {
     'The public book of the network. Every transaction is in it for good. The links here open a public website that shows it, stellar.expert.',
   ],
   unit: [
-    'Unit',
-    'A token can be split into very small pieces, 0.0000001 each. One such piece more is enough to break the promise.',
+    'Smallest piece',
+    'A token can be split down to 0.0000001. One such piece too many is enough to break the promise.',
   ],
 };
 

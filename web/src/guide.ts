@@ -14,6 +14,8 @@ export interface Told {
   happened: string;
   means: string;
   proofs?: [words: string, link: string | undefined][];
+  /** What to look for behind these links, if it is not obvious. */
+  hint?: string;
   stamp?: string;
   /** The rubber stamp is red if a promise was broken. */
   bad?: boolean;
@@ -76,6 +78,8 @@ export class Guide {
   readonly #live = el('p', { className: 'heard', ariaLive: 'polite' });
   /** Set if everything on the slips happened on another day. */
   #day: string | undefined;
+  /** Something to know as long as nobody has checked in. */
+  note: string | undefined;
   /** Hears which step a slip shows now. */
   onShow: (step: Step, phase: Phase) => void = () => {};
 
@@ -194,6 +198,10 @@ export class Guide {
     const step = stepOf(id);
     // The visitor may look at another step of the same room by now.
     this.#draw(step.stop);
+    // Other rooms say what has to come first, and whether that is on its way.
+    for (const [stop, shown] of this.#shown) {
+      if (stop !== step.stop && shown.after === id) this.#draw(stop);
+    }
     this.#mark();
   }
 
@@ -264,7 +272,9 @@ export class Guide {
         const act = row('You do', step.act);
         const tool = this.#tools.get(step.id);
         if (tool) act.lastElementChild!.append(tool);
-        return rows(row('You see', step.see), act, row('Why', counted(step.why)));
+        const all = [row('You see', step.see), act, row('Why', counted(step.why))];
+        const news = this.note && step.id !== 'look' && !this.isDone('check-in');
+        return rows(...(news ? [row('News', this.note!)] : []), ...all);
       }
       case 'working': {
         const { now, wait, list } = state;
@@ -281,10 +291,11 @@ export class Guide {
         return rows(doing, row('Waiting', wait));
       }
       case 'after': {
-        const { happened, means, proofs = [] } = state.told;
+        const { happened, means, proofs = [], hint } = state.told;
         const links = proofs.flatMap(([words, link]) => (link ? [away(link, words)] : []));
         const proof = row('Proof', '');
         proof.lastElementChild!.append(...links);
+        if (hint) proof.lastElementChild!.append(el('p', { className: 'hint' }, hint));
         const all = [row('What happened', happened), row('What it means', means)];
         return rows(...all, ...(links.length > 0 ? [proof] : []));
       }
@@ -305,7 +316,10 @@ export class Guide {
     switch (state.phase) {
       case 'before':
         if (step.after && !this.isDone(step.after)) {
-          button([step.before!, () => this.open(step.after!)], true);
+          const first = stepOf(step.after);
+          const soon = this.phase(first.id) === 'working';
+          const words = soon ? `Step ${numberOf(first.id)} is still going on` : step.before!;
+          button([words, () => this.open(first.id)], true);
         } else if (!this.#tools.has(step.id)) {
           button([step.button, () => this.#acts.get(step.id)?.()]);
           takes();
