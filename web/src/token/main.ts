@@ -13,7 +13,7 @@ import { REPO } from '../places.ts';
 import { bet } from './backer.ts';
 import { actionFor } from './claim.ts';
 import { decisionRow } from './decision.ts';
-import { leaksRow, makeRow, searchRow } from './lobby.ts';
+import { leaksRow, listRow, makeRow, searchRow } from './lobby.ts';
 import { type Job, finish, interrupted, order } from './locksmith.ts';
 import { type Look, paint, say, show } from './photo.ts';
 import { keysRow, potRow, row, supplyRow, tokenRow } from './register.ts';
@@ -30,7 +30,7 @@ else lobby();
 function lobby(): void {
   show({ ajar: true, neon: 'vacancy' });
   say('Who has a key to your token?');
-  register.replaceChildren(searchRow('Which one'), makeRow(), leaksRow());
+  register.replaceChildren(searchRow('Which one'), listRow(), makeRow(), leaksRow());
 }
 
 async function open(): Promise<void> {

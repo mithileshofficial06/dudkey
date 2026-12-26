@@ -5,6 +5,8 @@ import { parseArgs } from 'node:util';
 export const HELP = `
   npm run dudkey find   CODE:ISSUER   who can still make more of a token
   npm run dudkey decide CODE:ISSUER   yes or no, for whoever lists a token or lends against it
+  npm run dudkey watch  FILE          the same for each token in a list, and what has changed
+                                      since the last time
   npm run dudkey seal   CODE:ISSUER   lock the issuer for good, with money behind it
   npm run dudkey back   CODE:ISSUER   put your own money on a token that is locked already
   npm run dudkey pot    CODE:ISSUER   the pots of a token, and what they promise
@@ -17,17 +19,19 @@ export const HELP = `
   npm run dudkey receipt TRANSACTION  what it did: who got how much from whom
   npm run dudkey new                  make a test token to try all this on
 
-find, decide and receipt read mainnet and testnet. Everything else works on testnet only.
+find, decide, watch and receipt read mainnet and testnet. All else works on testnet only.
 
 Each question can be answered in advance. Put two dashes before the options:
   npm run dudkey -- seal CODE:ISSUER --pot 100 --days 365 --refund-to G...
 
   --pot XLM            seal, back: how much to put behind the promise. decide: how much has to
-                       be there. Without it, more than new units would sell for right now
+                       be there. Without it, more than new units would sell for right now.
+                       watch: the same, and no money is asked for without it
   --days NUMBER        seal, back: how long it stays there. sell: how long the warranty is.
                        decide: how long the money has to stay, 30 if you do not say
-  --most AMOUNT        seal, back: how many there are, if our count may miss some. sell, buy and
-                       decide: how many a pot may allow for, if that is more than we count
+  --most AMOUNT        seal, back: how many there are, if our count may miss some. sell, buy: how
+                       many a pot may allow for, if that is more than we count. decide: how many
+                       there may ever be, so that a locked issuer may still sell the rest
   --refund-to ADDRESS  seal, back: who gets the pot if nobody wins it. After a seal this
                        account also gets the spare XLM of the issuer, at once
   --to ADDRESS         claim: who gets the money
@@ -40,9 +44,10 @@ Each question can be answered in advance. Put two dashes before the options:
   --yes                take the usual answers, and do not ask whether you mean it
   --mainnet, --testnet find, decide: look there, instead of where the token is known. A receipt
                        is from testnet if you do not say
-  --json               find, decide, receipt: answer in JSON
+  --json               find, decide, watch, receipt: answer in JSON
 
-decide ends with 0 for yes, 2 for no, and 1 if it could not look.
+decide ends with 0 for yes, 2 for no, and 1 if it could not look. watch ends with 2 if something
+has happened that you should see, and with 1 if it could not look at all of them.
 Keys are asked for and not shown. A script can hand them over in DUDKEY_KEYS.
 `;
 

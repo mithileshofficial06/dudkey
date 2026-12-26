@@ -317,7 +317,8 @@ html {
   background: var(--coral);
   transform: rotate(45deg);
 }
-.rules .ok::before {
+.rules .ok::before,
+.tokens .fine::before {
   width: 0.8em;
   height: 0.66em;
   margin: 0 -0.02em;
@@ -679,7 +680,8 @@ input[type='radio']:checked {
 .log:empty {
   display: none;
 }
-.log + .choices {
+.log + .choices,
+label + .choices {
   margin-top: 0.8em;
 }
 
@@ -697,6 +699,18 @@ input[type='radio']:checked {
 .copied textarea {
   font-size: 0.86em;
   color: #3a3f3c;
+}
+
+/* A whole list: each name leads to its page, and the answer stands next to it. */
+.tokens li > :nth-child(1) {
+  flex: none;
+  width: 7em;
+}
+.tokens li > :nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.tokens .unread::before {
+  background: var(--dots);
 }
 
 .leaks {
@@ -775,6 +789,18 @@ input[type='radio']:checked {
   .keys li {
     grid-template-columns: 4.2em 1fr;
     gap: 0.9em;
+  }
+  /* The answer needs all of the width, below the name. */
+  .tokens li {
+    flex-wrap: wrap;
+    gap: 0 0.6em;
+    margin-bottom: 0.3em;
+  }
+  .tokens li > :nth-child(1) {
+    width: calc(100% - 2em);
+  }
+  .tokens li > :nth-child(2) {
+    padding-left: 1.36em;
   }
   .leaks li {
     grid-template-columns: 9em 1fr;

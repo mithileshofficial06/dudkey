@@ -86,6 +86,7 @@ export default defineConfig({
       input: {
         motel: 'web/index.html',
         token: 'web/token/index.html',
+        list: 'web/list/index.html',
         receipt: 'web/receipt/index.html',
         sale: 'web/sale/index.html',
         payout: 'web/payout/index.html',

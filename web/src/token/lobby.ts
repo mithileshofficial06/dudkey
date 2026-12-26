@@ -54,6 +54,18 @@ export function searchRow(label: string): HTMLElement {
   return row(label, form);
 }
 
+/** Whoever has to look at many comes back, and wants to know what has changed. */
+export const listRow = (): HTMLElement =>
+  row(
+    'Many at once',
+    el(
+      'p',
+      {},
+      el('a', { href: '../list/' }, 'Paste a whole list'),
+      ', and see which of them can still grow. The next time it says what has changed.',
+    ),
+  );
+
 /** Makes a token on testnet that has what real ones collect over the years. */
 export function makeRow(): HTMLElement {
   const input = el('input', {

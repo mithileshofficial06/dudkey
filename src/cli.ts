@@ -8,6 +8,7 @@ import { makeToken } from './commands/new.ts';
 import { HELP, flags, positionals } from './commands/options.ts';
 import { backToken, sealToken } from './commands/seal.ts';
 import { buySome, sellSome, settle } from './commands/sell.ts';
+import { watchTokens } from './commands/watch.ts';
 import { Unheard } from './network.ts';
 import { parseToken } from './token.ts';
 
@@ -37,6 +38,7 @@ const COMMANDS: Record<string, Command> = {
   buy: ofSale(buySome),
   settle: ofSale(settle),
   receipt: showReceipt,
+  watch: watchTokens,
   new: makeToken,
 };
 
