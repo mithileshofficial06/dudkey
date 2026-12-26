@@ -16,6 +16,14 @@
   font-display: swap;
 }
 
+/* In the name of a token, 0 and O have to look different. Then the 0 has a stroke through it. */
+input,
+.leaks a,
+.code,
+.examples button {
+  font-variant-numeric: slashed-zero;
+}
+
 :root {
   --ink: #1b2426;
   --cream: #f6ead2;
