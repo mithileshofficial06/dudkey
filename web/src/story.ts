@@ -661,6 +661,7 @@ export class Story {
     told.other = [
       'Look at another',
       () => {
+        this.#looked++; // What is still on its way belongs to the token before.
         this.#clear();
         this.#guide.reset('look');
         $('#token').focus({ preventScroll: true });
