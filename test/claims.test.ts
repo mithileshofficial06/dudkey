@@ -104,7 +104,7 @@ suite('the census', () => {
       ...table,
       `It took ${count(Math.ceil(Number(aqua.loot)))} XLM when we counted`,
       `Of ${count(tokens)} nobody can make more`,
-      `one of the ${Object.keys(census.names).length} that most accounts know`,
+      `one of the ${Object.keys(census.names).length} tokens that most accounts know`,
     );
     assert.equal(table.length, 4);
   });
