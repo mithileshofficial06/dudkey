@@ -84,8 +84,11 @@ export interface Prepared {
 export interface Party {
   address: string;
   keys: Keypair[];
-  /** Has somebody else sign too, such as a wallet. Adds the signatures to the transaction. */
-  ask?: ((transaction: Transaction) => Promise<void>) | undefined;
+  /**
+   * Has somebody else sign too, such as a wallet. Adds the signatures to the transaction. `again`
+   * means that they have signed one already, and that somebody else was faster.
+   */
+  ask?: ((transaction: Transaction, again?: boolean) => Promise<void>) | undefined;
   /** Signs contract calls in its place. Since Protocol 27 accounts that are contracts allow it. */
   delegate?: Party;
 }
@@ -123,6 +126,8 @@ const SECONDS_TO_LAND = 60;
 const SECONDS_TO_SIGN = 60 * 60;
 /** Servers forget a transaction that found no room in a few ledgers. */
 const SECONDS_TO_SEND_AGAIN = 25;
+/** How long we look for one that the network refuses by now. It may have arrived before. */
+const SECONDS_TO_SHOW_UP = 20;
 /** How often a call may find that others were faster. Only one of them gets through per ledger. */
 const OVERTAKEN = 10;
 /** How long a signature inside a contract call stays valid. */
@@ -254,7 +259,7 @@ export class Net {
         let prepared = await this.sign(await this.prepare(from.address, operation), others);
         // Checking real signatures costs more than the first trial run knew.
         if (others.length > 0) prepared = await this.prepare(from.address, prepared.operation);
-        const answer = await this.#land(from, prepared);
+        const answer = await this.#land(attempt > 1 ? askedAgain(from) : from, prepared);
         // Somebody else changed the ledger since the trial run, so the call went
         // for something it had not announced.
         const outdated = !answer.ok && answer.said.includes('outside of the footprint');
@@ -439,7 +444,13 @@ export class Net {
       if (Date.now() > sentAt + SECONDS_TO_SEND_AGAIN * 1000) {
         sentAt = Date.now();
         // Sending it twice does no harm, and what matters is what the ledger says.
-        await this.server.sendTransaction(transaction).catch(() => {});
+        const sent = await this.server.sendTransaction(transaction).catch(() => undefined);
+        if (sent?.status === 'ERROR') {
+          // Its number is used up, or its time is over. If it is not on the ledger soon, it never
+          // will be. What a wallet signs would be good for an hour, and nobody waits that long.
+          missing = word(sent.errorResult?.result);
+          deadline = Math.min(deadline, sentAt + SECONDS_TO_SHOW_UP * 1000);
+        }
       }
       await sleep(1000);
     }
@@ -481,6 +492,12 @@ export class Net {
     this.#lanes.set(address, run);
     return run;
   }
+}
+
+/** Somebody who signs by hand should hear why they are asked a second time. */
+function askedAgain(from: Party): Party {
+  const { ask } = from;
+  return ask ? { ...from, ask: (transaction) => ask(transaction, true) } : from;
 }
 
 const isTaken = ({ status }: { status: string }) => status === 'PENDING' || status === 'DUPLICATE';

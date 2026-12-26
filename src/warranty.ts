@@ -127,9 +127,20 @@ const REFUSALS: Record<string, string> = {
   209: 'Nobody has bought it yet, or the warranty is not over',
 };
 
+/** What the network says about a transaction that it does not even look into. */
+const TURNED_AWAY: Record<string, string> = {
+  tx_bad_seq: 'The account has sent something else meanwhile. Try it again',
+  tx_too_late: 'The network took too long, and nothing was changed. Try it again',
+  tx_insufficient_balance: 'The account has not enough XLM for the fee',
+  tx_insufficient_fee: 'The network is busy, and nothing was changed. Try it again in a minute',
+  'the network is busy': 'The network is busy, and nothing was changed. Try it again in a minute',
+  'the transaction was dropped':
+    'The network has dropped it, and nothing was changed. Try it again',
+};
+
 /** Why a call was refused, in our words if we have some and else in those of the network. */
 export const whyNot = ({ said }: Pick<Answer, 'said'>): string =>
-  REFUSALS[/\(contract (\d+)\)/.exec(said)?.[1] ?? ''] ?? said;
+  REFUSALS[/\(contract (\d+)\)/.exec(said)?.[1] ?? ''] ?? TURNED_AWAY[said] ?? said;
 
 /**
  * The pot that a warranty of so many seconds can rely on: of all that a buyer would accept, the one
