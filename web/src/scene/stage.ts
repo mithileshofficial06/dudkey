@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { Lens, lightIn } from './lens.ts';
-import type { Motel } from './motel.ts';
+import { type Motel, refill, release } from './motel.ts';
 import { makePatterns } from './patterns.ts';
 
 /** Where the camera stands: along the front, and how much of it is in the picture. */
@@ -38,6 +38,8 @@ export class Stage {
   readonly #lens: Lens;
   readonly #mirrorCamera = new THREE.PerspectiveCamera();
   readonly #mirror: THREE.WebGLRenderTarget;
+  /** The graphics card has forgotten everything, so there is nothing to draw with. */
+  #lost = false;
 
   constructor(canvas: HTMLCanvasElement, motel: Motel) {
     this.motel = motel;
@@ -58,10 +60,28 @@ export class Stage {
       minFilter: THREE.LinearMipmapLinearFilter,
     });
     motel.ground.uniforms.uMirror.value = this.#mirror.texture;
+    this.#paint();
+    // It happens after a nap, or when its driver starts again.
+    canvas.addEventListener('webglcontextlost', () => (this.#lost = true));
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.#relearn().catch((error) => console.warn('The motel stays dark:', error));
+    });
+  }
+
+  /** The patterns exist on the graphics card only. */
+  #paint(): void {
     const { noise, grit, clouds } = makePatterns(this.renderer);
-    motel.switches.uNoise.value = noise;
-    motel.switches.uGrit.value = grit;
-    motel.switches.uClouds.value = clouds;
+    const { uNoise, uGrit, uClouds } = this.motel.switches;
+    uNoise.value = noise;
+    uGrit.value = grit;
+    uClouds.value = clouds;
+  }
+
+  async #relearn(): Promise<void> {
+    await Promise.all(this.motel.pictures.map(refill));
+    this.#paint();
+    await this.prepare();
+    this.#lost = false;
   }
 
   /** Teaches the graphics card everything before the curtain goes up. */
@@ -70,6 +90,7 @@ export class Stage {
     const pause = () => new Promise((done) => setTimeout(done));
     for (const picture of motel.pictures) {
       renderer.initTexture(picture);
+      release(picture);
       await pause();
     }
     await Promise.all([
@@ -130,6 +151,7 @@ export class Stage {
   }
 
   draw(time: number): void {
+    if (this.#lost) return;
     const { renderer, motel, view } = this;
     const { ground, uniforms } = motel.ground;
     this.#aim(this.camera, EYE, view.bottom, view.bottom + view.high);

@@ -439,9 +439,10 @@ npm run build:contract    # needs the Stellar CLI
 ```
 
 CI builds both contracts on every push and stops if the code on testnet is not exactly that. It also
-sends three visitors through the page: one with a mouse, one with a finger on a phone, and one with a
-keyboard and without 3D. Two more come on a bad line, one of whom cannot wait and the other goes on
-without the motel. Another two go back, or load the page again halfway. Every day somebody goes through the published page on testnet, and then asks
+sends three visitors through the page: one with a mouse, one with a finger on a phone, and one with
+a keyboard and without 3D. Two more come on a bad line, one of whom cannot wait and the other goes
+on without the motel. Another two go back, or load the page again halfway, and for one the graphics
+card forgets the motel. Every day somebody goes through the published page on testnet, and then asks
 the ledger whether it says the same.
 Every week, machines play random histories against the contracts, plant mistakes in them to see
 whether a test notices, and look for known bugs. Here is

@@ -15,12 +15,12 @@ const TRIES = 3;
 
 const asked = new Map<string, Promise<Blob>>();
 
-/** Phones get the light in half the size. */
-export const lightOf = (name: string, phone: boolean) => `${phone ? 'small/' : ''}${name}.webp`;
+/** The small ones have half the size, so they take a quarter of the memory. */
+export const lightOf = (name: string, small: boolean) => `${small ? 'small/' : ''}${name}.webp`;
 
 /** Asks for everything that the first picture needs. */
-export function askForMotel(phone: boolean, signal: AbortSignal): void {
-  const lights = [...LIGHTS, ...GROUND_LIGHTS].map((name) => lightOf(name, phone));
+export function askForMotel(small: boolean, signal: AbortSignal): void {
+  const lights = [...LIGHTS, ...GROUND_LIGHTS].map((name) => lightOf(name, small));
   for (const name of ['scene.json', 'motel.shape.gz', 'around.webp', ...lights]) {
     const file = fetchFile(name, signal);
     file.catch(() => {}); // Whoever takes it hears about it.

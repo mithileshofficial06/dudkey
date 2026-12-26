@@ -297,6 +297,26 @@ suite('a visitor who turns round', { skip: LIVE }, () => {
     }));
 });
 
+suite('a visitor whose computer takes a nap', { skip: LIVE }, () => {
+  test('finds the motel as it was, although the graphics card has forgotten it', () =>
+    visit('nap', LAPTOP, async (page) => {
+      const again = page.waitForResponse('**/scene/motel-sky.webp');
+      await page.evaluate(async () => {
+        const gl = document.querySelector<HTMLCanvasElement>('#scene')!.getContext('webgl2')!;
+        const card = gl.getExtension('WEBGL_lose_context')!;
+        card.loseContext();
+        await new Promise((slept) => setTimeout(slept, 500));
+        card.restoreContext();
+      });
+      // The page has let go of its pictures, so it has to get them once more.
+      await again;
+      await press(page, LAPTOP, '#slip-sign', 'Check in and try it');
+      await isAt(page, 'office');
+      // Whatever cannot be drawn now would show up as an error.
+      await page.waitForTimeout(3_000);
+    }));
+});
+
 suite('a visit on testnet', { skip: !LIVE }, () => {
   test('an answer that comes late does not bring back what the visitor has left', () =>
     visit('late', LAPTOP, async (page) => {

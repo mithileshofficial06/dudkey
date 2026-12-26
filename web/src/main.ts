@@ -59,15 +59,17 @@ function canDraw(): boolean {
 /** Without WebGL there is no motel. The page and everything it does still work. */
 async function build(): Promise<Scenery | undefined> {
   if (!canDraw()) return undefined;
-  const phone = matchMedia('(pointer: coarse)').matches;
+  // Not every browser tells how much memory there is, in GB.
+  const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
+  const small = matchMedia('(pointer: coarse)').matches || deviceMemory <= 4;
   const off = new AbortController();
-  askForMotel(phone, off.signal);
+  askForMotel(small, off.signal);
   const progress = $<HTMLProgressElement>('#progress');
   const without = $<HTMLButtonElement>('#without');
   const offer = setTimeout(() => (without.hidden = false), PATIENCE);
   const open = async () => {
     const { Scenery } = await import('./scenery.ts');
-    const guest = { sound, calm, phone, signal: off.signal };
+    const guest = { sound, calm, small, signal: off.signal };
     return Scenery.open($<HTMLCanvasElement>('#scene'), guest, (part) => {
       progress.value = part;
       // Everything is there. Unpacking it takes a second or two.

@@ -45,7 +45,7 @@ export const POT = { x: 3.1, z: 0.97, y: 0.54 };
 const DIAL = { x: 0.02, z: 1.579, y: -1.965 };
 
 export async function loadMotel(
-  phone: boolean,
+  small: boolean,
   onProgress: (part: number) => void,
 ): Promise<Motel> {
   let done = 0;
@@ -55,7 +55,7 @@ export async function loadMotel(
     return value;
   };
   const picture = (name: string) => loadPicture(name).then(step);
-  const light = (name: string) => picture(lightOf(name, phone));
+  const light = (name: string) => picture(lightOf(name, small));
   const [file, model, around, wall, floor] = await Promise.all([
     takeFile('scene.json').then(async (file) => JSON.parse(await file.text()) as SceneFile),
     loadModel('motel.shape.gz').then(step),
@@ -231,13 +231,29 @@ function shade(switches: Switches): THREE.ShaderMaterial {
   return paint;
 }
 
-async function loadPicture(name: string): Promise<THREE.Texture> {
+async function decode(name: string): Promise<ImageBitmap> {
   // These are numbers, not colours. The shader unpacks them. So nobody may improve them.
-  const bitmap = await createImageBitmap(await takeFile(name), {
+  return createImageBitmap(await takeFile(name), {
     colorSpaceConversion: 'none',
     premultiplyAlpha: 'none',
   });
-  const texture = new THREE.Texture(bitmap);
+}
+
+/** The graphics card has its own copy by now. Ours would keep four bytes for every pixel. */
+export function release({ image }: THREE.Texture): void {
+  if (image instanceof ImageBitmap) image.close();
+}
+
+/** Fetches a released picture again. */
+export async function refill(picture: THREE.Texture): Promise<void> {
+  if (!(picture.image instanceof ImageBitmap)) return;
+  picture.image = await decode(picture.name);
+  picture.needsUpdate = true;
+}
+
+async function loadPicture(name: string): Promise<THREE.Texture> {
+  const texture = new THREE.Texture(await decode(name));
+  texture.name = name;
   texture.flipY = false;
   texture.colorSpace = THREE.NoColorSpace;
   texture.minFilter = THREE.LinearMipmapLinearFilter;

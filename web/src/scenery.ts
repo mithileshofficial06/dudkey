@@ -214,7 +214,8 @@ export interface Guest {
   sound: Sound;
   /** Nothing should move. */
   calm: boolean;
-  phone: boolean;
+  /** Whether this computer gets the smaller pictures. */
+  small: boolean;
   /** Tells when the guest goes on without a motel. */
   signal: AbortSignal;
 }
@@ -253,12 +254,12 @@ export class Scenery {
 
   static async open(
     canvas: HTMLCanvasElement,
-    { sound, calm, phone, signal }: Guest,
+    { sound, calm, small, signal }: Guest,
     progress: (part: number) => void,
   ) {
     const fonts = ['League Gothic', 'Dudkey Engraved', 'Dudkey Engraved Wide'];
     const [motel] = await Promise.all([
-      loadMotel(phone, progress),
+      loadMotel(small, progress),
       ...fonts.map((name) => document.fonts.load(`20px "${name}"`)),
     ]);
     signal.throwIfAborted();
