@@ -93,7 +93,8 @@ suite('the seal', () => {
     assert.equal(room.signers.size, 0);
   });
 
-  for (const count of [70, 71, 141, 950]) {
+  // The first transaction takes 70 of them, and each one after it a hundred.
+  for (const count of [70, 71, 170, 171, 950]) {
     test(`cancels ${count} offers, and the old keys still sign once`, async () => {
       const room = new Pretend();
       room.balance = 2n ** 62n;
@@ -276,6 +277,20 @@ suite('when a seal is interrupted', () => {
       assert.equal(room.pots.length, 1);
     });
   }
+
+  test('it cancels the rest of 171 offers without the old keys', async () => {
+    const room = used();
+    room.balance = 2n ** 62n;
+    room.offers.clear();
+    for (let id = 0; id < 171; id++) room.offers.set(String(id), '1');
+    const fresh = Keypair.random();
+    await run(room, { fresh }, 'swap');
+    assert.equal(room.offers.size, 101);
+    assert.deepEqual([...room.signers.keys()], [fresh.publicKey()]);
+    await run(room, { fresh, keys: [] });
+    assert.deepEqual(await waysInto(room), []);
+    assert.equal(room.pots.length, 1);
+  });
 
   test('a promise that somebody broke meanwhile is not made', async () => {
     const room = used();
