@@ -4,12 +4,13 @@ import { pretty } from '../../../src/amount.ts';
 import { called, promiseInWords, takenFor } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.ts';
-import type { Net } from '../../../src/network.ts';
+import type { Answer, Net } from '../../../src/network.ts';
 import { type Pot, mostFor, potContract, stands } from '../../../src/pot.ts';
 import type { Report } from '../../../src/report.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { away, el, hold, rounded } from '../parts.ts';
+import { receiptAt } from '../places.ts';
 import * as icons from './icons.ts';
 
 type Child = string | Node;
@@ -32,6 +33,14 @@ export const day = (time: number) =>
 
 const codeOf = ({ token }: Report) => called(token);
 const small = (...children: Child[]) => el('p', { className: 'small' }, ...children);
+
+/** What somebody has just done here. It stands above what there is now. */
+export const doneRow = (words: string, ...more: Child[]): HTMLElement =>
+  row('Done', el('p', { className: 'lead' }, words), ...more);
+
+/** The same for one transaction, which has a receipt. */
+export const paidRow = (words: string, { hash }: Answer, then = ''): HTMLElement =>
+  doneRow(words, small(then, ...(hash ? [away(receiptAt(hash), 'The receipt')] : []), '.'));
 
 export function tokenRow(net: Net, report: Report): HTMLElement {
   const token = parseToken(report.token);

@@ -2,6 +2,7 @@
 
 import { Asset, Keypair, Operation, StrKey } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../../../src/amount.ts';
+import { called } from '../../../src/census.ts';
 import { siblings } from '../../../src/find.ts';
 import { type Net, own } from '../../../src/network.ts';
 import { type Plan, endOf, optionsOf } from '../../../src/plan.ts';
@@ -21,7 +22,7 @@ import { newcomer, restorePot } from '../nets.ts';
 import { away, el, hold, line, sorry, waiting } from '../parts.ts';
 import { REPO, receiptAt } from '../places.ts';
 import * as drawer from './drawer.ts';
-import { day } from './register.ts';
+import { day, doneRow } from './register.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
 
@@ -33,8 +34,8 @@ export interface Job {
   report: Report;
   /** Hears about each step, so that the picture can follow. */
   tell: (step: Step['step']) => void;
-  /** Looks at the token again and starts over from there. */
-  again: () => void;
+  /** Looks at the token again and starts over from there. What was just `done` stays on top. */
+  again: (done?: HTMLElement) => void;
 }
 
 /** The tap of the testnet gives a little more than what is missing. */
@@ -366,8 +367,11 @@ async function work(
       }
       tell(step.step);
     }
+    const code = called(token.toString());
+    again(doneRow(`${code} is locked for good. Nobody can undo that, not even you.`, log));
   } catch (error) {
-    const button = el('button', { className: 'arrow', type: 'button', onclick: again }, 'Go on');
+    const button = el('button', { className: 'arrow', type: 'button' }, 'Go on');
+    button.onclick = () => again();
     log.lastElementChild!.replaceWith(sorry(error, ''));
     log.after(el('p', { className: 'choices' }, button));
   } finally {

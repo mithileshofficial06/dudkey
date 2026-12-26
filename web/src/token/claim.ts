@@ -5,11 +5,13 @@ import { inWords } from '../../../src/find.ts';
 import type { Answer, Party } from '../../../src/network.ts';
 import { type Pot, claimPot, refundPot, stands } from '../../../src/pot.ts';
 import { investigate } from '../../../src/proof.ts';
-import { must } from '../../../src/rooms.ts';
+import { shorten } from '../../../src/shorten.ts';
 import { issuerOf } from '../../../src/token.ts';
+import { whyNot } from '../../../src/warranty.ts';
 import { newcomer } from '../nets.ts';
 import { el, hold } from '../parts.ts';
 import type { Job } from './locksmith.ts';
+import { paidRow } from './register.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
 
@@ -19,7 +21,7 @@ export function actionFor(job: Job) {
     if (pot.state !== 'open') return undefined;
     const { ways, supply, time } = job.report;
     if (ways.length > 0 || supply > pot.most) return take(job, pot, number);
-    return stands(pot, time) ? undefined : giveBack(job, number);
+    return stands(pot, time) ? undefined : giveBack(job, pot, number);
   };
 }
 
@@ -37,7 +39,8 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
     ? `${what}, and everybody can see that. Whoever shows it first gets ${prize}. You sign nothing.`
     : `If you have one of these keys, show it to the contract and get ${prize}. You sign once.`;
   const name = seen ? 'Send it to my wallet' : 'Take it with my wallet';
-  return button(job, words, name, async (place, tell) => {
+  const done = `T${prize.slice(1)} are yours.`;
+  return button(job, words, name, done, async (place, tell) => {
     const address = await wallet.withMoney(net, tell);
     const { ways, against } = await investigate(net, token, [address]);
     const found = await against(pot);
@@ -61,18 +64,20 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
   });
 }
 
-function giveBack(job: Job, number: number): HTMLElement {
+function giveBack(job: Job, pot: Pot, number: number): HTMLElement {
   const { net, token } = job;
-  return button(job, 'Anybody can send it home now.', 'Send it back', async () =>
+  const done = `The ${pretty(pot.xlm)} XLM of pot ${number} went back to ${shorten(pot.refundTo)}.`;
+  return button(job, 'Anybody can send it home now.', 'Send it back', done, async () =>
     net.call(await newcomer(net), refundPot(net, token, number)),
   );
 }
 
-/** One thing to do, and what became of it. */
+/** One thing to do, and what became of it. `done` says so if it worked. */
 function button(
   { again }: Job,
   words: string,
   name: string,
+  done: string,
   act: (place: HTMLElement, tell: (what: string) => void) => Promise<Answer>,
 ): HTMLElement {
   const said = el('p', { className: 'small', role: 'status' });
@@ -82,8 +87,9 @@ function button(
     const free = hold(press);
     said.textContent = 'One moment.';
     try {
-      must('Refused', await act(place, (what) => (said.textContent = what)));
-      again();
+      const answer = await act(place, (what) => (said.textContent = what));
+      if (!answer.ok) throw new Error(whyNot(answer));
+      again(paidRow(done, answer));
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
       free();

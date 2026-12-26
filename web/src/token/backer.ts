@@ -2,15 +2,18 @@
 
 import { StrKey } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
+import { dayAt } from '../../../src/census.ts';
 import { countsToday, noMoney } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
 import { endOf } from '../../../src/plan.ts';
 import { inspect } from '../../../src/report.ts';
 import { canReceive, fillPot } from '../../../src/seal.ts';
+import { shorten } from '../../../src/shorten.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
 import { el, hold, sorry } from '../parts.ts';
 import { type Job, field, howMany, mayMissSome, stay, unitsIn } from './locksmith.ts';
+import { paidRow } from './register.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
 
@@ -84,8 +87,14 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
         ends: endOf(ends, now.time),
         ...(mayMissSome(report) && { most: unitsIn(most.input) }),
       };
-      await fillPot(net, token, payer, terms, report.hasContract);
-      again();
+      const { answer } = await fillPot(net, token, payer, terms, report.hasContract);
+      again(
+        paidRow(
+          `${pretty(amount)} XLM are in pot ${Number(answer.value)} now.`,
+          answer,
+          `If nobody wins them, anybody can send them back to ${shorten(refundTo)} after ${dayAt(terms.ends)}. `,
+        ),
+      );
     } catch (error) {
       place.replaceChildren(el('ul', { className: 'log' }, sorry(error, '')));
       free();

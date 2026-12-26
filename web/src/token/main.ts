@@ -47,7 +47,7 @@ async function open(): Promise<void> {
   } catch (error) {
     return nothing('That is no token.', error);
   }
-  paint(token.getCode());
+  paint(called(token.toString()));
   try {
     await read(await netOf(token, network), token, suspects);
   } catch (error) {
@@ -57,12 +57,13 @@ async function open(): Promise<void> {
 }
 
 /** That nobody could look must not sound like "there is nothing". `again` tries it once more. */
-function nothing(words: string, error: unknown, again?: () => void): void {
+function nothing(words: string, error: unknown, again?: () => void, done?: HTMLElement): void {
   say(words);
   const button = el('button', { className: 'arrow', type: 'button' }, 'Look again');
   if (again) button.onclick = again;
   rewrite(
     register,
+    ...(done ? [done] : []),
     row(
       'Sorry',
       el('p', { className: 'lead' }, `${(error as Error).message}.`),
@@ -73,8 +74,8 @@ function nothing(words: string, error: unknown, again?: () => void): void {
   );
 }
 
-/** Reads all there is about a token, and writes it down. */
-async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
+/** Reads all there is about a token, and writes it down, below what somebody has just `done`. */
+async function read(net: Net, token: Asset, suspects: string[], done?: HTMLElement): Promise<void> {
   const report = await inspect(net, token, suspects);
   // Whoever reloads the page or sends its address to somebody asks for exactly this again.
   const remember = () =>
@@ -86,14 +87,16 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
     token,
     spenders: suspects,
     report,
-    again: () => void read(net, token, suspects).catch(() => location.reload()),
+    again: (done) =>
+      void read(net, token, suspects, done).catch((error) =>
+        nothing('Nobody could look.', error, () => job.again(done), done),
+      ),
     tell: (step) => {
       // The picture follows the work: the door shuts, the money comes, the last light goes on.
       if (step === 'swap') look = { ...look, ajar: false };
       if (step === 'pot') look = { ...look, money: true };
       if (step === 'lock') look = { ...look, neon: 'no vacancy' };
       show(look);
-      if (step === 'check') job.again();
     },
   };
   show(look);
@@ -116,6 +119,7 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
   const seller = sellerFor(job);
   rewrite(
     register,
+    ...(done ? [done] : []),
     tokenRow(net, report),
     supplyRow(report),
     keysRow(net, report, lookFor, suspects),
@@ -126,6 +130,11 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
     share,
     searchRow('Another'),
   );
+  if (done) {
+    // As far up as the page goes, and down again only if the row would be below the window.
+    scrollTo({ top: 0 });
+    done.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 function headlineOf(report: Report): string {

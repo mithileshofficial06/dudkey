@@ -453,6 +453,9 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       // Only if the account of the issuer does not have enough for the pot.
       void tap.click().catch(() => {});
       await locked;
+      // What was done is still there, with a receipt for each step.
+      const done = page.locator('.row', { hasText: 'TRYME is locked for good.' });
+      assert.ok((await done.getByRole('link', { name: 'proof' }).count()) >= 3);
       await page.getByText('10 minutes').click();
       await click('Sell from the account that has all TRYME');
       await headline.getByText('100 TRYME for 50 XLM.').waitFor();
