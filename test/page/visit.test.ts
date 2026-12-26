@@ -23,10 +23,13 @@ import {
 } from 'playwright-core';
 import { type PreviewServer, preview } from 'vite';
 import run from '../../evidence/testnet-run.json' with { type: 'json' };
+import { toUnits } from '../../src/amount.ts';
 import { supplyOf } from '../../src/find.ts';
 import { MAINNET, Net, TESTNET } from '../../src/network.ts';
 import { SUPPLY } from '../../src/rooms.ts';
+import { storyOf } from '../../src/story.ts';
 import { parseToken } from '../../src/token.ts';
+import { readSale } from '../../src/warranty.ts';
 import { STEPS, type StepId } from '../../web/src/steps.ts';
 
 const LIVE = process.env.LIVE === '1';
@@ -170,8 +173,11 @@ async function walk(page: Page, guest: Guest): Promise<string[]> {
 
 const linksIn = (page: Page, place: string) =>
   page
-    .locator(`${place} a[href*="/tx/"]`)
+    .locator(`${place} a[href*="/receipt/?"]`)
     .evaluateAll((links) => links.map((a) => (a as HTMLAnchorElement).href));
+
+/** The transaction that a receipt is about. */
+const hashIn = (link: string) => link.split('?').at(-1)!;
 
 const day = (time: string) =>
   new Date(time).toLocaleDateString('en-GB', {
@@ -195,6 +201,7 @@ const KEYBOARD: Guest = { by: 'keyboard', options: LAPTOP.options, flat: true };
 
 suite('a visit while no network answers', { skip: LIVE }, () => {
   const { steps, attacks, warranty } = run;
+  const paidBack = warranty.trades.find(({ what }) => what.startsWith('BYBOOK: the promise'));
   const known = new Set(
     [
       ...steps,
@@ -212,11 +219,46 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
       visit(name, guest, async (page) => {
         const proofs = await walk(page, guest);
         for (const link of [...proofs, ...(await linksIn(page, '#register'))]) {
-          assert.ok(known.has(link.split('/').at(-1)!), `${link} is not in evidence/`);
+          assert.ok(known.has(hashIn(link)), `${link} is not in evidence/`);
         }
       }),
     );
   }
+
+  for (const [name, guest] of [
+    ['on a laptop', LAPTOP],
+    ['on a phone', PHONE],
+  ] as const) {
+    test(`shows ${name} who got paid, with receipts, and leads into that run`, () =>
+      visit(`paid ${name}`, guest, async (page) => {
+        const headline = page.locator('#headline');
+        await press(page, guest, '#slip-sign', 'See who got paid');
+        await headline.getByText('Three buyers got 120 XLM back.').waitFor();
+        const links = await linksIn(page, '#register');
+        assert.equal(links.length, 9);
+        for (const link of links) assert.ok(known.has(hashIn(link)), link);
+
+        // The receipt itself. Testnet does not answer, so it comes from evidence/ and says so.
+        await page.goto(links.find((link) => hashIn(link) === paidBack!.hash)!);
+        await headline.getByText('40 XLM went back to the buyer.').waitFor();
+        assert.match(await page.locator('#register').innerText(), /gives no answer/);
+        await page.goBack();
+
+        await press(page, guest, '#register', 'Walk through that run');
+        await page.locator('#slip-office[data-phase="after"]').waitFor();
+        const slip = await page.locator('#slip-office').innerText();
+        assert.match(slip, new RegExp(`Recorded on ${day(run.ranAt)}`, 'i'));
+        await press(page, guest, '#slip-office', 'Do it live instead');
+        await page.locator('#slip-office[data-phase="before"]').waitFor();
+      }));
+  }
+
+  test('does not guess about a sale', () =>
+    visit('sale', LAPTOP, async (page) => {
+      await page.goto(new URL('sale/?28', address).href);
+      await page.locator('#headline').getByText('Nobody could look.').waitFor();
+      await page.getByRole('button', { name: 'Look again' }).waitFor();
+    }));
 });
 
 suite('a visit on a bad line', { skip: LIVE }, () => {
@@ -317,6 +359,11 @@ suite('a visitor whose computer takes a nap', { skip: LIVE }, () => {
     }));
 });
 
+async function boughtAt(net: Net, sale: number): Promise<number> {
+  const bought = (await storyOf(net, sale)).find(({ what }) => what === 'bought');
+  return Date.parse(bought!.time) / 1000;
+}
+
 suite('a visit on testnet', { skip: !LIVE }, () => {
   test('an answer that comes late does not bring back what the visitor has left', () =>
     visit('late', LAPTOP, async (page) => {
@@ -339,6 +386,41 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       assert.match(await slip.innerText(), /This room is for any token of the real network/);
     }));
 
+  test('somebody sells with a warranty, and only one can buy', () =>
+    visit('sale', LAPTOP, async (page) => {
+      const headline = page.locator('#headline');
+      const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
+      await page.goto(new URL('token/', address).href);
+      await click('Make it');
+      await headline.getByText('More TRYME can be made').waitFor();
+      await page.getByLabel('Type TRYME to go on').fill('TRYME');
+      await click('Lock it for good');
+      const locked = headline.getByText('We found no key to TRYME').waitFor();
+      const tap = page.getByRole('button', { name: 'Add free test money' });
+      // Only if the account of the issuer does not have enough for the pot.
+      void tap.click().catch(() => {});
+      await locked;
+      await page.getByText('10 minutes').click();
+      await click('Sell from the account that has all TRYME');
+      await headline.getByText('100 TRYME for 50 XLM.').waitFor();
+
+      const number = Number(hashIn(page.url()));
+      const other = await page.context().newPage();
+      await other.goto(page.url());
+      const buy = (one: Page) =>
+        one.getByRole('button', { name: 'Buy with free test money' }).click();
+      await buy(other);
+      await other.locator('#headline').getByText('40 XLM wait.').waitFor();
+      // This page still offers it. Whoever takes that offer must hear that it is gone.
+      await buy(page);
+      await page.getByText('Somebody has bought it already. Nothing was paid.').waitFor();
+
+      const net = new Net(TESTNET);
+      const sale = (await readSale(net, number))!;
+      assert.equal(sale.kept, toUnits('40'));
+      assert.equal(sale.until - (await boughtAt(net, number)), 600);
+    }));
+
   test('ends with a ledger that says the same as the page', () =>
     visit('live', LAPTOP, async (page) => {
       await walk(page, LAPTOP);
@@ -348,7 +430,7 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
         all.map((one) => ({
           what: one.firstElementChild!.textContent,
           refused: one.lastElementChild!.textContent === 'refused',
-          hash: one.querySelector('a')?.href.split('/').at(-1),
+          hash: hashIn(one.querySelector('a')?.href ?? ''),
         })),
       );
       assert.notEqual(lines.length, 0, 'a visit without transactions');

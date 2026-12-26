@@ -13,6 +13,8 @@ export type { Plan };
 interface Kept {
   /** The secret of the issuer, if this page made the token. */
   master?: string;
+  /** The secret of whoever has all units of the test token. */
+  holder?: string;
   /** The account that paid for the test token. */
   home?: string;
   /** A seal that somebody started. Without its new key nobody could finish it. */

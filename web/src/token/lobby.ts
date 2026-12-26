@@ -6,6 +6,7 @@ import { issuerOf, parseToken } from '../../../src/token.ts';
 import { lastCount } from '../census.ts';
 import { TEST, addressOf, newcomer } from '../nets.ts';
 import { el, line, sorry, waiting } from '../parts.ts';
+import { receiptAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { row } from './register.ts';
 
@@ -87,12 +88,13 @@ export function makeRow(): HTMLElement {
       }
       const payer = await newcomer(TEST);
       log.querySelector('.waits > span')!.textContent = `Making ${code}`;
-      const { token, master } = await furnish(TEST, payer, code, (what, { hash }) =>
+      const { token, master, holder } = await furnish(TEST, payer, code, (what, { hash }) =>
         log.lastElementChild!.before(
-          line(`${code}: ${what}`, { ok: true, link: TEST.link('tx', hash!) }),
+          line(`${code}: ${what}`, { ok: true, link: receiptAt(hash!) }),
         ),
       );
-      drawer.put(TEST, token, { master: master.secret(), home: payer.address });
+      const keys = { master: master.secret(), holder: holder.secret() };
+      drawer.put(TEST, token, { ...keys, home: payer.address });
       location.search = addressOf(token, 'testnet');
     } catch (error) {
       log.lastElementChild!.replaceWith(sorry(error, ''));

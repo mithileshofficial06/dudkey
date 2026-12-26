@@ -15,6 +15,7 @@ import { leaksRow, makeRow, searchRow } from './lobby.ts';
 import { type Job, finish, interrupted, order } from './locksmith.ts';
 import { type Look, paint, say, show } from './photo.ts';
 import { keysRow, potRow, row, supplyRow, tokenRow } from './register.ts';
+import { sellerFor } from './seller.ts';
 import { shareRow } from './share.ts';
 
 const register = $('#register');
@@ -110,12 +111,14 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
     share.replaceWith(next);
     share = next;
   };
+  const seller = sellerFor(job);
   register.replaceChildren(
     tokenRow(net, report),
     supplyRow(report),
     keysRow(net, report, lookFor, suspects),
     potRow(net, report, actionFor(job)),
     turnRow(job),
+    ...(seller ? [row('Sell some', seller)] : []),
     decisionRow(net, token, report, days, choose),
     share,
     searchRow('Another'),
