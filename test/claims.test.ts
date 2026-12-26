@@ -9,7 +9,7 @@ import crowd from '../evidence/holders.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
 import { toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
-import { isPassed, summary, thousands as count } from '../src/census.ts';
+import { dayAt, isPassed, summary, thousands as count } from '../src/census.ts';
 
 const file = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const text = (path: string) =>
@@ -19,6 +19,8 @@ const text = (path: string) =>
 const page = text('../web/index.html');
 const readme = text('../README.md');
 const security = text('../SECURITY.md');
+const comparison = text('../docs/comparison.md');
+const guide = text('../docs/check-it-yourself.md');
 
 suite('the census', () => {
   const { leaking, promised, largest, websites, bytesRead } = census;
@@ -66,6 +68,27 @@ suite('the census', () => {
       `All ${count(at(1).tokens)} that somebody holds`,
     );
     assert.equal(leaking.length, Number(selling) + others.length);
+  });
+
+  test('is small, and we say how small', () => {
+    const large = leaking.filter(({ holders }) => holders >= 100).length;
+    const [all, many] = [at(1).locked, at(100).locked];
+    // One digit that is not zero. More would sound as if we knew better.
+    const part = (some: number, of: number) => `${Number(((some / of) * 100).toPrecision(1))} %`;
+    says(
+      readme,
+      `${part(leaking.length, all)} of all locked tokens have one, and ${part(large, many)} of those`,
+    );
+    says(
+      comparison,
+      `found ${count(all)} locked tokens that somebody holds`,
+      `call all ${leaking.length} locked`,
+      `would find ${contracts} of them, and miss the ${selling} with an open offer`,
+      `That is ${part(leaking.length, all)} of the locked tokens, and ${large} of the ${count(many)}`,
+      `which is ${part(large, many)}`,
+    );
+    says(guide, `Of ${count(all)} locked tokens more can still be made of ${leaking.length}`);
+    assert.ok(leaking.every(({ ways }) => ways.every(({ way }) => way !== 'allowance')));
   });
 
   test('says how large a pot has to be', () => {
@@ -121,6 +144,11 @@ suite('the run on testnet', () => {
     assert.equal(run.pot, testnet.pot);
     assert.equal(run.warranty.contract, testnet.warranty.contract);
     assert.ok(file('../web/index.html').includes(run.pot));
+    // What testnet ran on that day is what CI builds from the source.
+    assert.deepEqual(run.code, { pot: testnet.wasmHash, warranty: testnet.warranty.wasmHash });
+    const day = dayAt(Date.parse(run.ranAt) / 1000);
+    assert.ok(guide.includes(`On ${day} its sha256 was`));
+    for (const code of Object.values(run.code)) assert.ok(guide.includes(`\`${code}\``));
     for (const contract of [run.pot, run.warranty.contract]) {
       assert.ok(readme.includes(`explorer/testnet/contract/${contract}`));
       assert.ok(readme.includes(`\`${contract}\``));
@@ -132,7 +160,7 @@ suite('the run on testnet', () => {
       ...run.warranty.trades.map(({ what, hash }): [string, string] => [hash, what]),
       ...run.attacks.flatMap(({ id, answers }) =>
         Object.values(answers).flatMap(({ ok, hash }): [string, string][] =>
-          ok && hash ? [[hash, id]] : [],
+          hash ? [[hash, ok ? id : `${id}, refused`]] : [],
         ),
       ),
       [crowd.claim, `claim with ${crowd.holders} holders`],
@@ -140,6 +168,8 @@ suite('the run on testnet', () => {
     const links = readme.matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g);
     const shown = [...links].map(([, hash]) => kept.get(hash!));
     assert.deepEqual(shown, [
+      'BYBOOK: the promise was broken, so the buyer gets 40 XLM back',
+      'claim-allowance, refused',
       'claim-master',
       'claim-allowance',
       'claim-admin',

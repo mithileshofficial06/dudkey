@@ -2,10 +2,27 @@
 
 **"No more of this token will ever be made." Says who?**
 
-Dudkey checks whether a Stellar token can still grow, and lets people put money on the answer no.
-Whoever shows a contract that it can, for example by making 0.0000001 more in front of it, wins that
-money. Somebody who bought the token with a warranty gets most of the price back if this happens in
-time. Nobody has to judge anything: the contracts look and pay.
+With Dudkey a team can put money on that sentence. Whoever shows a contract that more can be made
+takes the money, and whoever has bought the token with a warranty gets most of the price back. Nobody
+has to judge anything: the contracts look and pay. It runs on Stellar's test network.
+
+| Start here                                                                                                                                                                                                                                                                      |                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [See who got paid](https://mithileshofficial06.github.io/dudkey/payout/), ten seconds                                                                                                                                                                                           | A recorded run. Three buyers got 120 of their 150 XLM back, and 100 went to whoever had the proof    |
+| [Do it yourself](https://mithileshofficial06.github.io/dudkey/), five minutes                                                                                                                                                                                                   | Break into a token that was locked the usual way, then lock one for good. Live on testnet, no wallet |
+| [Look up any token](https://mithileshofficial06.github.io/dudkey/token/)                                                                                                                                                                                                        | Who can still make more of it, on mainnet and testnet                                                |
+| [One payout](https://mithileshofficial06.github.io/dudkey/receipt/?3f32bb040f03730362db5d8f572b9a45746db2a3a1cd9f6922b402cd152d0169), and [one refusal](https://mithileshofficial06.github.io/dudkey/receipt/?e6ffafc12820d6bf7208d3ff3e644029710a66cd23245cf89e2589600a172e31) | Receipts say in plain words who got how much from whom, and link to the ledger                       |
+| `npm ci && npm run demo`                                                                                                                                                                                                                                                        | All of it from the command line, with every attack we know. [How to run](#how-to-run)                |
+| [Check it yourself](docs/check-it-yourself.md)                                                                                                                                                                                                                                  | One page of things to try, what should happen, and what is live, recorded or made up                 |
+
+Not audited, not on mainnet, and nobody uses it yet. [What works and what does not](#what-works-and-what-does-not),
+and [the limits](#limits).
+
+[![CI](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml)
+[![Demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
+[![Security](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml)
+
+[![The Dudkey motel after the rain. Letters on the wires say: No more will ever be made. Says who?](docs/motel.jpg)](https://mithileshofficial06.github.io/dudkey/)
 
 1. **Find** who can still make more of a token, on mainnet and testnet. If something may be missing,
    it says so.
@@ -15,18 +32,6 @@ time. Nobody has to judge anything: the contracts look and pay.
 4. **The warranty** sells such a token and keeps a part of the price back for a while. If somebody
    takes the pot in that time, that part goes back to the buyer. If nobody does, to the seller. It
    is the buyer's own money, and never comes out of the pot.
-
-**[Try it in your browser](https://mithileshofficial06.github.io/dudkey/)** (testnet, no wallet) ·
-[Look up any token](https://mithileshofficial06.github.io/dudkey/token/) ·
-[A full run with every transaction](evidence/testnet-run.md) ·
-[The pot contract](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA) ·
-[The warranty](https://stellar.expert/explorer/testnet/contract/CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW)
-
-[![CI](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml)
-[![Demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
-[![Security](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml)
-
-[![The Dudkey motel after the rain. Letters on the wires say: No more will ever be made. Says who?](docs/motel.jpg)](https://mithileshofficial06.github.io/dudkey/)
 
 The page is a motel, and each room is a token. In seven steps you buy a token
 that was locked the usual way, break into it, get your money back, seal a better one, and fail to
@@ -73,9 +78,15 @@ We read the whole mainnet ledger to see how common this is, all 139 million entr
 | **and more can still be made** | **48**: 32 through an offer, 16 because their contract obeys another one, 0 through an allowance | 6                        |
 | Their issuer was deleted       | 15,001                                                                                           | 3,155                    |
 
-So leftovers are rare, and some are there on purpose: an offer can be the original sale, and
-BLND obeys Blend's own contract. But the holders cannot tell. The largest token with an old
+So leftovers are rare: 0.04 % of all locked tokens have one, and 0.2 % of those with a hundred holders
+or more. An open way is not a theft, and some are there on purpose. An offer can be the original sale,
+and BLND obeys Blend's own contract. But the holders cannot tell. (The old allowance in our own runs
+is one that we make ourselves. On mainnet none was left on that day.) The largest token with an old
 offer has 2,498 of them, and 8.4 billion more of it are for sale.
+
+A check that looks only at the issuer would call all 48 locked. [This comparison](docs/comparison.md)
+puts such checks next to Dudkey, on tokens for which we know the truth. It counts wrong answers, and
+also where each of them cannot tell.
 
 ### What a promise is worth
 
@@ -165,19 +176,49 @@ Whoever thinks of another sum names it with `--pot`.
 
 ## Who it is for
 
-**Whoever has to say yes or no to somebody else's token.** An exchange that lists it, a pool that
-lends against it, an app that shows it. They have to look at the lock anyway. A pot turns that into
-something others can rely on: whoever proves them wrong gets paid for it. 2,953 tokens with a
-hundred holders or more have a locked issuer. Of 2,947 nobody can make more, as far as the ledger
-shows. A pot can stand behind each of these, and nobody has to ask its team.
+**A platform that sells new tokens for their teams** is the one we have in mind first. Somebody there
+has to say yes or no each time a team promises a fixed number. They look at the lock anyway. With
+Dudkey they ask one question, and know what to do with each answer:
+
+- Nobody can make more, and enough money says so: sell it, with a warranty.
+- Nobody can make more, but too little money says so: ask the team for the rest.
+- Somebody can make more: turn it down.
+- We could not look everywhere, or not at all: send it to a person.
+
+[This desk](https://mithileshofficial06.github.io/dudkey/example/) does just that. The exchange does not
+exist, but its questions go to testnet each time. It is a page of its own that knows us only by the
+address of `dudkey.js`. Its rules are [thirty lines](examples/listing-desk/next-step.js), and
+`node --test test/example.test.ts` tries each answer.
+
+### An example with numbers
+
+A team sells 10,000 tokens for 50 XLM. 40 of these wait for 30 days, and for a year there are 100 XLM
+in a pot.
+
+|                        | At once                      | Later                                                                         |
+| ---------------------- | ---------------------------- | ----------------------------------------------------------------------------- |
+| The buyer              | pays 50 XLM, gets the tokens | gets 40 XLM back if somebody had a proof in the 30 days, and keeps the tokens |
+| The seller             | gets 10 XLM                  | gets the 40 XLM after 30 days if nobody had one                               |
+| Whoever fills the pot  | puts 100 XLM into it         | gets them back after a year, unless somebody has won them                     |
+| Whoever finds a way in |                              | gets the 100 XLM, whether anybody has bought or not                           |
+
+So 80 % of the price can come back, and 10 XLM never do. The seller waits 30 days for most of the
+money, and nobody does that for nothing. It pays only if more people buy, and **we do not know whether
+they do**. A platform could find out: show the same token with a warranty to one half of its
+visitors and without one to the other, then count who buys and for how much. Until somebody has done
+that, we promise nothing.
+
+### Who else
+
+**Whoever relies on somebody else's token**: a pool that lends against it, an app that shows it.
+Whoever proves them wrong gets paid for it. 2,953 tokens with a hundred holders or more have a locked
+issuer. Of 2,947 nobody can make more, as far as the ledger shows. A pot can stand behind each of
+these, and nobody has to ask its team.
 
 **Teams that are about to lock theirs.** The seal does it in the right order, and leaves their own
 money behind. 436 tokens with a hundred holders or more promise an end while their issuer can go
 on. There are more already of 300 of them, which 73 issuers have made. The other 136, of 95
 issuers, have kept their word so far and could still be sealed.
-
-**Whoever sells a locked token to people who do not know them.** With a warranty the buyer does
-not have to believe them. A part of the price waits until the time is over.
 
 **Whoever holds one.** They see who has promised what, how much money says so, and whether
 somebody has shown it false.
@@ -227,7 +268,8 @@ we kept instead, and says so.
 | Take a pot                                       | yes         | yes            | yes                   |
 | Every attack we know                             |             | yes            |                       |
 | Buy with a warranty, and get the money back      | yes         | yes            | yes                   |
-| Sell with a warranty                             |             | yes            | yes                   |
+| Sell with a warranty                             | yes         | yes            | yes                   |
+| See who got how much in a transaction            | yes         |                | yes                   |
 
 ### Your own token
 
@@ -362,17 +404,17 @@ The last one it leaves to the buyer.
 
 ## What works and what does not
 
-| What                                | How it stands                                                                                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Seal, pot, claims, refund, warranty | Work on testnet, contracts `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` and `CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW` |
-| Scanner, pages, badges              | Work for mainnet and testnet                                                                                                                         |
-| Warranty on the page                | In the motel, from the purchase to the money back. To sell your own token with one, use the command line                                             |
-| Signing with a wallet               | Tested with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself                                        |
-| Signing elsewhere                   | The page takes a transaction that one or several people have signed in other places                                                                  |
-| Count of mainnet                    | Every Sunday, on GitHub. The page shows the latest one                                                                                               |
-| Reset of testnet                    | The demo and the page put the contracts back when they need them                                                                                     |
-| Audit                               | None. `seal` refuses mainnet until there is one                                                                                                      |
-| Users                               | None yet                                                                                                                                             |
+| What                                | How it stands                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seal, pot, claims, refund, warranty | Work on testnet, [the pot](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA) is `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` and [the warranty](https://stellar.expert/explorer/testnet/contract/CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW) is `CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW` |
+| Scanner, pages, badges              | Work for mainnet and testnet                                                                                                                                                                                                                                                                                                                                                                    |
+| Warranty on the page                | From the offer to the payout. A sale has a link, and whoever opens it can buy, see how it stands, and have it paid out                                                                                                                                                                                                                                                                          |
+| Signing with a wallet               | Tested with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself                                                                                                                                                                                                                                                                                   |
+| Signing elsewhere                   | The page takes a transaction that one or several people have signed in other places                                                                                                                                                                                                                                                                                                             |
+| Count of mainnet                    | Every Sunday, on GitHub. The page shows the latest one                                                                                                                                                                                                                                                                                                                                          |
+| Reset of testnet                    | The demo and the page put the contracts back when they need them                                                                                                                                                                                                                                                                                                                                |
+| Audit                               | None. `seal` refuses mainnet until there is one                                                                                                                                                                                                                                                                                                                                                 |
+| Users                               | None yet                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Limits
 
@@ -399,7 +441,7 @@ The last one it leaves to the buyer.
 
 [SECURITY.md](SECURITY.md) says who could cheat whom, and what we did about it.
 
-## What was there before
+## What was there before, and when to take that
 
 Others in this hackathon look at the same weakness. We read their code or their documents on
 25 December 2026. These three are the closest:
@@ -466,10 +508,11 @@ npm run build:contract    # needs the Stellar CLI
 
 CI builds both contracts on every push and stops if the code on testnet is not exactly that. It also
 sends three visitors through the page: one with a mouse, one with a finger on a phone, and one with
-a keyboard and without 3D. Two more come on a bad line, one of whom cannot wait and the other goes
-on without the motel. Another two go back, or load the page again halfway, and for one the graphics
-card forgets the motel. Every day somebody goes through the published page on testnet, and then asks
-the ledger whether it says the same.
+a keyboard and without 3D. Two look at who got paid and open the receipts. Two more come on a bad line,
+one of whom cannot wait and the other goes on without the motel. Another two go back, or load the page
+again halfway, and for one the graphics card forgets the motel. Every day somebody goes through the
+published page on testnet, sells and buys with a warranty, and then asks the ledger whether it says
+the same.
 Every week, machines play random histories against the contracts, plant mistakes in them to see
 whether a test notices, and look for known bugs. Here is
 [what was tried, and what came of it](SECURITY.md#what-was-tried).
@@ -484,10 +527,14 @@ whether a test notices, and look for known bugs. Here is
 | [src/find.ts](src/find.ts), [src/seal.ts](src/seal.ts)         | The scanner and the seal                                           |
 | [src/attacks.ts](src/attacks.ts), [src/demo.ts](src/demo.ts)   | Every attack, and the run that tries them all                      |
 | [src/market.ts](src/market.ts), [src/decide.ts](src/decide.ts) | What a thief could get, and yes or no about a token                |
+| [src/money.ts](src/money.ts)                                   | Which money behind a token counts, for everybody who asks          |
+| [src/receipt.ts](src/receipt.ts), [src/story.ts](src/story.ts) | Who got how much, and how a sale stands                            |
 | [src/cli.ts](src/cli.ts), [src/commands](src/commands)         | The command line                                                   |
 | [web](web)                                                     | The page. It uses the same code in `src/`, and draws with three.js |
 | [web/scene](web/scene)                                         | The motel, modelled and lit in Blender by script                   |
 | [scripts/census.ts](scripts/census.ts)                         | The count of the whole ledger                                      |
+| [examples](examples/listing-desk)                              | A site of somebody else that uses `dudkey.js`                      |
+| [evidence](evidence)                                           | The last run that we kept, with a receipt for each transaction     |
 | [test](test)                                                   | Tests that need no network                                         |
 | [test/page](test/page/visit.test.ts)                           | The visitors that go through the page in a real browser            |
 
