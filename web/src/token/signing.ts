@@ -4,20 +4,35 @@ import type { Transaction } from '@stellar/stellar-sdk';
 import type { Net } from '../../../src/network.ts';
 import { Signatures } from '../../../src/signatures.ts';
 import { shorten } from '../../../src/shorten.ts';
-import { copied, el } from '../parts.ts';
+import { copied, el, hold } from '../parts.ts';
 import * as wallet from './wallet.ts';
 
-/** The panel appears in `place` each time somebody has to sign, and goes away afterwards. */
-export function askIn(place: HTMLElement, net: Net, what: string) {
-  return async (transaction: Transaction): Promise<void> => {
+const ONCE_MORE =
+  'Somebody else was faster at the same contract, so that one did not go through, and only its fee was paid. Please sign once more. ';
+const SIGNED = 'Signed. The network needs about five seconds, and a minute or two if it is busy.';
+
+/**
+ * The panel appears in `place` each time somebody has to sign, and goes away afterwards. `tell`
+ * writes down what is going on, and that is nothing while everything waits for a signature.
+ */
+export function askIn(
+  place: HTMLElement,
+  net: Net,
+  what: string | ((transaction: Transaction) => string),
+  tell: (what: string) => void = () => {},
+) {
+  return async (transaction: Transaction, again = false): Promise<void> => {
     const account = await net.account(transaction.source);
     if (!account) throw new Error('That account does not exist');
     const round = new Signatures(transaction, account);
+    const words = typeof what === 'string' ? what : what(transaction);
+    tell('');
     try {
-      await collect(place, net, round, what);
+      await collect(place, net, round, again ? `${ONCE_MORE}${words}` : words);
     } finally {
       place.replaceChildren();
     }
+    tell(SIGNED);
   };
 }
 
@@ -50,7 +65,7 @@ function collect(place: HTMLElement, net: Net, round: Signatures, what: string):
 
     const byWallet = el('button', { className: 'arrow', type: 'button' }, 'Sign with Varial');
     byWallet.onclick = async () => {
-      byWallet.disabled = true;
+      const free = hold(byWallet);
       said.textContent = 'Look at your wallet.';
       try {
         const address = await wallet.connect(net);
@@ -64,7 +79,7 @@ function collect(place: HTMLElement, net: Net, round: Signatures, what: string):
       } catch (error) {
         said.textContent = `${(error as Error).message}.`;
       }
-      byWallet.disabled = false;
+      free();
     };
 
     const elsewhere = el('button', { className: 'plain', type: 'button' }, 'Sign it elsewhere');

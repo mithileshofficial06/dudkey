@@ -108,6 +108,32 @@ suite('what the scanner cannot know', () => {
     assert.equal((await look(room)).complete, false);
   });
 
+  test('nobody searches the days after a lock, which can have no new allowance', async () => {
+    const room = new Pretend();
+    room.getHealth = async () => ({ oldestLedger: 4_960_000, latestLedger: 5_000_000 });
+    let lists = 0;
+    const { getEvents } = room;
+    room.getEvents = async () => {
+      lists++;
+      return getEvents.call(room);
+    };
+    /** How many lists of events somebody asks for, each of 10,000 ledgers. */
+    const asked = async () => {
+      lists = 0;
+      await look(room);
+      return lists;
+    };
+    assert.equal(await asked(), 4);
+    room.signers.clear();
+    room.touched = 4_975_000;
+    assert.equal(await asked(), 2);
+    room.touched = 4_950_000;
+    assert.equal(await asked(), 0, 'all that is on record happened after the lock');
+    room.touched = 4_975_000;
+    room.network.census = { ...COUNT, ledger: 4_975_000 };
+    assert.equal(await asked(), 0, 'the census has read all that there was at the lock');
+  });
+
   test('an old allowance shows up if the census knows of it', async () => {
     const room = new Pretend();
     const partner = Keypair.random().publicKey();

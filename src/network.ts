@@ -84,8 +84,11 @@ export interface Prepared {
 export interface Party {
   address: string;
   keys: Keypair[];
-  /** Has somebody else sign too, such as a wallet. Adds the signatures to the transaction. */
-  ask?: ((transaction: Transaction) => Promise<void>) | undefined;
+  /**
+   * Has somebody else sign too, such as a wallet. Adds the signatures to the transaction. `again`
+   * means that they have signed one already, and that somebody else was faster.
+   */
+  ask?: ((transaction: Transaction, again?: boolean) => Promise<void>) | undefined;
   /** Signs contract calls in its place. Since Protocol 27 accounts that are contracts allow it. */
   delegate?: Party;
 }
@@ -123,14 +126,32 @@ const SECONDS_TO_LAND = 60;
 const SECONDS_TO_SIGN = 60 * 60;
 /** Servers forget a transaction that found no room in a few ledgers. */
 const SECONDS_TO_SEND_AGAIN = 25;
+/** How long we look for one that the network refuses by now. It may have arrived before. */
+const SECONDS_TO_SHOW_UP = 20;
+/** How long nobody may answer after we have sent something, before we stop asking. */
+const SECONDS_OF_SILENCE = 60;
 /** How often a call may find that others were faster. Only one of them gets through per ledger. */
 const OVERTAKEN = 10;
 /** How long a signature inside a contract call stays valid. */
 const LEDGERS_TO_SIGN = 100;
 /** What fetch says when nobody answers. Each browser has its own words for it. */
 const UNANSWERED = /failed to fetch|fetch failed|load failed|network ?error/i;
+/** Nobody has sent this transaction. A server that is asked for it says what time it is. */
+const NEVER_SENT = '0'.repeat(64);
 /** Trial runs that only read need a source account, but not a real one. */
 const NOBODY = 'GAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAWHF';
+
+/**
+ * The SDK sends its name with every question. Some servers turn a browser away for that, and then
+ * a page would have no second server when it needs one.
+ */
+function serverAt(url: string): rpc.Server {
+  const server = new rpc.Server(url);
+  // Its client holds on to this very object, so another one in its place would change nothing.
+  const headers = server.httpClient.defaults.headers as Record<string, string>;
+  for (const name of Object.keys(headers)) delete headers[name];
+  return server;
+}
 
 export class Net {
   readonly network: Network;
@@ -144,8 +165,9 @@ export class Net {
   /** How many servers have refused to answer so far. */
   #turn = 0;
   /**
-   * The ledger with our last transaction. Several servers can share one address, and not all
-   * of them are equally far. One that has not got there yet would tell us old news.
+   * The newest ledger that we know of: the one with our last transaction, or the last that `now`
+   * has seen. Several servers can share one address, and not all of them are equally far. One that
+   * has not got there yet would tell us old news.
    */
   #since = 0;
   /** The last transaction of each account. An account can only have one under way. */
@@ -153,7 +175,7 @@ export class Net {
 
   constructor(network: Network) {
     this.network = network;
-    this.server = new rpc.Server(network.rpc[0]);
+    this.server = serverAt(network.rpc[0]);
   }
 
   /**
@@ -162,12 +184,13 @@ export class Net {
    * old news is an error in the end, never an answer.
    */
   async ask<T>(question: (server: rpc.Server) => Promise<T>, since = 0): Promise<T> {
+    const oldest = Math.max(since, this.#since);
     for (let attempt = 1; ; attempt++) {
       const turn = this.#turn;
       let failure: Error;
       try {
         const answer = await this.#soonest(question);
-        if (ledgerOf(answer) >= Math.max(since, this.#since)) return answer;
+        if (ledgerOf(answer) >= oldest) return answer;
         failure = new Error('The network lags behind. Try again in a minute');
       } catch (error) {
         // The SDK throws what the server said, and that is not always an Error.
@@ -213,7 +236,7 @@ export class Net {
 
   #nextServer(turn: number): rpc.Server {
     const { rpc: servers } = this.network;
-    return new rpc.Server(servers[(turn + 1) % servers.length]!);
+    return serverAt(servers[(turn + 1) % servers.length]!);
   }
 
   /** What the network keeps about an account. Nothing, if there is none. */
@@ -242,7 +265,7 @@ export class Net {
         let prepared = await this.sign(await this.prepare(from.address, operation), others);
         // Checking real signatures costs more than the first trial run knew.
         if (others.length > 0) prepared = await this.prepare(from.address, prepared.operation);
-        const answer = await this.#land(from, prepared);
+        const answer = await this.#land(attempt > 1 ? askedAgain(from) : from, prepared);
         // Somebody else changed the ledger since the trial run, so the call went
         // for something it had not announced.
         const outdated = !answer.ok && answer.said.includes('outside of the footprint');
@@ -299,10 +322,20 @@ export class Net {
     }
   }
 
-  /** The newest ledger, and when it was closed. Pots go by this clock, not by ours. */
+  /**
+   * The newest ledger, and when it was closed. Pots go by this clock, not by ours. Whatever is
+   * asked after this gets no older answer.
+   */
   async now(): Promise<{ ledger: number; time: number }> {
-    const { sequence, closeTime } = await this.ask((server) => server.getLatestLedger());
-    return { ledger: sequence, time: Number(closeTime) || Math.floor(Date.now() / 1000) };
+    const { latestLedger: ledger, latestLedgerCloseTime } = await this.ask(async (server) => {
+      // `getLatestLedger` says it too, but brings all of that ledger along, up to three megabytes.
+      const answer = await server.getTransaction(NEVER_SENT);
+      if (Number(answer.latestLedgerCloseTime)) return answer;
+      // Our own clock in its place would make old news look new.
+      throw new Error('The network does not say what time it is');
+    });
+    this.#since = Math.max(this.#since, ledger);
+    return { ledger, time: Number(latestLedgerCloseTime) };
   }
 
   async ledger(): Promise<number> {
@@ -316,7 +349,7 @@ export class Net {
   }
 
   /** The page for a transaction, account, token or contract in a public explorer. */
-  link(kind: 'tx' | 'account' | 'asset' | 'contract', id: string): string {
+  link(kind: 'tx' | 'account' | 'asset' | 'contract' | 'liquidity-pool', id: string): string {
     return `${this.network.explorer}/${kind}/${id}`;
   }
 
@@ -380,6 +413,7 @@ export class Net {
   ): Promise<Answer> {
     for (const key of [...keys, ...others]) transaction.sign(key);
     await ask?.(transaction);
+    const hash = toHex(transaction.hash());
     // It cannot land any more once its time is over.
     let deadline = Number(transaction.timeBounds!.maxTime) * 1000;
     let missing = 'the transaction was dropped';
@@ -387,7 +421,7 @@ export class Net {
     let lost = ask !== undefined;
     for (;;) {
       let asked = 0;
-      const sent = await this.ask(async (server) => {
+      const sending = this.ask(async (server) => {
         // While one server is still thinking, another one can already see what it did.
         if (asked++ > 0) lost = true;
         const answer = await server
@@ -400,6 +434,9 @@ export class Net {
         // A server that lags behind can take it all the same. Only its refusal does not count.
         return isTaken(answer) ? { ...answer, latestLedger: undefined } : answer;
       });
+      const sent = await sending.catch((error: unknown) => {
+        throw lost ? new Unheard(hash, error) : error;
+      });
       if (isTaken(sent)) break;
       if (sent.status === 'ERROR') {
         const said = word(sent.errorResult?.result);
@@ -409,26 +446,40 @@ export class Net {
         deadline = Date.now();
         break;
       }
-      if (Date.now() > deadline) return { ok: false, said: 'the network is busy' };
+      if (Date.now() > deadline) {
+        if (!lost) return { ok: false, said: 'the network is busy' };
+        missing = 'the network is busy';
+        break;
+      }
       await sleep(1500);
     }
-    const hash = toHex(transaction.hash());
     let sentAt = Date.now();
+    const patient = sentAt + SECONDS_OF_SILENCE * 1000;
     for (;;) {
-      const found = await this.#fate(hash);
-      if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      const found = await this.#fate(hash).catch((error: unknown) => {
+        // The line may be back in a moment, and what is on its way does not need us.
+        if (Date.now() > patient) throw new Unheard(hash, error);
+        return undefined;
+      });
+      if (found?.status === rpc.Api.GetTransactionStatus.SUCCESS) {
         const value = found.returnValue && scValToNative(found.returnValue);
         return { ok: true, hash, said: 'success', value };
       }
-      if (found.status === rpc.Api.GetTransactionStatus.FAILED) {
-        const said = refusal(found.diagnosticEventsXdr ?? []) ?? word(found.resultXdr.result);
-        return { ok: false, hash, said };
+      if (found?.status === rpc.Api.GetTransactionStatus.FAILED) {
+        return { ok: false, hash, said: whyFailed(found) };
       }
-      if (Date.now() > deadline + 10_000) return { ok: false, said: missing };
+      // Only a network that answers can say that it is not there.
+      if (found && Date.now() > deadline + 10_000) return { ok: false, said: missing };
       if (Date.now() > sentAt + SECONDS_TO_SEND_AGAIN * 1000) {
         sentAt = Date.now();
         // Sending it twice does no harm, and what matters is what the ledger says.
-        await this.server.sendTransaction(transaction).catch(() => {});
+        const sent = await this.server.sendTransaction(transaction).catch(() => undefined);
+        if (sent?.status === 'ERROR') {
+          // Its number is used up, or its time is over. If it is not on the ledger soon, it never
+          // will be. What a wallet signs would be good for an hour, and nobody waits that long.
+          missing = word(sent.errorResult?.result);
+          deadline = Math.min(deadline, sentAt + SECONDS_TO_SHOW_UP * 1000);
+        }
       }
       await sleep(1000);
     }
@@ -472,14 +523,17 @@ export class Net {
   }
 }
 
+/** Somebody who signs by hand should hear why they are asked a second time. */
+function askedAgain(from: Party): Party {
+  const { ask } = from;
+  return ask ? { ...from, ask: (transaction) => ask(transaction, true) } : from;
+}
+
 const isTaken = ({ status }: { status: string }) => status === 'PENDING' || status === 'DUPLICATE';
 
 /** The ledger that an answer is from. Some do not say, and then it does not matter. */
-function ledgerOf(answer: unknown): number {
-  type Dated = { latestLedger?: number; sequence?: number };
-  const { latestLedger, sequence = Infinity } = Object(answer) as Dated;
-  return latestLedger ?? sequence;
-}
+const ledgerOf = (answer: unknown): number =>
+  (Object(answer) as { latestLedger?: number }).latestLedger ?? Infinity;
 
 /** Where the network stores an account. */
 export function accountKey(address: string): xdr.LedgerKey {
@@ -489,6 +543,19 @@ export function accountKey(address: string): xdr.LedgerKey {
 
 /** The network would not carry out the call. */
 export class Refused extends Error {}
+
+/**
+ * Something was sent, and nobody has answered since. It may be on the ledger, or still get there.
+ * So whoever hears this must not say that nothing has happened.
+ */
+export class Unheard extends Error {
+  readonly hash: string;
+
+  constructor(hash: string, cause: unknown) {
+    super('It was sent, but the network gave no answer, so it may have gone through', { cause });
+    this.hash = hash;
+  }
+}
 
 export function invoke(contract: string, name: string, ...args: xdr.ScVal[]): xdr.Operation {
   return Operation.invokeContractFunction({ contract, function: name, args });
@@ -577,6 +644,10 @@ function roomier({ operation, trial }: Prepared): Prepared {
 }
 
 /** Finds why a contract call failed: the first error is where it started. */
+/** Why the network would not do what is on its ledger, in its own words. */
+export const whyFailed = (found: rpc.Api.GetFailedTransactionResponse): string =>
+  refusal(found.diagnosticEventsXdr ?? []) ?? word(found.resultXdr.result);
+
 function refusal(events: xdr.DiagnosticEvent[]): string | undefined {
   for (const { event } of JSON.parse(JSON.stringify(events))) {
     const { topics, data } = event.body.v0;

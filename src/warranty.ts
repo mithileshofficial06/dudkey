@@ -6,6 +6,8 @@
 
 import type { Asset, xdr } from '@stellar/stellar-sdk';
 import { type Answer, type Net, type Party, deploy, invoke, val, xlmContract } from './network.ts';
+import { judgeAll } from './money.ts';
+import { DAY } from './plan.ts';
 import { type Pot, potContract } from './pot.ts';
 import { contractOf } from './token.ts';
 
@@ -93,28 +95,65 @@ export async function readSale(net: Net, number: number): Promise<Sale | undefin
   return { seller, token, pot, buyer: buyer ?? undefined, until: Number(until), ...terms, time };
 }
 
-/** What the contract means by its numbers. The first one is from the token's contract. */
+/** How long a warranty is. */
+export function timeInWords(seconds: number): string {
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} minutes`;
+  if (seconds < DAY) return `${Math.round(seconds / 3600)} hours`;
+  const days = Math.round(seconds / DAY);
+  return days === 1 ? '1 day' : `${days} days`;
+}
+
+/** What contracts mean by their numbers: those of tokens, then the pot, then the warranty. */
 const REFUSALS: Record<string, string> = {
+  6: 'This account does not exist on the network yet. It needs some XLM first',
   10: 'This account does not own enough for that',
+  13: 'This account has none of that token',
+  103: 'The contract of this token obeys somebody other than its issuer',
+  104: 'A pot needs some XLM',
+  105: 'A pot has to stay for a while',
+  106: 'The issuer is locked, so it could never use the money that it gets back',
+  107: 'There is no such pot',
+  108: 'Somebody has won it already, or it went back',
+  109: 'It cannot go back before its time is over',
+  110: 'That does not show that more can be made',
   201: 'There must be something to sell, and some of its price has to stay back for a while',
   202: 'There is no such pot',
   203: 'The pot behind it is closed',
   204: 'The pot behind it ends before the warranty would',
-  205: 'The promise allows for more units than that',
+  205: 'The promise allows for more than that',
   206: 'The issuer would have to approve this buyer first, and it is locked',
   207: 'There is no such sale, or it is over',
   208: 'Somebody has bought it already',
   209: 'Nobody has bought it yet, or the warranty is not over',
 };
 
+/** What the network says about a transaction that it does not even look into. */
+const TURNED_AWAY: Record<string, string> = {
+  tx_bad_seq: 'The account has sent something else meanwhile. Try it again',
+  tx_too_late: 'The network took too long, and nothing was changed. Try it again',
+  tx_insufficient_balance: 'The account has not enough XLM for the fee',
+  tx_insufficient_fee: 'The network is busy, and nothing was changed. Try it again in a minute',
+  'the network is busy': 'The network is busy, and nothing was changed. Try it again in a minute',
+  'the transaction was dropped':
+    'The network has dropped it, and nothing was changed. Try it again',
+};
+
 /** Why a call was refused, in our words if we have some and else in those of the network. */
 export const whyNot = ({ said }: Pick<Answer, 'said'>): string =>
-  REFUSALS[/\(contract (\d+)\)/.exec(said)?.[1] ?? ''] ?? said;
+  REFUSALS[/\(contract (\d+)\)/.exec(said)?.[1] ?? ''] ?? TURNED_AWAY[said] ?? said;
 
-/** The pot that covers a warranty of so many seconds, with the most money in it. */
-export function potFor(pots: Pot[], supply: bigint, now: number, time: number): number | undefined {
-  const good = pots.flatMap((pot, number) =>
-    pot.state === 'open' && pot.most >= supply && pot.ends >= now + time ? [{ pot, number }] : [],
-  );
+/**
+ * The pot that a warranty of so many seconds can rely on: of all that a buyer would accept, the one
+ * with the most money in it, and the older one if two have as much. Without `most`, buyers accept
+ * a promise of about as many units as there are.
+ */
+export function potFor(
+  pots: Pot[],
+  supply: bigint,
+  now: number,
+  time: number,
+  most?: bigint,
+): number | undefined {
+  const good = judgeAll({ pots, supply, time: now }, { time, most }).filter(({ flaw }) => !flaw);
   return good.sort((a, b) => Number(b.pot.xlm - a.pot.xlm))[0]?.number;
 }

@@ -10,13 +10,23 @@ import { issuerOf } from '../../../src/token.ts';
 
 export type { Plan };
 
+/** Something that is on the ledger, with its transaction. */
+export interface Done {
+  what: string;
+  hash: string;
+}
+
 interface Kept {
   /** The secret of the issuer, if this page made the token. */
   master?: string;
+  /** The secret of whoever has all units of the test token. */
+  holder?: string;
   /** The account that paid for the test token. */
   home?: string;
   /** A seal that somebody started. Without its new key nobody could finish it. */
   plan?: Plan | undefined;
+  /** What came of it so far, for whoever goes on with it. */
+  done?: Done[] | undefined;
 }
 
 const nameOf = ({ network }: Net, token: Asset) =>

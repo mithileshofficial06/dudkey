@@ -6,6 +6,12 @@ export type Stop = (typeof STOPS)[number];
 const isStop = (name: string | undefined): name is Stop =>
   (STOPS as readonly (string | undefined)[]).includes(name);
 
+/** The page starts at the sign if its address names no stop. */
+const placeIn = (hash: string): Stop => {
+  const name = hash.slice(1);
+  return isStop(name) ? name : 'sign';
+};
+
 /** How fast the visitor catches up with the page. */
 const PACE = 5.2;
 
@@ -20,14 +26,15 @@ export class Walk {
   readonly #you = document.querySelector<HTMLElement>('.plan .you')!;
   readonly #links = [...document.querySelectorAll<HTMLAnchorElement>('.plan a')];
   readonly #arrive: (stop: Stop) => void;
+  #noted: ReturnType<typeof setTimeout> | undefined;
 
   /** `arrive` hears about each stop when the visitor gets near it. */
   constructor(arrive: (stop: Stop) => void) {
     this.#arrive = arrive;
     this.#listen();
-    const first = location.hash.slice(1);
-    // The browser restores the scroll position by itself. A link to a stop wins.
-    if (isStop(first)) this.#scrollTo(first);
+    // The address names the stop, also after a reload or on the way back.
+    history.scrollRestoration = 'manual';
+    this.#scrollTo(placeIn(location.hash));
     this.at = this.#goal;
   }
 
@@ -46,8 +53,14 @@ export class Walk {
   }
 
   go(stop: Stop): void {
+    this.#note(stop);
     this.#scrollTo(stop);
-    history.replaceState(null, '', `#${stop}`);
+  }
+
+  /** Each stop is a page of its own for the Back button of the browser. */
+  #note(stop: Stop): void {
+    clearTimeout(this.#noted);
+    if (stop !== placeIn(location.hash)) history.pushState(null, '', `#${stop}`);
   }
 
   /** One frame. */
@@ -80,6 +93,9 @@ export class Walk {
         else link.removeAttribute('aria-current');
       });
       this.#arrive(this.near);
+      // A finger may pass several stops. Only the one where it rests counts.
+      clearTimeout(this.#noted);
+      this.#noted = setTimeout(() => this.#note(this.near), 600);
     }
   }
 
@@ -114,6 +130,11 @@ export class Walk {
   }
 
   #listen(): void {
+    addEventListener('popstate', () => {
+      clearTimeout(this.#noted);
+      this.#scrollTo(placeIn(location.hash));
+    });
+
     document.addEventListener('click', (event) => {
       const link = (event.target as Element).closest<HTMLElement>('[data-go]');
       if (!link || !isStop(link.dataset.go)) return;

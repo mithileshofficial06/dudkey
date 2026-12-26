@@ -3,6 +3,7 @@
 import { type Asset, Keypair } from '@stellar/stellar-sdk';
 import potCode from '../../artifacts/dudkey_pot.wasm?url';
 import warrantyCode from '../../artifacts/dudkey_warranty.wasm?url';
+import { USUAL_DAYS } from '../../src/decide.ts';
 import {
   type Answer,
   MAINNET,
@@ -25,33 +26,50 @@ export const TEST = brisk(TESTNET);
 
 let main: Promise<Net> | undefined;
 
-/** Mainnet, with what the last count found out, unless that does not arrive. */
+/** Mainnet, with what the last count found out. If that does not arrive, the next one asks again. */
 export function mainnet(): Promise<Net> {
-  main ??= lastCount()
-    .then((census) => ({ ...MAINNET, census }))
-    .catch(() => MAINNET)
-    .then(brisk);
+  main ??= lastCount().then(
+    (census) => brisk({ ...MAINNET, census }),
+    () => {
+      main = undefined;
+      return brisk(MAINNET);
+    },
+  );
   return main;
 }
 
 type Name = Network['name'];
 
 /**
- * What the address of a page asks for: ?CODE-ISSUER, then the network if it matters, then
- * everybody who may have an old allowance: ?CODE-ISSUER&testnet&spender=G...
+ * What the address of a page asks for: ?CODE-ISSUER, then the network if it matters, for how many
+ * days money has to stay if that is not the usual time, and everybody who may have an old
+ * allowance: ?CODE-ISSUER&testnet&days=7&spender=G...
  */
-export function asked(): { text: string; network: Name | undefined; spenders: string[] } {
+export function asked(): {
+  text: string;
+  network: Name | undefined;
+  days: number;
+  spenders: string[];
+} {
   const query = new URLSearchParams(location.search);
   const [text = ''] = query.keys();
   const network = (['testnet', 'mainnet'] as const).find((name) => query.has(name));
-  return { text, network, spenders: query.getAll('spender') };
+  const days = Number(query.get('days'));
+  const known = Number.isInteger(days) && days >= 1 && days <= 3650;
+  return { text, network, days: known ? days : USUAL_DAYS, spenders: query.getAll('spender') };
 }
 
 /** An address that asks for the same token again, on the same network. */
-export const addressOf = (token: Asset, network: Name, spenders: string[] = []) =>
+export const addressOf = (
+  token: Asset,
+  network: Name,
+  spenders: string[] = [],
+  days = USUAL_DAYS,
+) =>
   `?${[
     `${token.getCode()}-${issuerOf(token)}`,
     network,
+    ...(days === USUAL_DAYS ? [] : [`days=${days}`]),
     ...spenders.map((spender) => `spender=${spender}`),
   ].join('&')}`;
 

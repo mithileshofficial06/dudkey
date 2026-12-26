@@ -241,6 +241,9 @@ html {
 .row a:not(.arrow) {
   color: var(--link);
 }
+.whole {
+  overflow-wrap: anywhere;
+}
 .row a:not(.arrow):hover {
   color: var(--red);
 }
@@ -279,6 +282,10 @@ html {
 .pot + .pot {
   margin-top: 1em;
 }
+/* What one can do with it stands a little apart from what it is. */
+.pot > div {
+  margin-top: 0.7em;
+}
 .note {
   padding: 2em 2.1em;
 }
@@ -292,6 +299,9 @@ html {
   display: grid;
   gap: 0.3em;
   margin-top: 0.4em;
+}
+.rules ~ .small {
+  margin-top: 0.6em;
 }
 .rules li {
   display: flex;
@@ -307,13 +317,94 @@ html {
   background: var(--coral);
   transform: rotate(45deg);
 }
-.rules .ok::before {
+.rules .ok::before,
+.tokens .fine::before {
   width: 0.8em;
   height: 0.66em;
   margin: 0 -0.02em;
   background: #1f6b67;
   clip-path: polygon(0 52%, 16% 34%, 38% 60%, 84% 0, 100% 14%, 40% 100%);
   transform: none;
+}
+/* Money, as long as it is large. */
+.bar {
+  display: flex;
+  gap: 3px;
+}
+.bar li {
+  flex: 1 1 0;
+  min-width: 7.2em;
+  padding: 0.5em 0.7em 0.55em;
+  background: var(--ink);
+  color: var(--cream);
+  font-size: 0.86em;
+  line-height: 1.25;
+}
+.row .bar b {
+  display: block;
+  font:
+    400 1.9em / 1 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.02em;
+  color: inherit;
+}
+.row .bar a {
+  color: inherit;
+  text-decoration-color: currentcolor;
+}
+.row .bar a:hover {
+  color: var(--ink);
+  background: var(--cream);
+}
+/* Four of them have to stand side by side on a phone as well. */
+@media (max-width: 560px) {
+  .bar li {
+    min-width: 0;
+    padding: 0.45em 0.42em 0.5em;
+    font-size: 0.8em;
+    letter-spacing: 0;
+  }
+  .row .bar b {
+    font-size: 1.75em;
+    letter-spacing: 0;
+  }
+}
+.bar .stays {
+  background: #1f6b67;
+}
+.bar .back {
+  background: var(--red);
+}
+/* Each sale is as long as its time was, and a mark says when the proof came. */
+.clock > p {
+  margin: 0.5em 0 0.35em calc(var(--proof) * 100%);
+  line-height: 1;
+}
+.clock li + li {
+  margin-top: 0.75em;
+}
+.clock li > i {
+  position: relative;
+  display: block;
+  height: 0.8em;
+  margin-bottom: 0.3em;
+  background:
+    linear-gradient(currentcolor, currentcolor) calc(var(--from) * 100%) 0 /
+      calc((var(--to) - var(--from)) * 100%) 100% no-repeat,
+    linear-gradient(rgb(36 28 20 / 0.28), rgb(36 28 20 / 0.28)) 0 50% / 100% 1px no-repeat;
+}
+.clock .stays > :is(i, b) {
+  color: #1f6b67;
+}
+.clock .back > i {
+  color: var(--red);
+}
+.clock i i {
+  position: absolute;
+  inset-block: -0.3em;
+  left: calc(var(--proof) * 100%);
+  width: 3px;
+  background: var(--ink);
 }
 .keys li {
   display: grid;
@@ -332,11 +423,11 @@ html {
 .keys .small {
   margin-top: 0.15em;
 }
-.row ul:not(.keys, .leaks, .log, .rules) li {
+.row ul:not(.keys, .leaks, .log, .rules, .bar, .board) li {
   padding-left: 1.1em;
   text-indent: -1.1em;
 }
-.row ul:not(.keys, .leaks, .log, .rules) li::before {
+.row ul:not(.keys, .leaks, .log, .rules, .bar, .board) li::before {
   content: '';
   display: inline-block;
   width: 0.5em;
@@ -370,6 +461,9 @@ html {
 }
 .stamp.good {
   color: #1f6b67;
+}
+.stamp.open {
+  color: #6a5f4c;
 }
 @keyframes stamp {
   from {
@@ -451,6 +545,36 @@ textarea:focus-visible {
 .terms > * + * {
   margin-top: 0.8em;
 }
+/* Each line has a link at its end, and a finger needs 24 pixels for one. */
+.log li {
+  padding-block: 0.1em;
+}
+/* It gets the focus after something has changed, so that it is read out. Nobody can press it. */
+#headline:focus {
+  outline: none;
+}
+
+/* Whoever picks their own colours sees none of ours, so the parts need a line around them. */
+@media (forced-colors: active) {
+  .bar li {
+    border: 1px solid;
+  }
+}
+
+/* What somebody is about to sign, set apart like the text of a contract. */
+.deed {
+  border: 1px solid var(--rule);
+  padding: 0.7em 0.9em 0.8em;
+  overflow-wrap: anywhere;
+}
+.deed ul {
+  margin: 0.4em 0 0;
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+.deed li + li {
+  margin-top: 0.35em;
+}
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -461,6 +585,9 @@ fieldset {
   padding: 0;
   border: 0;
 }
+legend {
+  padding: 0;
+}
 fieldset label {
   display: flex;
   gap: 0.6em;
@@ -469,6 +596,43 @@ fieldset label {
   font-size: 1em;
   color: var(--ink);
 }
+/* Nothing that one can press is smaller than 24 pixels. */
+fieldset label,
+.risk {
+  min-height: 24px;
+}
+summary,
+.plain,
+.leaks a {
+  padding-block: 0.2em;
+  min-height: 24px;
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5em;
+}
+.risk {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+  color: var(--ink);
+}
+summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+summary:hover {
+  color: var(--red);
+}
+details > * + * {
+  margin-top: 1em;
+}
+input[type='checkbox'],
 input[type='radio'] {
   appearance: none;
   flex: none;
@@ -478,6 +642,10 @@ input[type='radio'] {
   border: 1.5px solid var(--ink);
   transform: rotate(45deg);
 }
+input[type='checkbox'] {
+  transform: none;
+}
+input[type='checkbox']:checked,
 input[type='radio']:checked {
   background: var(--coral);
   box-shadow: inset 0 0 0 2px var(--paper);
@@ -489,7 +657,7 @@ input[type='radio']:checked {
   gap: 0.6em 1.2em;
 }
 .plain {
-  padding: 0;
+  padding-inline: 0;
   border: 0;
   background: none;
   color: var(--link);
@@ -523,7 +691,8 @@ input[type='radio']:checked {
 .log:empty {
   display: none;
 }
-.log + .choices {
+.log + .choices,
+label + .choices {
   margin-top: 0.8em;
 }
 
@@ -543,6 +712,18 @@ input[type='radio']:checked {
   color: #3a3f3c;
 }
 
+/* A whole list: each name leads to its page, and the answer stands next to it. */
+.tokens li > :nth-child(1) {
+  flex: none;
+  width: 7em;
+}
+.tokens li > :nth-child(2) {
+  overflow-wrap: anywhere;
+}
+.tokens .unread::before {
+  background: var(--dots);
+}
+
 .leaks {
   font-size: 0.92em;
 }
@@ -555,6 +736,40 @@ input[type='radio']:checked {
 }
 .leaks a {
   overflow-wrap: anywhere;
+}
+
+/* The board behind the desk, with a hook for each token. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.2em, 1fr));
+  gap: 0.6em 0.2em;
+}
+.board a {
+  display: block;
+  text-align: center;
+  font-size: 0.8em;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.board a:hover {
+  text-decoration: underline;
+}
+.board svg {
+  display: block;
+  height: 4em;
+  margin: 0 auto 0.3em;
+  fill: var(--ink);
+}
+.board .hook {
+  height: 1.6em;
+  stroke: var(--ink);
+  stroke-width: 4;
+  fill: none;
+}
+.board a:hover svg:not(.hook) {
+  fill: var(--red);
 }
 
 /* ---- Fingers ---- */
@@ -570,14 +785,20 @@ input[type='radio']:checked {
   .leaks a {
     padding: 0.3em 0;
   }
-  .copied .plain {
+  .plain,
+  summary,
+  fieldset label,
+  .risk {
     padding-block: 0.6em;
+  }
+  fieldset label {
+    margin-top: 0;
   }
 }
 
-/* ---- Narrow pages: the room above, the sheet below ---- */
+/* ---- Narrow pages: the room above, the sheet below. A phone on its side has no height for that ---- */
 
-@media (max-aspect-ratio: 1/1), (max-width: 860px) {
+@media (max-aspect-ratio: 1/1), (max-width: 860px) and (max-aspect-ratio: 13/10) {
   .photo {
     position: relative;
     inset: auto;
@@ -594,6 +815,11 @@ input[type='radio']:checked {
       radial-gradient(circle at 50% 0, transparent 4.5px, #000 5px) 0 0 / 17px 14px repeat-x,
       linear-gradient(#000 0 0) 0 14px / 100% calc(100% - 14px) no-repeat;
   }
+}
+
+/* ---- And the names of the rows above them, in both cases ---- */
+
+@media (max-aspect-ratio: 1/1), (max-width: 860px) {
   #register {
     background: none;
   }
@@ -632,6 +858,18 @@ input[type='radio']:checked {
   .keys li {
     grid-template-columns: 4.2em 1fr;
     gap: 0.9em;
+  }
+  /* The answer needs all of the width, below the name. */
+  .tokens li {
+    flex-wrap: wrap;
+    gap: 0 0.6em;
+    margin-bottom: 0.3em;
+  }
+  .tokens li > :nth-child(1) {
+    width: calc(100% - 2em);
+  }
+  .tokens li > :nth-child(2) {
+    padding-left: 1.36em;
   }
   .leaks li {
     grid-template-columns: 9em 1fr;

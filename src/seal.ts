@@ -28,6 +28,7 @@ import {
 import type { Answer, Net, Party } from './network.ts';
 import { type Terms, isWiped, openPot, readPots, stands } from './pot.ts';
 import { approve, deployContract, issuerOf, parseToken } from './token.ts';
+import { whyNot } from './warranty.ts';
 
 /** Covers the fees of everything before the lock, and then some. */
 const FEES = 10_000_000n;
@@ -83,6 +84,13 @@ export interface SealOptions {
 export const isSwapped = (signers: Signer[], fresh: string): boolean =>
   signers.some(({ key }) => key === fresh);
 
+/** Nobody can sign for the issuer any more, so there is nothing left to do. */
+export class LockedAlready extends Error {
+  constructor() {
+    super('This issuer is locked already');
+  }
+}
+
 /** Runs the steps one by one, and stops with an error if one is refused. */
 export async function* seal(net: Net, token: Asset, options: SealOptions): AsyncGenerator<Step> {
   if (net.network.name !== 'testnet') {
@@ -97,7 +105,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   yield { step: 'find', ways: found.ways, complete: found.complete };
   mustBeOurs(found.ways);
   const sign = found.ways.find((way) => way.way === 'sign');
-  if (!sign) throw new Error('This issuer is locked already');
+  if (!sign) throw new LockedAlready();
   await canReceive(net, issuer, refundTo);
 
   // After an interrupted run the new key is in place, and the pot may be there too.
@@ -108,9 +116,9 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   if (pot) {
     if (await isWiped(net))
       throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
-    const { time } = await net.now();
-    if (pot.ends <= time) throw new Error('A pot has to stay for a while');
-    if (resumed && (await isFilled(net, token, { ...pot, refundTo }, time))) pot = undefined;
+    const now = await net.now();
+    if (pot.ends <= now.time) throw new Error('A pot has to stay for a while');
+    if (resumed && (await isFilled(net, token, { ...pot, refundTo }, now))) pot = undefined;
   }
   if (pot) {
     if (pot.most !== undefined) await promise(net, token, pot.most);
@@ -312,13 +320,13 @@ async function isFilled(
   net: Net,
   token: Asset,
   asked: Bet & Pick<Terms, 'refundTo'>,
-  now: number,
+  now: { ledger: number; time: number },
 ): Promise<boolean> {
   const issuer = issuerOf(token);
   const pots = await readPots(net, token);
-  const own = pots.filter((pot) => pot.funder === issuer && stands(pot, now));
+  const own = pots.filter((pot) => pot.funder === issuer && stands(pot, now.time));
   if (own.length === 0) return false;
-  const supply = asked.most ?? (await supplyOf(net, token));
+  const supply = asked.most ?? (await supplyOf(net, token, now.ledger));
   const asGood = ({ refundTo, xlm, ends, most }: Terms) =>
     refundTo === asked.refundTo &&
     xlm >= asked.xlm &&
@@ -369,6 +377,7 @@ function remove(key: string): xdr.Operation {
 }
 
 function mustWork(what: string, answer: Answer): Answer {
-  if (!answer.ok) throw new Error(`${what}: ${answer.said}`);
-  return answer;
+  if (answer.ok) return answer;
+  const words = whyNot(answer);
+  throw new Error(words === answer.said ? `${what}: ${words}` : words);
 }

@@ -3,7 +3,8 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import type { Page } from 'playwright-core';
-import { type Guest, KEYBOARD, LAPTOP, LIVE, PHONE, visit } from './guest.ts';
+import lists from '../../data/lists.json' with { type: 'json' };
+import { type Guest, KEYBOARD, LAPTOP, LIVE, PHONE, address, tooSmall, visit } from './guest.ts';
 
 /** Most of this is about words. Without 3D it takes a few seconds. */
 const READER: Guest = { ...KEYBOARD, by: 'mouse' };
@@ -82,7 +83,8 @@ suite('the last stop', { skip: LIVE }, () => {
   test('no link takes the visit away', () =>
     visit('links', READER, async (page) => {
       const same = await page
-        .locator('main a[href]:not([data-go]):not([target="_blank"])')
+        // At the sign nobody has begun one yet.
+        .locator('main a[href]:not([data-go]):not([target="_blank"]):not(#slip-sign *)')
         .allTextContents();
       assert.deepEqual(same, []);
     }));
@@ -124,25 +126,59 @@ suite('the last stop', { skip: LIVE }, () => {
   }
 });
 
-suite('when the graphics card gives up', { skip: LIVE }, () => {
-  test('the headline stays, and the motel comes back', () =>
-    visit('graphics card', LAPTOP, async (page) => {
-      const heading = page.locator('#h-sign');
-      const wide = async () => (await heading.boundingBox())!.width;
-      await page.waitForFunction(() => !document.documentElement.classList.contains('arrived'));
-      assert.ok((await wide()) < 2, 'the letters on the wire are the headline');
-      await page.evaluate(() => {
-        const gl = document.querySelector<HTMLCanvasElement>('#scene')!.getContext('webgl2')!;
-        const card = gl.getExtension('WEBGL_lose_context')!;
-        Object.assign(window, { card });
-        card.loseContext();
-      });
-      await page.locator('html.dark').waitFor();
-      assert.ok((await wide()) > 200, 'the headline can be read without the motel');
-      await page.evaluate(() =>
-        (window as unknown as { card: WEBGL_lose_context }).card.restoreContext(),
+suite('the lists of wallets', { skip: LIVE }, () => {
+  const to = (page: Page) => page.goto(new URL('wallet/', address).href);
+
+  test('are a board with a key for each token of which more can be made', () =>
+    visit('the board', READER, async (page) => {
+      await to(page);
+      const boards = page.locator('.board');
+      await boards.last().waitFor();
+      const count = (...verdicts: string[]) =>
+        lists.tokens.filter(({ verdict }) => verdicts.includes(verdict)).length;
+      const hanging = page.locator('.board svg:not(.hook)');
+      const growing = count('open', 'leaking', 'broken');
+      assert.equal(await page.locator('.board a').count(), lists.tokens.length);
+      assert.equal(await hanging.count(), growing);
+      assert.equal(
+        await page.locator('.board .hook').count(),
+        count('locked', 'sealed', 'backed', 'unsure'),
       );
-      await page.locator('html:not(.dark)').waitFor();
-      assert.ok((await wide()) < 2);
+      const headline = await page.locator('#headline').innerText();
+      assert.match(headline, new RegExp(`${growing} out of ${lists.tokens.length}`, 'i'));
+      // The most widely held one without a key.
+      const aqua = page.locator('.board').getByText('AQUA', { exact: true });
+      assert.match(
+        (await aqua.getAttribute('title'))!,
+        /hold it\. On the list of Stellar, Soroswap/,
+      );
+      await aqua.click();
+      await page.waitForURL(/token\/\?AQUA-G[A-Z2-7]{55}&mainnet$/);
     }));
+
+  test('say so if they did not arrive', () =>
+    visit('no lists', READER, async (page) => {
+      await page.route('**/lists.json', (route) => route.fulfill({ status: 204 }));
+      await to(page);
+      await page.getByText('The list did not arrive.').waitFor();
+      assert.match(await page.locator('#headline').innerText(), /nobody could look/i);
+    }));
+});
+
+suite('what one can press', { skip: LIVE }, () => {
+  for (const [name, guest] of [
+    ['a finger', PHONE],
+    ['a mouse', LAPTOP],
+  ] as const) {
+    test(`is large enough for ${name}`, () =>
+      visit(`size for ${name}`, guest, async (page) => {
+        assert.deepEqual(await tooSmall(page), []);
+        for (const path of ['token/', 'sale/', 'receipt/', 'payout/', 'list/', 'wallet/']) {
+          await page.goto(new URL(path, address).href);
+          await page.locator('.row').first().waitFor();
+          await page.locator('.leaks, .log a, .arrow, .board a').last().waitFor();
+          assert.deepEqual(await tooSmall(page), [], path);
+        }
+      }));
+  }
 });

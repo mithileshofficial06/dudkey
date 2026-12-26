@@ -191,6 +191,58 @@ suite('the report', () => {
     assert.equal(plain.backing.issuer, '0.0000005');
   });
 
+  test('says how many there can be at most, if anything limits that', async () => {
+    const limit = async (change: (room: Pretend) => void) => {
+      const room = sealed();
+      change(room);
+      return (await read(room)).limit;
+    };
+    const thief = Keypair.random().publicKey();
+    assert.equal(await limit(() => {}), 10_000_000_000n);
+    const left = await limit((room) => {
+      room.offers.set('7', '500').set('8', '0.0000001');
+      room.allowances.set(thief, 2n);
+    });
+    assert.equal(left, 15_000_000_003n);
+    assert.equal(await limit((room) => (room.admin = thief)), undefined);
+    assert.equal(await limit((room) => room.signers.set(thief, 1)), undefined);
+    // Where we could not look, there may be more.
+    assert.equal(await limit((room) => (room.young = false)), undefined);
+  });
+
+  test('has nothing in it that is older than what it says of the issuer', async () => {
+    const room = sealed();
+    const questions: string[] = [];
+    const { now, ask } = { now: room.now.bind(room), ask: room.ask.bind(room) };
+    room.now = () => {
+      questions.push('clock');
+      return now();
+    };
+    room.ask = (question, since = 0) => {
+      questions.push(`since ${since}`);
+      return ask(question);
+    };
+    await read(room);
+    const [clock, issuer, ...others] = questions;
+    assert.deepEqual([clock, issuer], ['clock', 'since 0']);
+    // The list of events, and the pots.
+    assert.deepEqual(others, ['since 5000000', 'since 5000000']);
+  });
+
+  test('asks for the issuer again if a ledger went by in the meantime', async () => {
+    const room = sealed();
+    const { getLedgerEntries } = room;
+    let looks = 0;
+    // It had an old key until just now.
+    room.getLedgerEntries = async (...keys) => {
+      const answer = await getLedgerEntries.apply(room, keys);
+      const early = keys[0]!.type === 'account' && looks++ === 0;
+      return early ? { ...answer, latestLedger: 4_999_999 } : answer;
+    };
+    const { ledger, verdict } = await read(room);
+    assert.deepEqual([looks, ledger, verdict], [2, 5_000_000, 'sealed']);
+  });
+
   test('goes by the clock of the network and not by ours', async () => {
     const room = sealed();
     room.time += 1000;

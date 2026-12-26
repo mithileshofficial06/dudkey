@@ -5,7 +5,8 @@ import { furnish } from '../../../src/rooms.ts';
 import { issuerOf, parseToken } from '../../../src/token.ts';
 import { lastCount } from '../census.ts';
 import { TEST, addressOf, newcomer } from '../nets.ts';
-import { el, line, release, sorry, waiting } from '../parts.ts';
+import { el, hold, line, sorry, waiting } from '../parts.ts';
+import { goTo, receiptAt, walletAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { row } from './register.ts';
 
@@ -53,6 +54,20 @@ export function searchRow(label: string): HTMLElement {
   return row(label, form);
 }
 
+/** Whoever has to look at many comes back, and wants to know what has changed. */
+export const listRow = (): HTMLElement =>
+  row(
+    'Many at once',
+    el(
+      'p',
+      {},
+      el('a', { href: '../list/' }, 'Paste a whole list'),
+      ', and see which of them can still grow. The next time it says what has changed. Or look at ',
+      el('a', { href: walletAt() }, 'the ones that wallets call verified'),
+      '.',
+    ),
+  );
+
 /** Makes a token on testnet that has what real ones collect over the years. */
 export function makeRow(): HTMLElement {
   const input = el('input', {
@@ -78,7 +93,7 @@ export function makeRow(): HTMLElement {
   );
   form.onsubmit = async (event) => {
     event.preventDefault();
-    button.disabled = true;
+    const free = hold(button);
     log.replaceChildren(waiting('Filling a purse from the testnet tap'));
     try {
       const code = input.value.trim();
@@ -87,16 +102,17 @@ export function makeRow(): HTMLElement {
       }
       const payer = await newcomer(TEST);
       log.querySelector('.waits > span')!.textContent = `Making ${code}`;
-      const { token, master } = await furnish(TEST, payer, code, (what, { hash }) =>
+      const { token, master, holder } = await furnish(TEST, payer, code, (what, { hash }) =>
         log.lastElementChild!.before(
-          line(`${code}: ${what}`, { ok: true, link: TEST.link('tx', hash!) }),
+          line(`${code}: ${what}`, { ok: true, link: receiptAt(hash!) }),
         ),
       );
-      drawer.put(TEST, token, { master: master.secret(), home: payer.address });
-      location.search = addressOf(token, 'testnet');
+      const keys = { master: master.secret(), holder: holder.secret() };
+      drawer.put(TEST, token, { ...keys, home: payer.address });
+      goTo(addressOf(token, 'testnet'));
     } catch (error) {
       log.lastElementChild!.replaceWith(sorry(error, ''));
-      release(button);
+      free();
     }
   };
   return row('Try it', form);
@@ -110,6 +126,7 @@ export function leaksRow(): HTMLElement {
   void lastCount()
     .then((census) => {
       const { leaking } = census;
+      const told = summary(census);
       const lines = leaking.map(({ token, holders, ways }) => {
         const [code = '', issuer] = token.split(':');
         return el(
@@ -124,13 +141,15 @@ export function leaksRow(): HTMLElement {
         el(
           'p',
           {},
-          `The issuers of these ${leaking.length} tokens are locked, and more can be made all the same.`,
+          `The issuers of these ${leaking.length} tokens are locked, and more can be made all the same: `,
+          `${told.selling} through an offer that stayed open, ${told.contracts} through another contract.`,
         ),
         el('ul', { className: 'leaks' }, ...lines),
         el(
           'p',
           { className: 'small' },
-          `From all entries of the mainnet ledger, read on ${summary(census).day}.`,
+          `From all entries of the mainnet ledger, read on ${told.day}. A holder is an account that `,
+          'has some of it.',
         ),
       );
       if (location.hash === `#${list.id}`) list.scrollIntoView();

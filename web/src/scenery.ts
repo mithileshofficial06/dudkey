@@ -214,7 +214,8 @@ export interface Guest {
   sound: Sound;
   /** Nothing should move. */
   calm: boolean;
-  phone: boolean;
+  /** Whether this computer gets the smaller pictures. */
+  small: boolean;
   /** Tells when the guest goes on without a motel. */
   signal: AbortSignal;
 }
@@ -228,6 +229,8 @@ export class Scenery {
   readonly #wires: Record<Stop, Wires>;
   readonly #cameras: Record<Stop, Camera>;
   readonly #tags = new Map<string, Tag>();
+  /** What the roof is to say about a room, also while the tubes still stutter. */
+  readonly #full: Partial<Record<Number, boolean>> = {};
   readonly #tagged = el('div', { className: 'tags', ariaHidden: 'true' });
   #here: Stop = 'sign';
   /** Whether anybody has been anywhere yet. */
@@ -251,12 +254,12 @@ export class Scenery {
 
   static async open(
     canvas: HTMLCanvasElement,
-    { sound, calm, phone, signal }: Guest,
+    { sound, calm, small, signal }: Guest,
     progress: (part: number) => void,
   ) {
     const fonts = ['League Gothic', 'Dudkey Engraved', 'Dudkey Engraved Wide'];
     const [motel] = await Promise.all([
-      loadMotel(phone, progress),
+      loadMotel(small, progress),
       ...fonts.map((name) => document.fonts.load(`20px "${name}"`)),
     ]);
     signal.throwIfAborted();
@@ -660,13 +663,16 @@ export class Scenery {
   /** NO VACANCY, or room for one more. */
   async full(number: Number, full: boolean): Promise<void> {
     const now = this.#motel.neon.no[number].uniforms.uOn!.value as number;
-    if (now > 0.5 === full) return;
+    if ((this.#full[number] ?? now > 0.5) === full) return;
+    this.#full[number] = full;
     // The camera has to step back first, or nobody sees the roof.
     if (full) await this.#player.wait(0.8);
+    // By now somebody may have asked about another token.
+    if (this.#full[number] !== full) return;
     if (full) this.#sound.buzz();
-    void this.#player.play(full ? 1.3 : 0.2, (t) =>
-      this.#sign('no', number, full ? flicker(t) : 1 - t),
-    );
+    void this.#player.play(full ? 1.3 : 0.2, (t) => {
+      if (this.#full[number] === full) this.#sign('no', number, full ? flicker(t) : now * (1 - t));
+    });
   }
 
   // ---- Frames ----

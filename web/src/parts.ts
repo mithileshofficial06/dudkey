@@ -1,6 +1,7 @@
 /** Small pieces that the pages are made of. */
 
 import { pretty } from '../../src/amount.ts';
+import { receiptAt } from './places.ts';
 
 type Child = string | Node;
 
@@ -30,26 +31,59 @@ export function line(what: string, { ok, link }: { ok: boolean; link?: string })
 export const waiting = (what: string) =>
   el('li', { className: 'waits' }, el('span', {}, what), el('span', {}, ''));
 
-export function sorry(error: unknown, hint: string): HTMLElement {
-  const said = el('span', { className: 'duds', role: 'alert' }, `${(error as Error).message}. `);
-  return el('li', { className: 'none' }, el('span', {}, said, hint));
+/** For answers that take seconds. It says so if the network has a bad minute and they take longer. */
+export function reading(what: string): HTMLElement {
+  const item = waiting(what);
+  const words = 'This takes longer than usual. The network is slow right now, and we keep asking.';
+  item.firstElementChild!.after(el('span', { className: 'late' }, words));
+  return item;
 }
 
 /**
- * Lets somebody press a button again. The browser forgets where a guest with a keyboard was as
- * soon as a button is off, so this also takes them back to it.
+ * What went wrong, and `hint`: what that means for whoever reads it. An error with a hash comes from
+ * something that was sent, see `Unheard` in src/network.ts. Then nobody knows what it means.
  */
-export function release(button: HTMLButtonElement): void {
-  button.disabled = false;
-  const { activeElement: at } = document;
-  if (!at || at === document.body) button.focus({ preventScroll: true });
+export function trouble(error: unknown, hint = ''): Child[] {
+  const { message, hash } = error as Error & { hash?: string };
+  const said = el('span', { className: 'duds' }, `${message}. `);
+  if (!hash) return [said, hint];
+  return [said, 'Look at ', away(receiptAt(hash), 'its receipt'), ' before you try again.'];
+}
+
+/** The same as a line in a log. */
+export const sorry = (error: unknown, hint = ''): HTMLElement =>
+  el('li', { className: 'none' }, el('span', { role: 'alert' }, ...trouble(error, hint)));
+
+/**
+ * Turns buttons off until the function that it returns is called. A button that is off loses the
+ * focus, and whoever has pressed it with a key would have to start at the top of the page again.
+ */
+export function hold(...buttons: HTMLButtonElement[]): () => void {
+  const pressed = buttons.find((button) => button === document.activeElement);
+  for (const button of buttons) button.disabled = true;
+  return () => {
+    for (const button of buttons) button.disabled = false;
+    if (nobodyHasFocus()) pressed?.focus({ preventScroll: true });
+  };
+}
+
+const nobodyHasFocus = () => [document.body, null].includes(document.activeElement as HTMLElement);
+
+/**
+ * Writes a sheet anew. What somebody has just pressed goes away with the old one. Then they go on at
+ * the headline, which says what has become of it. As long as nobody has pressed anything, it stays.
+ */
+export function rewrite(sheet: HTMLElement, ...rows: HTMLElement[]): void {
+  sheet.replaceChildren(...rows);
+  if (!nobodyHasFocus() || !navigator.userActivation?.hasBeenActive) return;
+  $('#headline').focus({ preventScroll: true });
 }
 
 /** Text to take along, with a button that copies it. */
 export function copied(label: string, text: string): HTMLElement {
   const box = el('textarea', { readOnly: true, rows: 3, value: text, spellcheck: false });
   box.onfocus = () => box.select();
-  const button = el('button', { className: 'plain', type: 'button' }, 'Copy');
+  const button = el('button', { className: 'plain', type: 'button', ariaLive: 'polite' }, 'Copy');
   button.onclick = async () => {
     box.focus({ preventScroll: true });
     await navigator.clipboard?.writeText(text).then(

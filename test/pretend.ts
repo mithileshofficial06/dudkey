@@ -14,7 +14,7 @@ import {
   nativeToScVal,
   scValToNative,
 } from '@stellar/stellar-sdk';
-import { fromUnits } from '../src/amount.ts';
+import { fromUnits, toUnits } from '../src/amount.ts';
 import type { Census } from '../src/census.ts';
 import {
   type AccountEntry,
@@ -26,6 +26,8 @@ import {
   TESTNET,
   val,
 } from '../src/network.ts';
+import { DAY } from '../src/plan.ts';
+import { type Report, inspect } from '../src/report.ts';
 
 const DONE: Answer = { ok: true, hash: 'hash', said: 'success' };
 
@@ -97,6 +99,8 @@ export class Pretend {
   readonly urls: string[] = [];
   /** Horizon has no answer to this. */
   silent: RegExp | undefined;
+  /** Horizon is a hundred ledgers behind when somebody asks for this for the first time. */
+  late: { asked: RegExp; before: () => void; after: () => void } | undefined;
   /** The transactions so far: what each did, in short. */
   readonly landed: string[][] = [];
   /** Runs right before transaction number `landed.length`. Others are faster sometimes. */
@@ -118,9 +122,13 @@ export class Pretend {
       if (this.silent?.test(url.href)) return new Response('', { status: 400 });
       const ghosts = /accounts\/\w+\/offers$/.test(url.pathname) ? this.ghosts : undefined;
       if (ghosts) this.ghosts = undefined;
-      const headers = { 'latest-ledger': ghosts ? '4999999' : '5000000' };
+      const late = this.late?.asked.test(url.href) ? this.late : undefined;
+      if (late) this.late = undefined;
+      const headers = { 'latest-ledger': ghosts ? '4999999' : late ? '4999900' : '5000000' };
       // Horizon answers in pages, and links to the next one even if there is none.
+      late?.before();
       const all = this.#horizon(decodeURIComponent(url.href), ghosts);
+      late?.after();
       const first = Number(url.searchParams.get('cursor') ?? 0);
       const records = all.slice(first, first + Number(url.searchParams.get('limit') ?? 10));
       url.searchParams.set('cursor', String(first + records.length));
@@ -382,4 +390,37 @@ export class Pretend {
       });
     }
   }
+}
+
+export const SOMEBODY = 'GBRPYHIL2CI3FNQ4BXLFMNDLFJUNPU2HY3ZMFSHONUCEOASW7QC7OX2H';
+
+/** A pot, in the words of whoever writes a test. */
+interface Money {
+  xlm: string;
+  most?: string;
+  days?: number;
+  state?: 'Broken' | 'Refunded';
+  funder?: string;
+}
+
+/** What we find out about 1,000 ROOM with this money on it. Its issuer is locked. */
+export async function about(
+  pots: Money[],
+  change: (room: Pretend) => void = () => {},
+): Promise<Report> {
+  const room = new Pretend();
+  room.signers.set(room.issuer, 0);
+  for (const { xlm, most = '1000', days = 90, state, funder = room.issuer } of pots) {
+    const breach = { by: SOMEBODY, how: ['Issuer'], at: BigInt(room.time - DAY) };
+    room.pots.push({
+      funder,
+      refund_to: SOMEBODY,
+      most: toUnits(most),
+      xlm: toUnits(xlm),
+      ends: BigInt(room.time + days * DAY),
+      ...(state && { state: state === 'Broken' ? ['Broken', breach] : [state] }),
+    });
+  }
+  change(room);
+  return room.run(() => inspect(room.net, room.token));
 }

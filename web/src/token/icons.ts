@@ -23,6 +23,23 @@ export function key(address: string, bow: keyof typeof BOWS): SVGSVGElement {
   return picture('0 0 100 36', `${BOWS[bow]}`, `${blade}H29Z`);
 }
 
+/** The same key on the board behind the desk, hanging from its bow. */
+export function hanging(address: string, bow: keyof typeof BOWS): SVGSVGElement {
+  const svg = picture('0 0 36 100');
+  const turned = document.createElementNS(SVG, 'g');
+  turned.setAttribute('transform', 'translate(36 0) rotate(90)');
+  turned.append(...key(address, bow).childNodes);
+  svg.append(turned);
+  return svg;
+}
+
+/** A hook with no key. */
+export function hook(): SVGSVGElement {
+  const svg = picture('0 0 36 40', 'M18 2V24A7 7 0 0 0 32 24V20');
+  svg.classList.add('hook');
+  return svg;
+}
+
 /** Somebody can buy more. */
 export const coin = () =>
   picture(

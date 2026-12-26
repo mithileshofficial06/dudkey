@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Which of yours can still grow? Dudkey</title>
+    <meta
+      name="description"
+      content="For whoever sells, shows or holds many Stellar tokens: paste the list, see which of them can still grow, and what has changed since the last time."
+    />
+    <meta name="theme-color" content="#14292b" />
+    <meta property="og:title" content="Which of yours can still grow?" />
+    <meta
+      property="og:description"
+      content="Paste a list of Stellar tokens, see which of them can still grow, and what has changed since the last time."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://mithileshofficial06.github.io/dudkey/card.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="../src/token/token.css" />
+  </head>
+  <body>
+    <!-- room -->
+
+    <main class="paper">
+      <header class="letterhead">
+        <a class="house" href="../">Dudkey Motel</a>
+        <p>A whole list</p>
+        <p class="serial" id="serial"></p>
+      </header>
+      <div id="register">
+        <noscript>
+          <p class="note">
+            This page reads the ledger, and that needs JavaScript. The command line does the same:
+            <a href="https://github.com/mithileshofficial06/dudkey#a-whole-list"
+              >npm run dudkey watch</a
+            >
+          </p>
+        </noscript>
+      </div>
+    </main>
+    <script type="module" src="../src/list/main.ts"></script>
+  </body>
+</html>

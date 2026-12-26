@@ -10,8 +10,8 @@ import { explainWords } from './words.ts';
 /** How long a visitor waits for the motel before we offer to go on without it, in ms. */
 const PATIENCE = 9_000;
 
-/** Where the billboard has room for one sheet only. The style sheet asks the same. */
-const SMALL_BILLBOARD = '(max-aspect-ratio: 1/1), (max-height: 480px)';
+/** The billboard is as wide as nine tenths of the height of the page, and at most half of it. */
+const SMALL_BOARD = matchMedia('(max-aspect-ratio: 1/1), (max-height: 605px), (max-width: 1100px)');
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const page = document.documentElement;
@@ -23,7 +23,9 @@ const sound = new Sound();
 /** Without a scene the page is one long read, and its links jump. */
 let go = (stop: Stop): void => void (location.hash = stop);
 explainWords();
-const story = new Story((stop) => go(stop));
+/** A link can lead right into the recorded run, without a bell and without waiting. */
+const recorded = new URLSearchParams(location.search).has('recorded');
+const story = new Story((stop) => go(stop), recorded);
 recount().catch(() => {}); // The numbers on the page are a little older then.
 
 /** A way that somebody wanted to go before there was a motel. */
@@ -33,6 +35,7 @@ const scenery = await build();
 document.removeEventListener('click', remember);
 if (scenery) await run(scenery);
 else readOnly();
+if (recorded) void story.replay();
 page.classList.remove('arriving');
 // The headline fades while its letters come into sight.
 if (scenery) page.classList.add('arrived');
@@ -59,15 +62,17 @@ function canDraw(): boolean {
 /** Without WebGL there is no motel. The page and everything it does still work. */
 async function build(): Promise<Scenery | undefined> {
   if (!canDraw()) return undefined;
-  const phone = matchMedia('(pointer: coarse)').matches;
+  // Not every browser tells how much memory there is, in GB.
+  const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
+  const small = matchMedia('(pointer: coarse)').matches || deviceMemory <= 4;
   const off = new AbortController();
-  askForMotel(phone, off.signal);
+  askForMotel(small, off.signal);
   const progress = $<HTMLProgressElement>('#progress');
   const without = $<HTMLButtonElement>('#without');
   const offer = setTimeout(() => (without.hidden = false), PATIENCE);
   const open = async () => {
     const { Scenery } = await import('./scenery.ts');
-    const guest = { sound, calm, phone, signal: off.signal };
+    const guest = { sound, calm, small, signal: off.signal };
     return Scenery.open($<HTMLCanvasElement>('#scene'), guest, (part) => {
       progress.value = part;
       // Everything is there. Unpacking it takes a second or two.
@@ -109,18 +114,17 @@ async function run(scenery: Scenery): Promise<void> {
   go = (stop) => walk.go(stop);
   const billboard = $('#billboard');
   const road = $('#stop-road');
-  const asides = [$('#covered'), $('.sheet.own'), $('.sheet.limits')] as const;
-  const summary = $('#slip-road .paper');
+  const limits = $('.sheet.limits');
+  const foot = $('#slip-road .foot');
 
   const pace = new Pace();
   const fit = () => {
-    // A phone has room for one thing on the billboard. The rest goes on the slip.
-    if (matchMedia(SMALL_BILLBOARD).matches) summary.append(...asides);
-    else {
-      const [covered, ...sheets] = asides;
-      $('.census .small').before(covered);
-      billboard.append(...sheets);
-    }
+    // Words that are too small to read are no use. Then the board has room for one thing, and
+    // the other goes on the slip.
+    const few = SMALL_BOARD.matches;
+    billboard.classList.toggle('few', few);
+    if (few) foot.before(limits);
+    else billboard.append(limits);
     scenery.resize(innerWidth, innerHeight, pace.ratio);
     walk.stay();
     placeBillboard();
@@ -170,15 +174,6 @@ async function run(scenery: Scenery): Promise<void> {
     scenery.resize(innerWidth, innerHeight, sharp ? 1 : FEWEST);
     scenery.draw(0);
   };
-
-  // A graphics card can lose everything, for example while the computer sleeps. The words stay.
-  const canvas = $<HTMLCanvasElement>('#scene');
-  canvas.addEventListener('webglcontextlost', () => page.classList.add('dark'));
-  canvas.addEventListener('webglcontextrestored', () => {
-    scenery.stage.paint();
-    sharp = false;
-    page.classList.remove('dark');
-  });
 
   const toggle = $<HTMLButtonElement>('.sound');
   toggle.addEventListener('click', () => {

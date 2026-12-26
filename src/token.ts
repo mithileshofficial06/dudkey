@@ -3,17 +3,29 @@
 import { Asset, Operation, StrKey, xdr } from '@stellar/stellar-sdk';
 import { type Net, invoke, val } from './network.ts';
 
+const HOW = 'A token is written CODE:ISSUER, for example USDC:GA5Z...KZVN';
+
 /** Reads "CODE:ISSUER", or "CODE-ISSUER" as explorers write it. */
 export function parseToken(text: string): Asset {
   const [, code, issuer] =
     /^\s*([a-zA-Z0-9]{1,12})[:-](G[A-Z2-7]{55})(?:-[12])?\s*$/.exec(text) ?? [];
-  if (!code || !issuer) {
-    throw new Error('A token is written CODE:ISSUER, for example USDC:GA5Z...KZVN');
-  }
+  if (!code || !issuer) throw new Error(whatIsMissing(text.trim()));
   if (!StrKey.isValidEd25519PublicKey(issuer)) {
     throw new Error('One of the letters in this issuer is wrong');
   }
   return new Asset(code, issuer);
+}
+
+/** Most people know a token by its name only. */
+function whatIsMissing(text: string): string {
+  const [, issuer] = /^[a-zA-Z0-9]{1,12}[:-](G[a-zA-Z0-9]*)$/.exec(text) ?? [];
+  if (issuer && issuer.length !== 56) {
+    return `${HOW}. An issuer has 56 letters and digits, and this one has ${issuer.length}`;
+  }
+  if (/^[a-zA-Z0-9]{1,12}$/.test(text)) {
+    return `${HOW}. The name alone is not enough, because anybody can call a token ${text}`;
+  }
+  return HOW;
 }
 
 /** An account or a contract. Both can hold an allowance. */

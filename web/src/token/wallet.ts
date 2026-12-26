@@ -11,13 +11,27 @@ import type { Net } from '../../../src/network.ts';
 /** Asks the wallet for an address, once it is there and on the right network. */
 export async function connect(net: Net): Promise<string> {
   const { isConnected: there } = await isConnected();
-  if (!there) throw new Error('There is no Varial wallet in this browser');
+  if (!there) throw new Error('There is no Varial wallet in this browser, or it is turned off');
   const { address, error } = await requestAccess();
-  if (error || !address) throw refusal(error, 'The wallet gave no address');
+  if (error || !address)
+    throw refusal(error, 'The wallet did not get a yes, so we do not know your address');
   const { networkPassphrase } = await getNetworkDetails();
   if (networkPassphrase !== net.network.passphrase) {
     throw new Error(`The wallet is on another network. Switch it to ${net.network.name}`);
   }
+  return address;
+}
+
+/**
+ * The address of somebody who pays or gets paid. On testnet a new account gets free test XLM first:
+ * without any it is not even there, and no contract can take or give it something.
+ */
+export async function withMoney(net: Net, tell: (what: string) => void): Promise<string> {
+  const address = await connect(net);
+  if (await net.account(address)) return address;
+  tell('Your account is new on testnet, so it gets free test money first.');
+  await net.fund(address);
+  tell('One moment.');
   return address;
 }
 

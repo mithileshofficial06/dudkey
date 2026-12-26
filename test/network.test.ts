@@ -5,6 +5,7 @@ import {
   Keypair,
   Operation,
   SorobanDataBuilder,
+  type Transaction,
   buildAuthorizationEntryPreimage,
   hash,
   rpc,
@@ -12,7 +13,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { sameFor } from '../src/attacks.ts';
-import { Net, type Party, TESTNET, invoke, own, sleep, val } from '../src/network.ts';
+import { Net, type Party, TESTNET, Unheard, invoke, own, sleep, val } from '../src/network.ts';
 
 /** What the testnet's server says when everybody asks at once. */
 const FULL = { code: -32004, message: 'preflight queue full; retry later' };
@@ -49,6 +50,28 @@ suite('when a server refuses to answer', () => {
   test('the caller hears about it if that goes on', async () => {
     const never = () => Promise.reject(FULL);
     await assert.rejects(twoServers().ask(never), new Error(FULL.message, { cause: FULL }));
+  });
+
+  // A server that does not know a header turns browsers away, and only browsers. No other test
+  // would have noticed that the page had no second server.
+  test('a question carries no name of the SDK', async () => {
+    const real = globalThis.fetch;
+    const sent: string[][] = [];
+    globalThis.fetch = async (input, init) => {
+      sent.push([...new Request(input, init).headers.keys()]);
+      return Response.json({ jsonrpc: '2.0', id: 1, result: { status: 'healthy' } });
+    };
+    try {
+      const net = twoServers();
+      await net.ask((server) => server.getHealth());
+      await net.ask(async (server) => {
+        if (host(server) === 'one.test') throw new Error('busy');
+        return server.getHealth();
+      });
+    } finally {
+      globalThis.fetch = real;
+    }
+    assert.deepEqual(sent, [['content-type'], ['content-type']]);
   });
 
   test('a lost connection is called what it is', async () => {
@@ -170,11 +193,34 @@ suite('when one of the servers lags behind', () => {
     const { net, send } = sender(t);
     await send();
     const ledgers = [98, 99, 101];
-    t.mock.method(rpc.Server.prototype, 'getLatestLedger', async () => ({
-      sequence: ledgers.shift(),
-      closeTime: '1798207599',
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({
+      latestLedger: ledgers.shift(),
+      latestLedgerCloseTime: '1798207599',
     }));
     assert.deepEqual(await net.now(), { ledger: 101, time: 1798207599 });
+  });
+
+  test('nothing that is asked after the clock is older than it', async (t) => {
+    const { net } = sender(t);
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({
+      latestLedger: 100,
+      latestLedgerCloseTime: '1798207599',
+    }));
+    assert.deepEqual(await net.ask(from([98])), { latestLedger: 98 });
+    await net.now();
+    assert.deepEqual(await net.ask(from([98, 99, 100])), { latestLedger: 100 });
+  });
+
+  test('one that hides the time is passed over, and our own clock does not stand in', async (t) => {
+    const { net } = sender(t);
+    const times = [undefined, '', '0', '1798207599'];
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({
+      latestLedger: 100,
+      latestLedgerCloseTime: times.shift(),
+    }));
+    assert.deepEqual(await net.now(), { ledger: 100, time: 1798207599 });
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => ({ latestLedger: 100 }));
+    await assert.rejects(net.now(), /does not say what time it is/);
   });
 
   test('whoever has seen a ledger can ask for news that is not older', async (t) => {
@@ -245,7 +291,7 @@ suite('when the answer to a transaction gets lost', () => {
   const send = async (
     t: TestContext,
     answers: (object | Error)[],
-    fate: string,
+    fate: string | (() => string),
     from: Party = own(Keypair.random()),
   ) => {
     const net = Object.assign(new Net(TESTNET), { pause: 1 });
@@ -253,7 +299,7 @@ suite('when the answer to a transaction gets lost', () => {
     t.mock.timers.enable({ apis: ['Date'] });
     t.mock.method(rpc.Server.prototype, 'getTransaction', async () => {
       t.mock.timers.tick(11_000);
-      return { status: fate, ledger: 1 };
+      return { status: typeof fate === 'string' ? fate : fate(), ledger: 1 };
     });
     t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => {
       const answer = answers.shift();
@@ -274,10 +320,58 @@ suite('when the answer to a transaction gets lost', () => {
     assert.deepEqual(answer, { ok: false, said: 'tx_bad_seq' });
   });
 
+  test('nobody hears that nothing has happened if nobody can know', async (t) => {
+    const lost = () => new TypeError('fetch failed');
+    // It never got an answer. One of the tries may have arrived.
+    const silent = send(t, Array.from({ length: 20 }, lost), SUCCESS);
+    await assert.rejects(silent, (error) => {
+      assert.ok(error instanceof Unheard);
+      assert.match(error.message, /may have gone through/);
+      return /^[0-9a-f]{64}$/.test(error.hash);
+    });
+    t.mock.reset();
+    // It was taken, and then the line went dead for good.
+    const cut = () => {
+      throw lost();
+    };
+    await assert.rejects(send(t, [{ status: 'PENDING' }], cut), Unheard);
+    t.mock.reset();
+    // Nothing was sent, so there is nothing to look for.
+    const net = Object.assign(new Net(TESTNET), { pause: 1 });
+    t.mock.method(rpc.Server.prototype, 'getLedgerEntries', cut);
+    const never = net.send(own(Keypair.random()), [Operation.bumpSequence({ bumpTo: '0' })]);
+    await assert.rejects(never, (error) => !(error instanceof Unheard));
+  });
+
+  test('a line that comes back within a minute is no trouble', async (t) => {
+    let looks = 0;
+    const fate = () => {
+      if (looks++ < 4) throw new TypeError('fetch failed');
+      return SUCCESS;
+    };
+    // Each look takes eleven seconds here, and one question asks up to eight times.
+    assert.ok((await send(t, [{ status: 'PENDING' }], fate)).ok);
+  });
+
   test('one that was sent where it was signed is found', async (t) => {
     const wallet = { address: Keypair.random().publicKey(), keys: [], ask: async () => {} };
     const { ok } = await send(t, [refused], SUCCESS, wallet);
     assert.ok(ok);
+  });
+
+  test('one that can never land is given up, although a wallet signs for an hour', async (t) => {
+    const wallet = { address: Keypair.random().publicKey(), keys: [], ask: async () => {} };
+    // It is looked for every eleven seconds here. In an hour that would be 330 times.
+    let looks = 0;
+    const lands = (after: number) => () => (looks++ < after ? NOT_FOUND : SUCCESS);
+    const answers = () => [{ status: 'PENDING' }, refused];
+    const answer = await send(t, answers(), lands(Infinity), wallet);
+    assert.deepEqual(answer, { ok: false, said: 'tx_bad_seq' });
+    assert.ok(looks < 9, `looked for it ${looks} times`);
+    t.mock.reset();
+    // If it was the first one that had landed, the second one is refused as well, and all is well.
+    looks = 0;
+    assert.ok((await send(t, answers(), lands(4), wallet)).ok);
   });
 
   test('a clear refusal is not looked up', async (t) => {
@@ -317,7 +411,7 @@ suite('when others change the ledger first', () => {
   };
 
   /** Calls a contract while somebody else is faster that many times. */
-  const call = async (t: TestContext, times: number) => {
+  const call = async (t: TestContext, times: number, from: Party = own(Keypair.random())) => {
     const net = new Net(TESTNET);
     const operation = invoke(Asset.native().contractId(TESTNET.passphrase), 'decimals');
     const transactionData = new SorobanDataBuilder();
@@ -328,7 +422,7 @@ suite('when others change the ledger first', () => {
     const asked = t.mock.method(rpc.Server.prototype, 'getTransaction', async () =>
       times-- > 0 ? overtaken : { status: SUCCESS, ledger: 1 },
     );
-    const answer = await net.call(own(Keypair.random()), operation);
+    const answer = await net.call(from, operation);
     return { ...answer, tries: asked.mock.callCount() };
   };
 
@@ -336,6 +430,17 @@ suite('when others change the ledger first', () => {
     const { ok, tries } = await call(t, 7);
     assert.ok(ok);
     assert.equal(tries, 8);
+  });
+
+  test('and says so to whoever has to sign once more', async (t) => {
+    const ask = t.mock.fn(async (_: Transaction, _again?: boolean) => {});
+    const wallet = { address: Keypair.random().publicKey(), keys: [], ask };
+    const { ok } = await call(t, 1, wallet);
+    assert.ok(ok);
+    assert.deepEqual(
+      ask.mock.calls.map(({ arguments: [, again = false] }) => again),
+      [false, true],
+    );
   });
 
   test('but not for ever', async (t) => {

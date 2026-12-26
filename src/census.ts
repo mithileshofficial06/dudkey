@@ -1,6 +1,7 @@
 /** The count of the whole mainnet ledger. It is made by scripts/census.ts. */
 
 import { pretty, toUnits } from './amount.ts';
+import type { Report } from './report.ts';
 
 export interface Census {
   /** The ledger that was read. */
@@ -9,7 +10,7 @@ export interface Census {
   entriesRead: number;
   /** How many tokens have at least so many holders, and what became of their issuers. */
   tokens: { holdersAtLeast: number; tokens: number; locked: number; gone: number }[];
-  /** How many tokens have a lock that holds, and for how many of them a pot is large enough. */
+  /** How many tokens have a lock that holds, and for how many a pot holds more than market.ts adds up. */
   pots: { holdersAtLeast: number; tokens: number; enough: { xlm: number; tokens: number }[] };
   /** The names that most accounts know. In capitals, each with the token that most of them hold. */
   names?: Record<string, Namesake>;
@@ -70,6 +71,19 @@ export function namesakeOf(
   return known && known.token !== token && known.holders > holders ? known : undefined;
 }
 
+/** Anybody can call a token like the money of the network, and that one is on no list of tokens. */
+export const isFakeXlm = (token: string): boolean => /^x[li1]m:/i.test(token);
+
+/** The name of a token, next to an amount. "100 XLM" must be a hundred real ones. */
+export const called = (token: string): string =>
+  `${isFakeXlm(token) ? 'fake ' : ''}${token.split(':')[0]}`;
+
+/** What people may take a token for, because of its name. Nothing, if it is the best known one. */
+export function takenFor(token: string, namesake: Namesake | undefined): string | undefined {
+  if (isFakeXlm(token)) return 'XLM of the network itself';
+  return namesake && `${token.split(':')[0]} with ${thousands(namesake.holders)} holders`;
+}
+
 export interface Promised extends Pick<Told, 'site' | 'kind' | 'readAt' | 'confirmed'> {
   /** The most units that there will ever be, it says. */
   most: bigint;
@@ -82,13 +96,28 @@ export function promiseOf({ promised }: Census, token: string): Promised | undef
   return { site, kind, most: toUnits(most), readAt, confirmed };
 }
 
-/** The promise, who made it and whether it still holds if there are `supply` now. */
-export function promiseInWords(promised: Promised, supply: bigint): string {
+/** What there is of a token, and what can still come. */
+type Stock = Pick<Report, 'supply' | 'limit' | 'ways'>;
+
+/** The promise, who made it, and what the ledger says to it. */
+export function promiseInWords(promised: Promised, stock: Stock): string {
   const { site, kind, most, readAt, confirmed } = promised;
-  const what = kind === 'fixed' ? `Always ${pretty(most)}` : `Never more than ${pretty(most)}`;
+  const what = kind === 'fixed' ? `always ${pretty(most)}` : `never more than ${pretty(most)}`;
   const since = confirmed ? '' : ' It has not answered since.';
-  const more = isPassed({ most, supply }) ? ' There are more already.' : '';
-  return `${what}, said ${site} on ${dayOf(readAt)}.${since}${more}`;
+  const so = kept(most, stock);
+  return `Its website, ${site}, promised on ${dayOf(readAt)}: ${what}.${since}${so && ` ${so}.`}`;
+}
+
+/** Whether a promise of `most` holds. That more can be made is not yet a promise broken. */
+function kept(most: bigint, { supply, limit, ways }: Stock): string {
+  if (isPassed({ most, supply })) return 'There are more already';
+  if (limit !== undefined) {
+    if (isPassed({ most, supply: limit })) return 'What is still open would go past that';
+    if (limit > supply) return 'All that is still open stays within that';
+    return 'That holds, as far as we can see';
+  }
+  const endless = ways.some(({ way }) => way !== 'offer' && way !== 'allowance');
+  return endless ? 'But somebody can still make more than that' : '';
 }
 
 /** The numbers that people care about, in words. */
@@ -104,9 +133,13 @@ export function summary({
   return {
     /** Tokens that somebody holds and whose issuer is locked. */
     locked: thousands(tokens[0]!.locked),
-    /** Those of them that an old offer still makes. */
+    /** Those of them that can still grow. */
+    leaking: thousands(leaking.length),
+    /** The ones that an old offer still makes. */
     selling: thousands(selling.length),
-    /** The holders of the largest of these. */
+    /** The others, which somebody else may make. */
+    contracts: thousands(leaking.length - selling.length),
+    /** The holders of the largest that is for sale. */
     holders: thousands(Math.max(0, ...selling.map(({ holders }) => holders))),
     /** Millions of ledger entries that were read for it. */
     entries: thousands(Math.round(entriesRead / 1e6)),
@@ -117,6 +150,13 @@ export function summary({
     covered: String(Math.round((thousand / pots.tokens) * 100)),
   };
 }
+
+/** The same for a time of the ledger. */
+export const dayAt = (time: number) => dayOf(new Date(time * 1000).toISOString());
+
+/** With the minute, where a day is not enough. */
+export const momentAt = (time: number) =>
+  `${dayAt(time)}, ${new Date(time * 1000).toISOString().slice(11, 16)} UTC`;
 
 export const dayOf = (time: string) =>
   new Date(time).toLocaleDateString('en-GB', {

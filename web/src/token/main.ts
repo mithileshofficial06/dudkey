@@ -1,40 +1,43 @@
 /** The page of one token: who can still make more of it, and how much money says that nobody can. */
 
 import type { Asset } from '@stellar/stellar-sdk';
-import { pretty } from '../../../src/amount.ts';
+import { called } from '../../../src/census.ts';
+import { countsToday, inPots } from '../../../src/money.ts';
 import type { Net } from '../../../src/network.ts';
-import { stands } from '../../../src/pot.ts';
+import { type Pot, stands } from '../../../src/pot.ts';
 import { NoSuchToken, type Report, byContract, inspect } from '../../../src/report.ts';
-import { parseAddress, parseToken } from '../../../src/token.ts';
+import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { addressOf, asked, netOf } from '../nets.ts';
-import { $, away, el, waiting } from '../parts.ts';
+import { $, away, el, reading, rewrite } from '../parts.ts';
+import { REPO } from '../places.ts';
 import { bet } from './backer.ts';
 import { actionFor } from './claim.ts';
 import { decisionRow } from './decision.ts';
-import { leaksRow, makeRow, searchRow } from './lobby.ts';
+import { leaksRow, listRow, makeRow, searchRow } from './lobby.ts';
 import { type Job, finish, interrupted, order } from './locksmith.ts';
 import { type Look, paint, say, show } from './photo.ts';
 import { keysRow, potRow, row, supplyRow, tokenRow } from './register.ts';
+import { sellerFor } from './seller.ts';
 import { shareRow } from './share.ts';
 
 const register = $('#register');
-const REPO = 'https://github.com/mithileshofficial06/dudkey';
 
-const { text, network, spenders } = asked();
+const { text, network, spenders, ...wish } = asked();
+let { days } = wish;
 if (text) void open();
 else lobby();
 
 function lobby(): void {
   show({ ajar: true, neon: 'vacancy' });
   say('Who has a key to your token?');
-  register.replaceChildren(searchRow('Which one'), makeRow(), leaksRow());
+  register.replaceChildren(searchRow('Which one'), listRow(), makeRow(), leaksRow());
 }
 
 async function open(): Promise<void> {
   show({ lit: false });
   say('One moment.');
   register.replaceChildren(
-    row('Token', el('ol', { className: 'log' }, waiting('Reading the ledger'))),
+    row('Token', el('ol', { className: 'log' }, reading('Reading the ledger'))),
   );
   let token: Asset;
   let suspects: string[];
@@ -44,7 +47,7 @@ async function open(): Promise<void> {
   } catch (error) {
     return nothing('That is no token.', error);
   }
-  paint(token.getCode());
+  paint(called(token.toString()));
   try {
     await read(await netOf(token, network), token, suspects);
   } catch (error) {
@@ -54,11 +57,13 @@ async function open(): Promise<void> {
 }
 
 /** That nobody could look must not sound like "there is nothing". `again` tries it once more. */
-function nothing(words: string, error: unknown, again?: () => void): void {
+function nothing(words: string, error: unknown, again?: () => void, done?: HTMLElement): void {
   say(words);
   const button = el('button', { className: 'arrow', type: 'button' }, 'Look again');
   if (again) button.onclick = again;
-  register.replaceChildren(
+  rewrite(
+    register,
+    ...(done ? [done] : []),
     row(
       'Sorry',
       el('p', { className: 'lead' }, `${(error as Error).message}.`),
@@ -69,25 +74,29 @@ function nothing(words: string, error: unknown, again?: () => void): void {
   );
 }
 
-/** Reads all there is about a token, and writes it down. */
-async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
+/** Reads all there is about a token, and writes it down, below what somebody has just `done`. */
+async function read(net: Net, token: Asset, suspects: string[], done?: HTMLElement): Promise<void> {
   const report = await inspect(net, token, suspects);
   // Whoever reloads the page or sends its address to somebody asks for exactly this again.
-  history.replaceState(null, '', addressOf(token, net.network.name, suspects));
+  const remember = () =>
+    history.replaceState(null, '', addressOf(token, net.network.name, suspects, days));
+  remember();
   let look = lookOf(report);
   const job: Job = {
     net,
     token,
     spenders: suspects,
     report,
-    again: () => void read(net, token, suspects).catch(() => location.reload()),
+    again: (done) =>
+      void read(net, token, suspects, done).catch((error) =>
+        nothing('Nobody could look.', error, () => job.again(done), done),
+      ),
     tell: (step) => {
       // The picture follows the work: the door shuts, the money comes, the last light goes on.
       if (step === 'swap') look = { ...look, ajar: false };
       if (step === 'pot') look = { ...look, money: true };
       if (step === 'lock') look = { ...look, neon: 'no vacancy' };
       show(look);
-      if (step === 'check') job.again();
     },
   };
   show(look);
@@ -99,28 +108,55 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
     ` ledger of ${net.network.name}`,
   );
   const lookFor = (spender: string) => read(net, token, [...new Set([...suspects, spender])]);
-  register.replaceChildren(
+  let share = shareRow(report, days, suspects);
+  const choose = (chosen: number) => {
+    days = chosen;
+    remember();
+    const next = shareRow(report, days, suspects);
+    share.replaceWith(next);
+    share = next;
+  };
+  const seller = sellerFor(job);
+  const plan = interrupted(job);
+  rewrite(
+    register,
+    ...(done ? [done] : []),
+    // Whoever has left a lock halfway has come back for that.
+    ...(plan ? [row('Go on', finish(job, plan))] : []),
     tokenRow(net, report),
     supplyRow(report),
     keysRow(net, report, lookFor, suspects),
     potRow(net, report, actionFor(job)),
-    turnRow(job),
-    decisionRow(net, token, report),
-    shareRow(report),
+    ...(plan ? [] : [turnRow(job)]),
+    ...(seller ? [row('Sell some', seller)] : []),
+    decisionRow(job, days, choose),
+    share,
     searchRow('Another'),
   );
+  if (done) {
+    // As far up as the page goes, and down again only if the row would be below the window.
+    scrollTo({ top: 0 });
+    done.scrollIntoView({ block: 'nearest' });
+  }
 }
 
-function headlineOf({ token, verdict, backing, ways, supply, trustlines }: Report): string {
-  const code = token.split(':')[0]!;
+function headlineOf(report: Report): string {
+  const { token, verdict, ways, supply, trustlines } = report;
+  const code = called(token);
   if (supply === 0n && trustlines === 0) return `Nobody has any ${code} yet.`;
-  const pays = (who: string, xlm: bigint) =>
-    `We found no key to ${code}. ${who} pays ${pretty(xlm)} XLM to whoever has one.`;
+  const good = countsToday(report);
+  const pays = (who: string, pots: Pot[]) =>
+    `We found no key to ${code}. ${who} pays ${inPots(pots)} to whoever has one.`;
   switch (verdict) {
-    case 'sealed':
-      return pays('Its issuer', backing.issuer);
+    case 'sealed': {
+      const issuer = issuerOf(parseToken(token));
+      return pays(
+        'Its issuer',
+        good.filter(({ funder }) => funder === issuer),
+      );
+    }
     case 'backed':
-      return pays('Somebody', backing.others);
+      return pays('Somebody', good);
     case 'locked':
       return `We found no key to ${code}.`;
     case 'unsure':
@@ -148,8 +184,6 @@ function turnRow(job: Job): HTMLElement {
   const { report, net } = job;
   const { ways, verdict } = report;
   const has = (kind: string) => ways.some(({ way }) => way === kind);
-  const plan = interrupted(job);
-  if (plan) return row('Go on', finish(job, plan));
   if (has('sign')) {
     if (report.network === 'mainnet') {
       return row(
@@ -185,11 +219,13 @@ function turnRow(job: Job): HTMLElement {
       el(
         'p',
         {},
-        'Do you know another way in? Make one unit through it in front of ',
+        'Do you know another way in? Show it to ',
         away(net.link('contract', net.network.pot!), 'the contract'),
-        ', and the pot is yours. ',
+        ' by making the smallest piece more, 0.0000001, and the pot is yours. ',
         away(`${REPO}#claim`, 'How that works'),
       ),
+      // The money that is there may be on a promise that somebody finds too wide or too short.
+      el('details', {}, el('summary', {}, 'Or put money of your own on it'), bet(job)),
     );
   }
   if (ways.length === 0) {

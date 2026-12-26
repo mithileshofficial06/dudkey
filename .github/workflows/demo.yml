@@ -48,8 +48,12 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Does the network still say the same about the run that we kept?
+        run: node scripts/receipts.ts --check
       # Testnet has bad minutes. Only two bad runs in a row say something about the code.
       - run: npm run demo -- --save || npm run demo -- --save
+      - name: Read every transaction of this run back, and see who got paid
+        run: node scripts/receipts.ts && node --test test/receipt.test.ts
       - name: Show every transaction on the page of this run
         run: |
           sed 's/in \[testnet-run.json\](testnet-run.json)/in the file attached to this run/' \
@@ -63,7 +67,7 @@ jobs:
     needs: network
     if: needs.network.outputs.up == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -71,13 +75,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # A second try, like above. But nobody should have to guess that it was the second one.
       - name: A browser goes through the published page, and then asks the ledger
-        run: npm run test:page || npm run test:page
+        run: |
+          npm run test:page && exit
+          echo 'The first visit got stuck. The log and the file where-it-got-stuck say where.' \
+            >> "$GITHUB_STEP_SUMMARY"
+          npm run test:page
+          echo 'The second visit went through.' >> "$GITHUB_STEP_SUMMARY"
         env:
           LIVE: 1
           PAGE: https://mithileshofficial06.github.io/dudkey/
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: where-it-got-stuck
           path: test-results/
+          if-no-files-found: ignore

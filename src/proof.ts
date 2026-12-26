@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty } from './amount.ts';
-import { type Way, find, largestHolders, someHolder, supplyOf } from './find.ts';
+import { type Way, find, largestHolders, readIssuer, someHolder, supplyOf } from './find.ts';
 import type { Net } from './network.ts';
 import type { Pot, Proof } from './pot.ts';
 
@@ -18,7 +18,11 @@ export interface Case {
 
 /** `mine` can sign for these addresses. Some proofs need nobody's signature. */
 export async function investigate(net: Net, token: Asset, mine: string[] = []): Promise<Case> {
-  const [{ ways }, supply] = await Promise.all([find(net, token, mine), supplyOf(net, token)]);
+  const read = await readIssuer(net, token);
+  const [{ ways }, supply] = await Promise.all([
+    find(net, token, mine, read),
+    supplyOf(net, token, read.ledger),
+  ]);
   const signs = ways.some(
     (way) => way.way === 'sign' && way.signers.some(({ key }) => mine.includes(key)),
   );
