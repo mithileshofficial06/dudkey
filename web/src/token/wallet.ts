@@ -21,6 +21,19 @@ export async function connect(net: Net): Promise<string> {
   return address;
 }
 
+/**
+ * The address of somebody who pays or gets paid. On testnet a new account gets free test XLM first:
+ * without any it is not even there, and no contract can take or give it something.
+ */
+export async function withMoney(net: Net, tell: (what: string) => void): Promise<string> {
+  const address = await connect(net);
+  if (await net.account(address)) return address;
+  tell('Your account is new on testnet, so it gets free test money first.');
+  await net.fund(address);
+  tell('One moment.');
+  return address;
+}
+
 /** What the wallet gives back is not trusted. `Signatures` takes only what it can check. */
 export async function sign(net: Net, address: string, xdr: string): Promise<string> {
   const { passphrase } = net.network;

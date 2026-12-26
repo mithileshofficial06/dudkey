@@ -37,10 +37,8 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
     ? `${what}, and everybody can see that. Whoever shows it first gets ${prize}. You sign nothing.`
     : `If you have one of these keys, show it to the contract and get ${prize}. You sign once.`;
   const name = seen ? 'Send it to my wallet' : 'Take it with my wallet';
-  return button(job, words, name, async (place) => {
-    const address = await wallet.connect(net);
-    // The money needs an account to go to.
-    if (!(await net.account(address))) await net.fund(address);
+  return button(job, words, name, async (place, tell) => {
+    const address = await wallet.withMoney(net, tell);
     const { ways, against } = await investigate(net, token, [address]);
     const found = await against(pot);
     if ('why' in found) {
@@ -75,7 +73,7 @@ function button(
   { again }: Job,
   words: string,
   name: string,
-  act: (place: HTMLElement) => Promise<Answer>,
+  act: (place: HTMLElement, tell: (what: string) => void) => Promise<Answer>,
 ): HTMLElement {
   const said = el('p', { className: 'small', role: 'status' });
   const place = el('div', { className: 'place' });
@@ -84,7 +82,7 @@ function button(
     const free = hold(press);
     said.textContent = 'One moment.';
     try {
-      must('Refused', await act(place));
+      must('Refused', await act(place, (what) => (said.textContent = what)));
       again();
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;

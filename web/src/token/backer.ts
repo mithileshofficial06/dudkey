@@ -56,9 +56,10 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
     el('p', { className: 'choices' }, byWallet, byTap),
   );
 
-  const pay = async (find: () => Promise<Party>) => {
+  const pay = async (find: (tell: (what: string) => void) => Promise<Party>) => {
     const free = hold(byWallet, byTap);
-    place.replaceChildren(el('p', { className: 'small', role: 'status' }, 'One moment.'));
+    const said = el('p', { className: 'small', role: 'status' }, 'One moment.');
+    place.replaceChildren(said);
     try {
       if (!report.complete && !risk.checked) {
         throw new Error('Tick the box above, if you want to take that risk');
@@ -72,7 +73,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
       if (back && !StrKey.isValidEd25519PublicKey(back)) {
         throw new Error('That is not an account that the money can go back to');
       }
-      const payer = await find();
+      const payer = await find((what) => (said.textContent = what));
       const refundTo = back || payer.address;
       await canReceive(net, issuerOf(token), refundTo);
       const terms = {
@@ -91,8 +92,8 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
   };
   form.onsubmit = (event) => {
     event.preventDefault();
-    void pay(async () => {
-      const address = await wallet.connect(net);
+    void pay(async (tell) => {
+      const address = await wallet.withMoney(net, tell);
       const what = `You pay ${pretty(toUnits(xlm.input.value))} XLM into the pot.`;
       return { address, keys: [], ask: askIn(place, net, what) };
     });

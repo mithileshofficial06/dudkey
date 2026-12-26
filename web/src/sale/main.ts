@@ -257,7 +257,7 @@ function buyRow(deal: Deal): HTMLElement {
   };
   byWallet.onclick = () =>
     void buy(async () => {
-      const address = await wallet.connect(net);
+      const address = await wallet.withMoney(net, (what) => (said.textContent = what));
       const what = `You pay ${pretty(sale.price)} XLM. ${pretty(sale.kept)} of them stay with the contract for ${timeInWords(sale.time)}.`;
       return { address, keys: [], ask: askIn(place, net, what) };
     });

@@ -103,9 +103,11 @@ export function timeInWords(seconds: number): string {
   return days === 1 ? '1 day' : `${days} days`;
 }
 
-/** What the contract means by its numbers. The first one is from the token's contract. */
+/** What the contract means by its numbers. Those below 200 are from the contracts of tokens. */
 const REFUSALS: Record<string, string> = {
+  6: 'This account does not exist on the network yet. It needs some XLM first',
   10: 'This account does not own enough for that',
+  13: 'This account has none of that token',
   201: 'There must be something to sell, and some of its price has to stay back for a while',
   202: 'There is no such pot',
   203: 'The pot behind it is closed',

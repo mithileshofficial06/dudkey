@@ -25,6 +25,7 @@ import {
 import type { Answer, Net, Party } from './network.ts';
 import { type Terms, isWiped, openPot, readPots, stands } from './pot.ts';
 import { approve, deployContract, issuerOf, parseToken } from './token.ts';
+import { whyNot } from './warranty.ts';
 
 /** Covers the fees of everything before the lock, and then some. */
 const FEES = 10_000_000n;
@@ -284,6 +285,7 @@ function remove(key: string): xdr.Operation {
 }
 
 function mustWork(what: string, answer: Answer): Answer {
-  if (!answer.ok) throw new Error(`${what}: ${answer.said}`);
-  return answer;
+  if (answer.ok) return answer;
+  const words = whyNot(answer);
+  throw new Error(words === answer.said ? `${what}: ${words}` : words);
 }
