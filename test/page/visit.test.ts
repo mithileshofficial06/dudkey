@@ -89,12 +89,11 @@ async function visit(name: string, guest: Guest, stay: (page: Page) => Promise<v
     page.setDefaultTimeout(LIVE ? 180_000 : 60_000);
     page.on('pageerror', (error) => trouble.push(String(error)));
     page.on('console', (message) => {
-      const { url } = message.location();
-      const cutOff =
-        !LIVE &&
-        URL.canParse(url) &&
-        (NETWORKS.includes(new URL(url).host) || (guest.line && url.includes('/scene/')));
-      if (message.type() === 'error' && !cutOff) trouble.push(message.text());
+      const about = `${message.location().url} ${message.text()}`;
+      // Any server of the network has a bad minute. The page has to get through all the same.
+      const theirs = NETWORKS.some((host) => about.includes(host));
+      const slow = guest.line && about.includes('/scene/');
+      if (message.type() === 'error' && !theirs && !slow) trouble.push(message.text());
     });
     if (!LIVE) {
       await context.route(
