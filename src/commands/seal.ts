@@ -10,7 +10,7 @@ import type { Answer } from '../network.ts';
 import { type Done, type Plan, endOf, optionsOf } from '../plan.ts';
 import { canPay, canReceive, fillPot, ownsNothing, seal } from '../seal.ts';
 import { issuerOf, parseAddress } from '../token.ts';
-import { address, keysFor, sure, want, whoPays, wholeNumber } from './ask.ts';
+import { accept, address, keysFor, sure, want, whoPays, wholeNumber } from './ask.ts';
 import { testnet } from './nets.ts';
 import { flags } from './options.ts';
 import { listWays, minute, say, warnOfLoot } from './say.ts';
@@ -126,6 +126,7 @@ export async function sealToken(token: Asset): Promise<void> {
   }
   term('if it stops', 'run the same command again. The key to finish it lies in', nameOf(file));
   say('\nNobody can undo this, not even you.\n');
+  if (!resumed) await accept(found);
   await sure(code);
 
   // One line for each transaction, on the screen and in the file.
@@ -199,7 +200,8 @@ export async function backToken(token: Asset): Promise<void> {
   say(`on this: there will never be more than ${pretty(most ?? counted)} ${code}.`);
   say(`Whoever makes one more takes it all. If nobody has by ${minute(ends)},`);
   say(`it can go back to ${refundTo}.\n`);
-  if (!found.complete) say('An old allowance may still be alive. Then you lose the money.\n');
+  if (!found.complete) say('If an old allowance is still alive, you lose the money.\n');
+  await accept(found);
   await sure(code);
   const terms = { funder: payer.address, refundTo, xlm, ends, ...(most !== undefined && { most }) };
   const { answer } = await fillPot(testnet, token, payer, terms, found.hasContract);

@@ -7,16 +7,9 @@ import { suite, test } from 'node:test';
 import { Address, Asset, Keypair, contract, type xdr } from '@stellar/stellar-sdk';
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import { Net, TESTNET } from '../src/network.ts';
-import { type Pot, type Proof, claimPot, openPot, refundPot } from '../src/pot.ts';
+import { type Proof, claimPot, openPot, refundPot } from '../src/pot.ts';
 import { contractOf } from '../src/token.ts';
-import {
-  buyUnits,
-  offerUnits,
-  potFor,
-  settleSale,
-  whyNot,
-  withdrawUnits,
-} from '../src/warranty.ts';
+import { buyUnits, offerUnits, settleSale, whyNot, withdrawUnits } from '../src/warranty.ts';
 
 const code = (name: string) =>
   readFileSync(new URL(`../artifacts/dudkey_${name}.wasm`, import.meta.url));
@@ -123,25 +116,6 @@ suite('the warranty understands', () => {
     // What somebody else refuses keeps its words.
     assert.equal(whyNot({ said: 'refused (contract 110)' }), 'refused (contract 110)');
     assert.equal(whyNot({ said: 'tx_bad_auth' }), 'tx_bad_auth');
-  });
-
-  test('which pot is good for a warranty', () => {
-    const pot = (xlm: bigint, change: Partial<Pot> = {}): Pot => ({
-      issuer,
-      funder: somebody,
-      refundTo: somebody,
-      most: 100n,
-      xlm,
-      ends: 1000,
-      state: 'open',
-      ...change,
-    });
-    const closed = [pot(90n, { state: 'broken' }), pot(80n, { state: 'refunded' })];
-    const weak = [pot(70n, { ends: 599 }), pot(60n, { most: 99n })];
-    const pots = [...closed, ...weak, pot(5n), pot(50n, { ends: 600 }), pot(6n)];
-    assert.equal(potFor(pots, 100n, 500, 100), 5);
-    assert.equal(potFor(pots, 100n, 500, 101), 6);
-    assert.equal(potFor([...closed, ...weak], 100n, 500, 100), undefined);
   });
 });
 

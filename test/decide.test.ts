@@ -30,6 +30,7 @@ const report = (change: Partial<Report> = {}): Report => ({
   backing: { issuer: 0n, others: 0n },
   breaches: 0,
   pots: [pot(100, 90)],
+  potContract: 'here',
   ledger: 4242,
   ways: [],
   complete: true,
@@ -59,7 +60,7 @@ suite('the answer for whoever has to decide', () => {
       {
         rule: 'enough',
         ok: true,
-        why: 'That is more than the 99 XLM for which new ones would sell right now',
+        why: "That is more than the 99 XLM that wait for sellers on the network's own markets right now",
       },
     ]);
   });
@@ -82,23 +83,27 @@ suite('the answer for whoever has to decide', () => {
   });
 
   test('is no without money that stays long enough', () => {
-    const none = ['money: Nobody has put money on it yet'];
-    const short = ['money: 100 XLM say so, but not all of it has to stay for 30 days'];
     const least = { xlm: 100n * XLM };
-    assert.deepEqual(against({ pots: [] }), none);
-    assert.deepEqual(against({ pots: [pot(100, 90, { state: 'broken' })] }), none);
-    assert.deepEqual(against({ pots: [pot(100, 29)] }), short);
+    assert.deepEqual(against({ pots: [] }), ['money: Nobody has put money on it yet']);
+    assert.deepEqual(against({ pots: [pot(100, 90, { state: 'broken' })] }), [
+      'money: Somebody has won the 100 XLM of pot 0 with a proof',
+    ]);
+    assert.deepEqual(against({ pots: [pot(100, 29)] }), [
+      'money: Pot 0 has 100 XLM, but only until 13 February 2027',
+    ]);
     assert.deepEqual(against({ pots: [pot(100, 29)] }, { days: 29 }), []);
-    assert.deepEqual(against({ pots: [pot(60, 90), pot(40, 29)] }, least), short);
+    assert.deepEqual(against({ pots: [pot(60, 90), pot(40, 29)] }, least), [
+      'money: Only 60 XLM say so for 30 days, not 100. Pot 1 has 40 XLM, but only until 13 February 2027',
+    ]);
     assert.deepEqual(against({ pots: [pot(60, 90), pot(39, 30)] }, least), [
-      'money: Only 99 XLM say so, not 100',
+      'money: Only 99 XLM in 2 pots say so for 30 days, not 100',
     ]);
     assert.deepEqual(against({ pots: [pot(60, 90), pot(40, 30)] }, least), []);
   });
 
   test('is no if a thief would rather sell than show it', () => {
     assert.deepEqual(against({}, { loot: 975_098_0500975n }), [
-      'enough: New ones would sell for about 975,098 XLM right now, so a pot has to hold more',
+      "enough: 975,098 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
     ]);
     assert.equal(against({}, { loot: 100n * XLM }).length, 1);
     assert.deepEqual(against({}, { loot: 0n }), []);
@@ -112,12 +117,28 @@ suite('the answer for whoever has to decide', () => {
   });
 
   test('does not count a promise that allows for far more, or for less, than there are', () => {
-    const none = ['money: Nobody has put money on it yet'];
-    assert.deepEqual(against({ pots: [pot(100, 90, { most: 999n })] }), none);
-    assert.deepEqual(against({ pots: [pot(100, 90, { most: 1011n })] }), none);
+    const but = 'money: Pot 0 has 100 XLM, but it allows for';
+    assert.deepEqual(against({ pots: [pot(100, 90, { most: 999n })] }), [
+      `${but} 0.0000999 ROOM, and there are 0.0001 already`,
+    ]);
+    assert.deepEqual(against({ pots: [pot(100, 90, { most: 1011n })] }), [
+      `${but} up to 0.0001011 ROOM, and there are 0.0001`,
+    ]);
     assert.deepEqual(against({ pots: [pot(100, 90, { most: 1011n })] }, { most: 1011n }), []);
     // Anybody can burn some. That must not turn a yes into a no.
     assert.deepEqual(against({ supply: 995n }), []);
+  });
+
+  test('is an error for a question that makes no sense, and never a yes', () => {
+    // Pages of others have no types that would tell them.
+    for (const days of [0, -1, 1.5, Number.NaN, '30']) {
+      assert.throws(() => decide(report(), { days: days as number }), /"days" has to be/);
+    }
+    for (const wrong of [100, '100', -1n]) {
+      const demand = { days: 30, xlm: wrong as bigint };
+      assert.throws(() => decide(report(), demand), /"xlm" has to be a bigint/);
+      assert.throws(() => decide(report(), { days: 30, most: wrong as bigint }), /"most" has to/);
+    }
   });
 
   test('is no if a larger token has the name, unless that is known', () => {

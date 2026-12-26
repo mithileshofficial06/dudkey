@@ -1,11 +1,12 @@
 /** What several commands have to say, in the same words. */
 
 import type { Asset } from '@stellar/stellar-sdk';
-import { pretty, whole } from '../amount.ts';
+import { pretty, rough } from '../amount.ts';
 import { thousands } from '../census.ts';
 import { type Findings, inWords } from '../find.ts';
+import { flawOf } from '../money.ts';
 import type { Net } from '../network.ts';
-import { type Pot, stands, vouches } from '../pot.ts';
+import { type Pot, mostFor, stands } from '../pot.ts';
 import type { Report } from '../report.ts';
 import { issuerOf } from '../token.ts';
 
@@ -45,8 +46,10 @@ export function listWays({ ways, complete, allowancesSince }: Findings): void {
 /** How much a pot has to be worth, for whoever is about to fill one. */
 export function warnOfLoot(loot: bigint): void {
   if (loot === 0n) return;
-  say(`Whoever can make more could sell it for about ${whole(loot)} XLM right now, on the markets`);
-  say('of the network alone. A smaller pot gives them no reason to show it.\n');
+  say(
+    `${rough(loot)} XLM wait for sellers right now, on the markets of the network alone. Whoever`,
+  );
+  say('can make more has no reason to show it for a pot that holds less.\n');
 }
 
 export function describe(
@@ -67,6 +70,9 @@ export function describe(
   else {
     say(`  goes back    to ${refundTo}, not before ${minute(ends)}`);
     if (!stands(pot, now)) say('  until then   whoever makes one more can still take it');
-    else if (!vouches(pot, supply, now)) say(`  but          there are ${pretty(supply)} already`);
+    else if (flawOf(pot, supply, now)) say(`  but          there are ${pretty(supply)} already`);
+    else if (most > mostFor(supply)) {
+      say(`  but          that leaves room for ${pretty(most - supply)} more than there are`);
+    }
   }
 }

@@ -10,13 +10,18 @@ const ISSUER = Keypair.random().publicKey();
 const NOON = Date.UTC(2026, 11, 25, 12) / 1000;
 const XLM = 10_000_000n;
 
-const broken = (how: Proof['by'], xlm = 100n * XLM): Pot => ({
+const pot = (xlm: bigint, funder = ISSUER): Pot => ({
   issuer: ISSUER,
-  funder: ISSUER,
+  funder,
   refundTo: 'GHOME',
   most: 1000n,
   xlm,
-  ends: NOON,
+  ends: NOON + 1,
+  state: 'open',
+});
+
+const broken = (how: Proof['by'], xlm = 100n * XLM): Pot => ({
+  ...pot(xlm),
   state: 'broken',
   broken: { finder: 'GFINDER', how, at: 1 },
 });
@@ -32,6 +37,7 @@ const report = (verdict: Verdict, code = 'ROOM', change: Partial<Report> = {}): 
   backing: { issuer: 0n, others: 0n },
   breaches: 0,
   pots: verdict === 'broken' ? [broken('allowance')] : [],
+  potContract: 'here',
   ledger: 4242,
   ways: [],
   complete: true,
@@ -49,17 +55,17 @@ suite('the badge', () => {
   const offer = { way: 'offer', id: '1', amount: 1n, wants: 'XLM', price: '1' } as const;
 
   test('says in two lines what we found', () => {
-    const own = { backing: { issuer: 100n * XLM, others: 7n } };
+    const own = { pots: [pot(100n * XLM), pot(7n, 'GOTHER')] };
     assert.equal(
       says('sealed', 'ROOM', own),
       'No key to ROOM found / Its issuer pays 100 XLM to whoever has one',
     );
-    const others = { backing: { issuer: 0n, others: 25n * XLM } };
+    const others = { pots: [pot(25n * XLM, 'GOTHER')] };
     assert.equal(
       says('backed', 'ROOM', others),
       'No key to ROOM found / Somebody pays 25 XLM to whoever has one',
     );
-    assert.equal(says('locked'), 'No key to ROOM found / But nobody has put money on it');
+    assert.equal(says('locked'), 'No key to ROOM found / Nobody has put money on it');
     assert.equal(says('open'), 'More ROOM can be made / The issuer has a key');
     assert.equal(
       says('leaking', 'ROOM', { ways: [offer] }),
@@ -76,10 +82,9 @@ suite('the badge', () => {
 
   test('says so if we could not look everywhere, also if there is money', () => {
     assert.equal(says('unsure'), 'No key to ROOM found so far / An old allowance may be missing');
-    const backing = { issuer: 100n * XLM, others: 5n * XLM };
     assert.equal(
-      says('unsure', 'ROOM', { backing }),
-      'No key to ROOM found so far / An old allowance may be missing. 105 XLM for whoever has it',
+      says('unsure', 'ROOM', { pots: [pot(100n * XLM)] }),
+      'No key to ROOM found so far / An old allowance may be missing. 100 XLM for whoever has it',
     );
   });
 
@@ -111,12 +116,9 @@ suite('the badge', () => {
   });
 
   test('does not forget a broken promise when there is a new one', () => {
-    const backing = { issuer: 100n * XLM, others: 0n };
-    assert.match(
-      says('sealed', 'ROOM', { backing, breaches: 1 }),
-      /one, after one broken promise$/,
-    );
-    assert.match(says('sealed', 'ROOM', { backing, breaches: 2 }), /one, after 2 broken promises$/);
+    const pots = [broken('issuer'), broken('issuer'), pot(100n * XLM)];
+    assert.match(says('sealed', 'ROOM', { pots, breaches: 1 }), /one, after one broken promise$/);
+    assert.match(says('sealed', 'ROOM', { pots, breaches: 2 }), /one, after 2 broken promises$/);
   });
 
   test('says who made the token, on which network, and when we looked', () => {
@@ -130,9 +132,9 @@ suite('the badge', () => {
 
   test('warns of a token that borrows the name of a larger one', () => {
     const namesake = { token: 'USDC:GOTHER', holders: 1_021_333 };
-    const backing = { issuer: 100n * XLM, others: 0n };
+    const pots = [pot(100n * XLM)];
     const [real, fake] = [{}, { namesake }].map((change) =>
-      badge(report('sealed', 'USDC', { network: 'mainnet', backing, ...change })),
+      badge(report('sealed', 'USDC', { network: 'mainnet', pots, ...change })),
     ) as [string, string];
     assert.match(real, /<title>No key to USDC found\. Its issuer pays 100 XLM/);
     assert.match(

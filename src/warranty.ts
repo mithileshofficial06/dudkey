@@ -6,6 +6,7 @@
 
 import type { Asset, xdr } from '@stellar/stellar-sdk';
 import { type Answer, type Net, type Party, deploy, invoke, val, xlmContract } from './network.ts';
+import { judgeAll } from './money.ts';
 import { type Pot, potContract } from './pot.ts';
 import { contractOf } from './token.ts';
 
@@ -111,10 +112,18 @@ const REFUSALS: Record<string, string> = {
 export const whyNot = ({ said }: Pick<Answer, 'said'>): string =>
   REFUSALS[/\(contract (\d+)\)/.exec(said)?.[1] ?? ''] ?? said;
 
-/** The pot that covers a warranty of so many seconds, with the most money in it. */
-export function potFor(pots: Pot[], supply: bigint, now: number, time: number): number | undefined {
-  const good = pots.flatMap((pot, number) =>
-    pot.state === 'open' && pot.most >= supply && pot.ends >= now + time ? [{ pot, number }] : [],
-  );
+/**
+ * The pot that a warranty of so many seconds can rely on: of all that a buyer would accept, the one
+ * with the most money in it, and the older one if two have as much. Without `most`, buyers accept
+ * a promise of about as many units as there are.
+ */
+export function potFor(
+  pots: Pot[],
+  supply: bigint,
+  now: number,
+  time: number,
+  most?: bigint,
+): number | undefined {
+  const good = judgeAll({ pots, supply, time: now }, { time, most }).filter(({ flaw }) => !flaw);
   return good.sort((a, b) => Number(b.pot.xlm - a.pot.xlm))[0]?.number;
 }

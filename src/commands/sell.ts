@@ -2,10 +2,11 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../amount.ts';
+import { type Judged, type Need, explain, judgeAll, mainFlaw } from '../money.ts';
 import type { Answer } from '../network.ts';
 import { DAY } from '../plan.ts';
 import { mostFor } from '../pot.ts';
-import { inspect } from '../report.ts';
+import { type Report, inspect } from '../report.ts';
 import { issuerOf, parseAddress, parseToken } from '../token.ts';
 import {
   type Sale,
@@ -17,7 +18,7 @@ import {
   whyNot,
   withdrawUnits,
 } from '../warranty.ts';
-import { passerBy, somebody, something, sure, want, whoPays, wholeNumber } from './ask.ts';
+import { accept, passerBy, somebody, something, sure, want, whoPays, wholeNumber } from './ask.ts';
 import { testnet } from './nets.ts';
 import { flags } from './options.ts';
 import { day, describe, listWays, minute, say } from './say.ts';
@@ -26,9 +27,11 @@ import { day, describe, listWays, minute, say } from './say.ts';
 export async function sellSome(token: Asset): Promise<void> {
   const code = token.getCode();
   const report = await inspect(testnet, token, flags.spender.map(parseAddress));
-  const { ways, pots, supply, time } = report;
   listWays(report);
-  if (ways.length > 0) throw new Error('\nWhoever can use that would take what stays back.');
+  if (report.ways.length > 0) {
+    throw new Error('\nWhoever can use that would take what stays back.');
+  }
+  await accept(report);
 
   say();
   const seller = await somebody('Secret key of the account that sells:');
@@ -44,23 +47,54 @@ export async function sellSome(token: Asset): Promise<void> {
     fromUnits(price),
   );
   const days = await want(flags.days, 'For how many days?', wholeNumber, '30');
-  const pot = potFor(pots, supply, time, days * DAY);
-  if (pot === undefined) {
-    throw new Error(`No pot of ${code} stays for so long. With "back" anybody can open one.`);
-  }
+  const need = { time: days * DAY, most: flags.most ? something(flags.most) : undefined };
+  const pot = choose(report, need, code);
 
   say(`\nYou sell ${pretty(units)} ${code} for ${pretty(price)} XLM. The buyer gets them at once.`);
   say(`${pretty(kept)} XLM of the price stay with a contract for ${days} days from then on.`);
   say(`If somebody shows in that time that more ${code} can be made, the buyer gets them back.`);
+  const { ends, most } = report.pots[pot]!;
   say(`If nobody does, they are yours. The proof has to be made at pot ${pot}, which ends on`);
-  say(`${day(pots[pot]!.ends)}. So nobody can buy after ${day(pots[pot]!.ends - days * DAY)}.\n`);
+  say(`${day(ends)}. So nobody can buy after ${day(ends - need.time)}.\n`);
   await sure(code);
-  const terms = { units, price, kept, time: days * DAY };
+  await stillGood(token, pot, need);
+  const terms = { units, price, kept, time: need.time };
   const offer = offerUnits(testnet, token, { seller: seller.address, pot, ...terms });
   const { value, hash } = must(await testnet.call(seller, offer));
   say(`Sale ${value}: ${testnet.link('tx', hash!)}\n`);
-  say(`To buy it                            npm run dudkey buy ${value}`);
+  // Whoever buys has to know that the pot allows for more than one can count, and agree to it.
+  const more = most > mostFor(report.supply) ? ` --most ${fromUnits(most)}` : '';
+  say(`To buy it                            npm run dudkey${more && ' --'} buy ${value}${more}`);
   say(`To take it back, while nobody has    npm run dudkey settle ${value}`);
+}
+
+/** The pot that a warranty relies on. Says why it is not a larger one, if there is one. */
+function choose(report: Report, need: Need, code: string): number {
+  const judged = judgeAll(report, need);
+  const flawed = judged.filter((one): one is Required<Judged> => one.flaw !== undefined);
+  const { pots, supply, time } = report;
+  const chosen = potFor(pots, supply, time, need.time, need.most);
+  if (chosen === undefined) {
+    const main = mainFlaw(judged);
+    const why = main ? explain(main, report) : `${code} has no pot`;
+    throw new Error(`${why}. With "back" anybody can open ${main ? 'another' : 'one'}.`);
+  }
+  const { xlm } = pots[chosen]!;
+  const larger = flawed.filter(({ pot }) => pot.state === 'open' && pot.xlm > xlm);
+  if (larger.length > 0) say();
+  for (const one of larger) say(`${explain(one, report)}.`);
+  if (larger.length > 0) say(`So the warranty relies on pot ${chosen}, with ${pretty(xlm)} XLM.`);
+  return chosen;
+}
+
+/** Somebody may have thought for an hour before they said yes. */
+async function stillGood(token: Asset, number: number, need: Need): Promise<void> {
+  const report = await inspect(testnet, token, flags.spender.map(parseAddress));
+  const { flaw, ...one } = judgeAll(report, need)[number]!;
+  const open = report.ways.length > 0;
+  if (!open && !flaw) return;
+  const why = open ? 'Somebody can make more now' : explain({ ...one, flaw: flaw! }, report);
+  throw new Error(`Something has changed in the meantime. ${why}. Nothing was paid or sold.`);
 }
 
 /** Pays for what somebody sells, once we have looked at the token and at the pot behind it. */
@@ -76,20 +110,24 @@ export async function buySome(number: number): Promise<void> {
   if (ways.length > 0) throw new Error('\nMore of it can still be made. Nothing was paid.');
   say();
   describe(pot, sale.pot, token, supply, time);
-  const most = flags.most ? toUnits(flags.most.replaceAll(',', '')) : mostFor(supply);
-  if (pot.most > most) {
-    const why = `It allows for ${pretty(pot.most)} ${code}, and we count ${pretty(supply)}`;
-    throw new Error(`\n${why}. If you know why, add --most ${fromUnits(pot.most)}`);
+  const need = { time: sale.time, most: flags.most ? something(flags.most) : mostFor(supply) };
+  const { flaw } = judgeAll(report, need)[sale.pot]!;
+  if (flaw) {
+    const why = explain({ number: sale.pot, pot, flaw }, report);
+    const known =
+      flaw === 'above' ? `\nIf that is fine with you, add --most ${fromUnits(pot.most)}` : '';
+    throw new Error(`\n${why}. Nothing was paid.${known}`);
   }
-
   say();
+  await accept(report);
   const buyer = await whoPays('Secret key of the account that buys');
   say(`You pay ${pretty(sale.price)} XLM and get ${pretty(sale.units)} ${code} at once.`);
   say(`${pretty(sale.kept)} XLM of that stay with a contract until ${minute(time + sale.time)}.`);
   say(`If somebody shows before then that more ${code} can be made, you get them back.`);
   say('If nobody does, they go to the seller.\n');
   await sure(code);
-  const buy = buyUnits(testnet, number, buyer.address, most);
+  await stillGood(token, sale.pot, need);
+  const buy = buyUnits(testnet, number, buyer.address, need.most);
   say(`Bought: ${testnet.link('tx', must(await testnet.call(buyer, buy)).hash!)}\n`);
   say(`To pay out what stayed back  npm run dudkey settle ${number}`);
 }

@@ -39,13 +39,6 @@ export interface Pot extends Terms {
 export const stands = ({ state, ends }: Pot, now: number) => state === 'open' && ends > now;
 
 /**
- * Whether the money of a pot says today that nobody can make more: it has to stay, and it
- * never promised fewer units than there are. Whatever counts money asks this and nothing else.
- */
-export const vouches = (pot: Pot, supply: bigint, now: number) =>
-  stands(pot, now) && pot.most >= supply;
-
-/**
  * How many units a promise may allow for if there are so many now. Anybody can send some to the
  * issuer, which burns them, so it may be a little more than there are.
  */

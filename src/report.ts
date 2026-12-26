@@ -5,7 +5,8 @@ import { fromUnits } from './amount.ts';
 import { type Namesake, type Promised, namesakeOf, promiseOf } from './census.ts';
 import { type Findings, type Way, find, inWords, statsOf } from './find.ts';
 import { type Net, type Network, Refused } from './network.ts';
-import { type Pot, isWiped, readPots, vouches } from './pot.ts';
+import { flawOf, sum } from './money.ts';
+import { type Pot, isWiped, readPots } from './pot.ts';
 import { issuerOf } from './token.ts';
 
 export type Verdict =
@@ -43,8 +44,13 @@ export interface Report extends Findings {
   backing: Backing;
   /** How many pots of the issuer somebody has taken with a proof. This never goes down. */
   breaches: number;
-  /** All pots of the token, oldest first. Mainnet has none yet. */
+  /** All pots of the token, oldest first. */
   pots: Pot[];
+  /**
+   * Whether anybody could have opened one. Mainnet has no pot contract yet, and testnet forgets
+   * its own a few times a year. Then "no pots" says nothing about the token.
+   */
+  potContract: 'here' | 'not here' | 'wiped';
 }
 
 /** Units of XLM, by who has put them there. */
@@ -57,10 +63,10 @@ export interface Backing {
 }
 
 export async function inspect(net: Net, token: Asset, spenders: string[] = []): Promise<Report> {
-  const [findings, stats, pots, { time }] = await Promise.all([
+  const [findings, stats, { pots, potContract }, { time }] = await Promise.all([
     find(net, token, spenders),
     statsOf(net, token),
-    net.network.pot ? potsOf(net, token) : [],
+    potsOf(net, token),
     net.now(),
   ]);
   if (!stats && findings.ways.some(({ way }) => way === 'reopen')) throw new NoSuchToken();
@@ -84,6 +90,7 @@ export async function inspect(net: Net, token: Asset, spenders: string[] = []): 
     promised: census && promiseOf(census, name),
     ...said,
     pots,
+    potContract,
     ...findings,
   };
 }
@@ -100,8 +107,7 @@ export const byContract = (ways: Way[]) =>
   ways.length > 0 && ways.every((way) => way.way === 'admin' && way.who.startsWith('C'));
 
 export function backingOf(pots: Pot[], issuer: string, supply: bigint, now: number): Backing {
-  const good = pots.filter((pot) => vouches(pot, supply, now));
-  const sum = (some: Pot[]) => some.reduce((all, { xlm }) => all + xlm, 0n);
+  const good = pots.filter((pot) => !flawOf(pot, supply, now));
   return {
     issuer: sum(good.filter(({ funder }) => funder === issuer)),
     others: sum(good.filter(({ funder }) => funder !== issuer)),
@@ -140,25 +146,28 @@ export async function homeOf(token: Asset, mainnet: Net, testnet: Net): Promise<
   return mainnet;
 }
 
-/** The report as plain JSON. Amounts are strings, because they can be larger than a number. */
-export function toJson(report: Report): string {
-  const ways = report.ways.map((way) => ({ ...way, words: inWords(way) }));
-  return JSON.stringify(
-    { ...report, ways },
-    (_, value: unknown) => (typeof value === 'bigint' ? fromUnits(value) : value),
+/**
+ * A report, or a decision with its report, as plain JSON. Amounts are bigints in units of
+ * 0.0000001 here, and decimal text there: 10000000000n becomes "1000".
+ */
+export const toJson = (answer: object): string =>
+  JSON.stringify(
+    answer,
+    (key, value: unknown) => {
+      if (typeof value === 'bigint') return fromUnits(value);
+      if (key !== 'ways' || !Array.isArray(value)) return value;
+      return value.map((way: Way) => ({ ...way, words: inWords(way) }));
+    },
     2,
   );
-}
 
-/**
- * Testnet forgets everything a few times a year, and the pot contract with it. Then there are
- * no pots. Any other refusal is an error: "no pots" would be a guess.
- */
-async function potsOf(net: Net, token: Asset): Promise<Pot[]> {
+/** Any other refusal than a missing contract is an error: "no pots" would be a guess. */
+async function potsOf(net: Net, token: Asset): Promise<Pick<Report, 'pots' | 'potContract'>> {
+  if (!net.network.pot) return { pots: [], potContract: 'not here' };
   try {
-    return await readPots(net, token);
+    return { pots: await readPots(net, token), potContract: 'here' };
   } catch (error) {
-    if (error instanceof Refused && (await isWiped(net))) return [];
+    if (error instanceof Refused && (await isWiped(net))) return { pots: [], potContract: 'wiped' };
     throw error;
   }
 }

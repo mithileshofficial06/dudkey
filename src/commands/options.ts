@@ -25,7 +25,8 @@ Each question can be answered in advance. Put two dashes before the options:
                        be there. Without it, more than new units would sell for right now
   --days NUMBER        seal, back: how long it stays there. sell: how long the warranty is.
                        decide: how long the money has to stay, 30 if you do not say
-  --most AMOUNT        seal, back, buy, decide: how many there are, if our count may miss some
+  --most AMOUNT        seal, back: how many there are, if our count may miss some. sell, buy and
+                       decide: how many a pot may allow for, if that is more than we count
   --refund-to ADDRESS  seal, back: who gets the pot if nobody wins it. After a seal this
                        account also gets the spare XLM of the issuer, at once
   --to ADDRESS         claim: who gets the money
@@ -34,6 +35,7 @@ Each question can be answered in advance. Put two dashes before the options:
   --keep XLM           sell: the part of the price that stays back until the warranty is over
   --spender ADDRESS    look for an allowance of this address, however old
   --same-name          decide: this is the right one, although a larger one has the same name
+  --unsure             seal, back, sell, buy: go on although an old allowance may be alive
   --yes                take the usual answers, and do not ask whether you mean it
   --mainnet, --testnet find, decide: look there, instead of where the token is known
   --json               find, decide: answer in JSON, with the supply and the pots
@@ -59,6 +61,7 @@ function read() {
         keep: { type: 'string' },
         spender: { type: 'string', multiple: true, default: [] },
         'same-name': { type: 'boolean', default: false },
+        unsure: { type: 'boolean', default: false },
         yes: { type: 'boolean', default: false },
         mainnet: { type: 'boolean', default: false },
         testnet: { type: 'boolean', default: false },

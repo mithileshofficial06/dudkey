@@ -22,5 +22,6 @@ export function pretty(units: bigint): string {
   return BigInt(whole).toLocaleString('en') + (part ? `.${part}` : '');
 }
 
-/** The same without the part behind the point, where only the size matters. */
-export const whole = (units: bigint): string => pretty(units - (units % UNITS));
+/** The same where only the size matters. The part behind the point goes, unless it is all there is. */
+export const rough = (units: bigint): string =>
+  pretty(units < 100n * UNITS ? units : units - (units % UNITS));

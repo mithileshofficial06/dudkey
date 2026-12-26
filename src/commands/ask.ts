@@ -3,6 +3,7 @@
 import { stdin } from 'node:process';
 import { Keypair, StrKey } from '@stellar/stellar-sdk';
 import { toUnits } from '../amount.ts';
+import type { Findings } from '../find.ts';
 import { type Party, own } from '../network.ts';
 import { testnet } from './nets.ts';
 import { flags } from './options.ts';
@@ -33,6 +34,19 @@ export async function sure(code: string): Promise<void> {
   if (flags.yes) return;
   const answer = await ask(`Type ${code} to go on:`);
   if (answer !== code) throw new Error('Nothing was changed.');
+}
+
+/**
+ * Somebody is about to trust a look that was not complete with their money. Whoever says yes to
+ * everything has not said yes to that.
+ */
+export async function accept({ complete, allowancesSince }: Findings): Promise<void> {
+  if (complete || flags.unsure) return;
+  const since = allowancesSince.toLocaleString('en');
+  const why = `An allowance from before ledger ${since} may still be alive`;
+  if (flags.yes) throw new Error(`\n${why}. To go on all the same, add --unsure`);
+  const answer = await ask(`${why}. Type "unsure" to go on all the same:`);
+  if (answer !== 'unsure') throw new Error('Nothing was changed.');
 }
 
 // ---- What an answer has to look like ----

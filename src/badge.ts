@@ -11,7 +11,8 @@
 import { pretty } from './amount.ts';
 import { thousands } from './census.ts';
 import letters from './letters.json' with { type: 'json' };
-import type { Proof } from './pot.ts';
+import { countsToday, inPots, noMoney } from './money.ts';
+import type { Pot, Proof } from './pot.ts';
 import { type Report, type Verdict, byContract } from './report.ts';
 import { shorten } from './shorten.ts';
 import { issuerOf, parseToken } from './token.ts';
@@ -52,21 +53,24 @@ const SHOWN: Record<Proof['by'], string> = {
 
 /** What we found, in two lines. */
 export function badgeWords(report: Report): [string, string] {
-  const { token, verdict, pots, ways, backing, breaches } = report;
+  const { token, verdict, pots, ways, breaches } = report;
   const code = token.split(':')[0]!;
-  const pays = (who: string, xlm: bigint) =>
-    `${who} pays ${pretty(xlm)} XLM to whoever has one` +
+  const issuer = issuerOf(parseToken(token));
+  const good = countsToday(report);
+  const pays = (who: string, some: Pot[]) =>
+    `${who} pays ${inPots(some)} to whoever has one` +
     (breaches > 0 ? `, after ${count(breaches, 'broken promise')}` : '');
   switch (verdict) {
-    case 'sealed':
-      return [`No key to ${code} found`, pays('Its issuer', backing.issuer)];
+    case 'sealed': {
+      const own = good.filter(({ funder }) => funder === issuer);
+      return [`No key to ${code} found`, pays('Its issuer', own)];
+    }
     case 'backed':
-      return [`No key to ${code} found`, pays('Somebody', backing.others)];
+      return [`No key to ${code} found`, pays('Somebody', good)];
     case 'locked':
-      return [`No key to ${code} found`, 'But nobody has put money on it'];
+      return [`No key to ${code} found`, noMoney(report)];
     case 'unsure': {
-      const xlm = backing.issuer + backing.others;
-      const reward = xlm > 0n ? `. ${pretty(xlm)} XLM for whoever has it` : '';
+      const reward = good.length > 0 ? `. ${inPots(good)} for whoever has it` : '';
       return [`No key to ${code} found so far`, `An old allowance may be missing${reward}`];
     }
     case 'leaking':
@@ -75,7 +79,6 @@ export function badgeWords(report: Report): [string, string] {
     case 'open':
       return [`More ${code} can be made`, 'The issuer has a key'];
     case 'broken': {
-      const issuer = issuerOf(parseToken(token));
       const last = pots.findLast(({ funder, broken }) => funder === issuer && broken)!;
       return [
         `${code} broke its promise`,

@@ -2,17 +2,19 @@
 
 **"No more of this token will ever be made." Says who?**
 
-With Dudkey a team puts its own money on the promise that no more of its token will ever be made.
-The first who makes one more unit, 0.0000001 of a token, takes it all. Nobody has to judge the
-claim: a contract watches it happen and pays.
+Dudkey checks whether a Stellar token can still grow, and lets people put money on the answer no.
+Whoever shows a contract that it can, for example by making 0.0000001 more in front of it, wins that
+money. Somebody who bought the token with a warranty gets most of the price back if this happens in
+time. Nobody has to judge anything: the contracts look and pay.
 
 1. **Find** who can still make more of a token, on mainnet and testnet. If something may be missing,
    it says so.
 2. **Seal** its issuer for good, even if somebody has copied a key.
-3. **The pot** holds the money. A team fills it as it locks its token. If the lock is an old one,
-   anybody else can: an exchange, a lending pool, the holders.
-4. **The warranty** sells such a token and keeps a part of the price back for a while. One proof at
-   the pot is enough, and every buyer gets that part back.
+3. **The pot** holds the reward for whoever has a proof. A team fills it as it locks its token. If
+   the lock is an old one, anybody else can: an exchange, a lending pool, the holders.
+4. **The warranty** sells such a token and keeps a part of the price back for a while. If somebody
+   takes the pot in that time, that part goes back to the buyer. If nobody does, to the seller. It
+   is the buyer's own money, and never comes out of the pot.
 
 **[Try it in your browser](https://mithileshofficial06.github.io/dudkey/)** (testnet, no wallet) ·
 [Look up any token](https://mithileshofficial06.github.io/dudkey/token/) ·
@@ -140,25 +142,26 @@ wrong. So it pays with the wait, and with 0.15 XLM.
 
 ### How large a pot has to be
 
-A thief can show the way in and take the pot, or say nothing and sell. So a pot only means
-something if it holds more than selling would bring. `find` says how much that is right now, on the
-markets of the network itself: all XLM that others offer for the token, and all that lies in its
-pool. The last count added it up for the 2,947 tokens with a hundred holders or more that are locked
-and have no way left:
+A thief can show the way in and take the pot, or say nothing and sell. So our rule is that a pot
+has to hold more XLM than wait for sellers of the token: all that others offer for it on the markets
+of the network itself, and all that lies in its pool with XLM. `find` adds that up at this moment.
+On 25 December 2026 we did it for the 2,947 tokens with a hundred holders or more that are locked and
+have no way left:
 
-| A pot of    | is enough for            |
-| ----------- | ------------------------ |
-| 100 XLM     | 2,319 of them, 79 %      |
-| 1,000 XLM   | 2,733 of them, 93 %      |
-| 10,000 XLM  | 2,916 of them, 99 %      |
-| 100,000 XLM | 2,940 of them, all but 7 |
+| A pot of    | holds more than waited for sellers of |
+| ----------- | ------------------------------------- |
+| 100 XLM     | 2,319 of them, 79 %                   |
+| 1,000 XLM   | 2,733 of them, 93 %                   |
+| 10,000 XLM  | 2,916 of them, 99 %                   |
+| 100,000 XLM | 2,940 of them, all but 7              |
 
-Most of them are hardly traded, so a small pot does. AQUA is one of the seven. It took 975,097 XLM
-when we counted, and 1.2 million a quarter of an hour later, because somebody had placed one large
-order. So `decide` does not go by the count. It adds the offers up again each time.
+Most of them are hardly traded. AQUA is one of the seven. It took 975,097 XLM when we counted, and
+1.2 million a quarter of an hour later, because somebody had placed one large order. So `decide` does
+not go by the count. It adds the offers up again each time.
 
-Markets against other tokens, exchanges that are made of contracts, and those outside the ledger
-come on top. So this is the least that a pot should hold.
+This is a measure and no guarantee. Nobody could sell for exactly that much, and markets against
+other tokens, exchanges that are made of contracts and those outside the ledger are not in it.
+Whoever thinks of another sum names it with `--pot`.
 
 ## Who it is for
 
@@ -281,15 +284,25 @@ const { version, network, verdict, complete, ways, backing } = await check('CODE
 | --------- | ---------------------------------------------------------------------------------- |
 | `sealed`  | We found no way to make more, and money of the issuer says the same                |
 | `backed`  | We found no way, and money of somebody else says the same                          |
-| `locked`  | We found no way. Nobody has put money on it                                        |
+| `locked`  | We found no way. No money that counts today says the same                          |
 | `unsure`  | We found no way, but could not look everywhere. Then `complete` is false           |
 | `leaking` | The issuer is locked, and more can be made all the same. `ways` says how           |
 | `open`    | The issuer can make more                                                           |
 | `broken`  | Somebody has taken a pot of the issuer with a proof, and it has not put up another |
 
 `backing` has the money of the issuer, that of others, and the day until which all of it stays.
-Amounts are whole numbers of the smallest unit, so 10,000,000 is one XLM. `version` goes up when
-one of these words changes its meaning.
+Money counts as long as it has to stay, and if its promise allows for at least as many as there
+are. `pots` has all of it, also what was won or went back. `potContract` says whether there can be any:
+it is `not here` on mainnet, and `wiped` after a reset of testnet. `version` goes up when one of these
+words changes its meaning.
+
+Amounts are whole numbers of the smallest unit in code, and decimal text in JSON:
+
+```js
+import { toJson, toUnits } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
+toUnits('1000'); // 10000000000n
+toJson({ xlm: 10000000000n }); // {"xlm": "1000"}
+```
 
 **Decide with it.** An exchange has a list of tokens and one question for each. `decide` answers
 it with yes or no, and says why. This is what it said about AQUA on 26 December 2026:
@@ -297,10 +310,13 @@ it with yes or no, and says why. This is what it said about AQUA on 26 December 
 ```
 $ npm run dudkey decide AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
 
+Asked for: more XLM in pots than wait for sellers, for 30 days,
+on a promise of at most 100,924,562,737 AQUA. Rules 2.
+
   yes  No way to make more was found.
   yes  We could look everywhere.
-  no   Nobody has put money on it yet.
-  no   New ones would sell for about 1,562,309 XLM right now, so a pot has to hold more.
+  no   Nobody can put money on it yet. The contract for that is on testnet only.
+  no   1,559,201 XLM wait for sellers on the network's own markets right now, so a pot has to hold more.
 
 No. This is about how many there are, not about what they are worth.
 ```
@@ -311,9 +327,18 @@ alone. AQUA passes that one. The rules are ours, in [one short file](src/decide.
 that one of them is wrong can see which. The same in any page:
 
 ```js
-import { decide } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
-const { yes, rules } = await decide('CODE-ISSUER', { days: 90 });
+import { decide, toUnits } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
+const { yes, rules, asked, money, pots } = await decide('CODE-ISSUER', {
+  days: 90, // 30 if you do not say
+  xlm: toUnits('1000'), // or leave it out, for more than waits for sellers
+});
 ```
+
+A promise that allows for far more tokens than there are does not count, and neither does money that
+can leave too early. Both stay visible: `pots` says of each one what speaks against it, and `money` has
+what is `deposited`, what of it counts today, and what is `eligible` for what you asked. A seller,
+a buyer, the badge and the page all ask [the same few lines](src/money.ts), and
+[these cases](test/money.test.ts) hold them together.
 
 **Rely on it.** A contract needs [this file](artifacts/dudkey_pot.wasm) to know what a pot looks
 like, and one call to know what it says:

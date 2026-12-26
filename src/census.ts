@@ -9,7 +9,7 @@ export interface Census {
   entriesRead: number;
   /** How many tokens have at least so many holders, and what became of their issuers. */
   tokens: { holdersAtLeast: number; tokens: number; locked: number; gone: number }[];
-  /** How many tokens have a lock that holds, and for how many of them a pot is large enough. */
+  /** How many tokens have a lock that holds, and for how many a pot holds more than market.ts adds up. */
   pots: { holdersAtLeast: number; tokens: number; enough: { xlm: number; tokens: number }[] };
   /** The names that most accounts know. In capitals, each with the token that most of them hold. */
   names?: Record<string, Namesake>;
@@ -121,6 +121,9 @@ export function summary({
     covered: String(Math.round((thousand / pots.tokens) * 100)),
   };
 }
+
+/** The same for a time of the ledger. */
+export const dayAt = (time: number) => dayOf(new Date(time * 1000).toISOString());
 
 export const dayOf = (time: string) =>
   new Date(time).toLocaleDateString('en-GB', {
