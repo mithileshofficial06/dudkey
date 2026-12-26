@@ -340,7 +340,7 @@ function tap({ net, token }: Job, missing: bigint, then: () => void): HTMLElemen
     {},
     `The issuer needs ${fromUnits(missing)} more XLM for the pot and the fees.`,
   );
-  const button = el('button', { className: 'arrow', type: 'button' }, 'Fill it from the tap');
+  const button = el('button', { className: 'arrow', type: 'button' }, 'Add free test money');
   button.onclick = async () => {
     button.disabled = true;
     try {

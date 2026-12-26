@@ -64,8 +64,8 @@ export function supplyRow(report: Report): HTMLElement {
     el('p', { className: 'amount' }, pretty(supply), ' ', el('span', {}, codeOf(report))),
     small(
       trustlines === 1
-        ? 'One account has a trustline for it.'
-        : `${trustlines.toLocaleString('en')} accounts have a trustline for it.`,
+        ? 'One account is set up to hold it.'
+        : `${trustlines.toLocaleString('en')} accounts are set up to hold it. Some of them may hold none.`,
     ),
     ...(promised ? [el('p', {}, promiseInWords(promised, supply))] : []),
   );
@@ -101,14 +101,11 @@ export function keysRow(
   return row('Keys out', ...content);
 }
 
-/** How many keys are out there, counting each signer. */
-export const keysOut = ({ ways }: Report) =>
-  ways.reduce((sum, way) => sum + (way.way === 'sign' ? way.signers.length : 1), 0);
-
+/** It counts what the list below counts. Several signers are one way. */
 function stamp(report: Report): HTMLElement {
-  const out = keysOut(report);
+  const out = report.ways.length;
   const none = report.complete ? 'No key found' : 'No key found so far';
-  const words = out === 0 ? none : out === 1 ? '1 key out' : `${out} keys out`;
+  const words = out === 0 ? none : out === 1 ? '1 way in' : `${out} ways in`;
   return el('p', { className: out === 0 ? 'stamp good' : 'stamp' }, words);
 }
 
@@ -135,6 +132,18 @@ function describe(net: Net, report: Report, way: Way, ledger: number): HTMLEleme
           : one
             ? 'The issuer\u2019s own key works'
             : 'One key still counts for the issuer';
+      const { need } = way;
+      const each = signers.every(({ weight }) => weight >= need);
+      const same = signers.every(({ weight }) => weight === first.weight);
+      const enough = Math.ceil(need / first.weight);
+      const rule =
+        signers.length === 1
+          ? `Whoever has it can make any amount of ${code}, at any time. `
+          : each
+            ? `Each of these keys alone can make any amount of ${code}, at any time. `
+            : same
+              ? `${enough} of these keys together can make any amount of ${code}, at any time. `
+              : `Keys with a weight of ${need} together can make any amount of ${code}, at any time. `;
       const who = signers
         .slice(0, MANY)
         .flatMap(({ key, kind, weight }, at) => [
@@ -143,13 +152,7 @@ function describe(net: Net, report: Report, way: Way, ledger: number): HTMLEleme
           kind === 'key' ? account(key) : kind,
         ]);
       const more = signers.length > MANY ? ` and ${signers.length - MANY} more` : '';
-      return item(
-        icons.key(first.key, 'round'),
-        [title],
-        `Whoever has ${signers.length > 1 ? `a weight of ${way.need}` : 'it'} can make any amount of ${code}, at any time. `,
-        ...who,
-        `${more}.`,
-      );
+      return item(icons.key(first.key, 'round'), [title], rule, ...who, `${more}.`);
     }
     case 'reopen':
       return item(
@@ -243,7 +246,7 @@ export function potRow(
     return row(
       'In the pot',
       el('p', { className: 'lead' }, 'Nothing.'),
-      small('Nobody has bet any money that no more will be made.'),
+      small('Nobody has put any money on it that no more will be made.'),
     );
   }
   const issuer = issuerOf(parseToken(report.token));
@@ -291,9 +294,9 @@ function told(net: Net, report: Report, pot: Pot, own: boolean): Child[] {
     el('p', { className: 'amount' }, amount),
     stands(pot, report.time)
       ? small(
-          `${by} on this: ${promise}.${already} Whoever makes one more unit in front of `,
+          `${by} on this: ${promise}.${already} Whoever shows `,
           contract,
-          ` takes it all. It stays until ${day(pot.ends)} at least.`,
+          ` a way to make more takes it all, even if it is only 0.0000001. It stays until ${day(pot.ends)} at least.`,
         )
       : small(
           `${by} on this: ${promise}.${already} Since ${day(pot.ends)} it can go back at any `,

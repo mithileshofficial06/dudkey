@@ -85,10 +85,10 @@ export function promiseOf({ promised }: Census, token: string): Promised | undef
 /** The promise, who made it and whether it still holds if there are `supply` now. */
 export function promiseInWords(promised: Promised, supply: bigint): string {
   const { site, kind, most, readAt, confirmed } = promised;
-  const what = kind === 'fixed' ? `Always ${pretty(most)}` : `Never more than ${pretty(most)}`;
+  const what = kind === 'fixed' ? `always ${pretty(most)}` : `never more than ${pretty(most)}`;
   const since = confirmed ? '' : ' It has not answered since.';
   const more = isPassed({ most, supply }) ? ' There are more already.' : '';
-  return `${what}, said ${site} on ${dayOf(readAt)}.${since}${more}`;
+  return `Its website, ${site}, promised on ${dayOf(readAt)}: ${what}.${since}${more}`;
 }
 
 /** The numbers that people care about, in words. */
@@ -104,9 +104,13 @@ export function summary({
   return {
     /** Tokens that somebody holds and whose issuer is locked. */
     locked: thousands(tokens[0]!.locked),
-    /** Those of them that an old offer still makes. */
+    /** Those of them that can still grow. */
+    leaking: thousands(leaking.length),
+    /** The ones that an old offer still makes. */
     selling: thousands(selling.length),
-    /** The holders of the largest of these. */
+    /** The others, which somebody else may make. */
+    contracts: thousands(leaking.length - selling.length),
+    /** The holders of the largest that is for sale. */
     holders: thousands(Math.max(0, ...selling.map(({ holders }) => holders))),
     /** Millions of ledger entries that were read for it. */
     entries: thousands(Math.round(entriesRead / 1e6)),

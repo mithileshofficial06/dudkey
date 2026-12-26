@@ -21,7 +21,11 @@ export function bet({ net, token, report, again }: Job): HTMLElement {
   });
   const most = howMany(token, report.supply);
   const byWallet = el('button', { className: 'arrow', type: 'submit' }, 'Pay with my wallet');
-  const byTap = el('button', { className: 'arrow quiet', type: 'button' }, 'Pay from the tap');
+  const byTap = el(
+    'button',
+    { className: 'arrow quiet', type: 'button' },
+    'Pay with free test money',
+  );
   const place = el('div', { className: 'place' });
   const form = el(
     'form',
@@ -30,7 +34,7 @@ export function bet({ net, token, report, again }: Job): HTMLElement {
       'p',
       {},
       'Nobody has money on it. Anybody can: an exchange that lists it, a pool that lends against ',
-      `it, you. Whoever makes one more ${code} takes the money. If nobody does, it goes back.`,
+      `it, you. Whoever can still make more ${code} takes the money. If nobody does, it goes back.`,
     ),
     ...(report.complete
       ? []

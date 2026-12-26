@@ -110,6 +110,7 @@ export function leaksRow(): HTMLElement {
   void lastCount()
     .then((census) => {
       const { leaking } = census;
+      const told = summary(census);
       const lines = leaking.map(({ token, holders, ways }) => {
         const [code = '', issuer] = token.split(':');
         return el(
@@ -124,13 +125,15 @@ export function leaksRow(): HTMLElement {
         el(
           'p',
           {},
-          `The issuers of these ${leaking.length} tokens are locked, and more can be made all the same.`,
+          `The issuers of these ${leaking.length} tokens are locked, and more can be made all the same: `,
+          `${told.selling} through an offer that stayed open, ${told.contracts} through another contract.`,
         ),
         el('ul', { className: 'leaks' }, ...lines),
         el(
           'p',
           { className: 'small' },
-          `From all entries of the mainnet ledger, read on ${summary(census).day}.`,
+          `From all entries of the mainnet ledger, read on ${told.day}. A holder is an account that `,
+          'has some of it.',
         ),
       );
       if (location.hash === `#${list.id}`) list.scrollIntoView();

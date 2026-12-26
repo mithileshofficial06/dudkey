@@ -37,7 +37,11 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
       throw new Error(`This wallet has no key to ${token.getCode()}. ${found.why}${hint}`);
     }
     const { proof } = found;
-    const ask = askIn(place, net, 'One transaction: it makes one unit, and the pot pays you.');
+    const ask = askIn(
+      place,
+      net,
+      'One transaction: it makes the smallest piece more, 0.0000001, and the pot pays you.',
+    );
     const sender = async (): Promise<Party> => {
       if (proof.by === 'issuer') return { address: issuerOf(token), keys: [], ask };
       if (proof.by === 'allowance') return { address, keys: [], ask };

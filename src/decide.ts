@@ -101,7 +101,7 @@ function money(today: bigint, later: bigint, days: number, xlm = 1n): Rule {
   if (later >= xlm) {
     return { rule, ok: true, why: `${pretty(later)} XLM say so, and stay for ${time} at least` };
   }
-  if (today === 0n) return { rule, ok: false, why: 'No money says so' };
+  if (today === 0n) return { rule, ok: false, why: 'Nobody has put money on it yet' };
   if (today >= xlm) {
     const why = `${pretty(today)} XLM say so, but not all of it has to stay for ${time}`;
     return { rule, ok: false, why };

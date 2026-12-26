@@ -185,9 +185,9 @@ function turnRow(job: Job): HTMLElement {
       el(
         'p',
         {},
-        'Do you know another way in? Make one unit through it in front of ',
+        'Do you know another way in? Show it to ',
         away(net.link('contract', net.network.pot!), 'the contract'),
-        ', and the pot is yours. ',
+        ' by making the smallest piece more, 0.0000001, and the pot is yours. ',
         away(`${REPO}#claim`, 'How that works'),
       ),
     );

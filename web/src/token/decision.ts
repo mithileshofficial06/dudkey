@@ -18,13 +18,19 @@ export function decisionRow(net: Net, token: Asset, report: Report): HTMLElement
     if (trouble) rules.push(trouble);
     // As long as one of them is missing there can be a no, but no yes.
     const all = loot !== undefined || trouble !== undefined;
-    const answer = !yes || trouble ? 'No.' : all ? 'Yes.' : 'One moment.';
+    const wrong = rules.filter(({ ok }) => !ok);
+    // That is no bad mark for the token.
+    const only = !trouble && wrong.every(({ rule }) => rule === 'money' || rule === 'enough');
+    const no = only ? 'Not yet. Only the money is missing.' : 'No.';
+    const answer = !yes || trouble ? no : all ? 'Yes.' : 'One moment.';
+    // What is missing comes first.
+    const sorted = [...wrong, ...rules.filter(({ ok }) => ok)];
     place.replaceChildren(
       el('p', { className: 'lead' }, answer),
       el(
         'ul',
         { className: 'rules' },
-        ...rules.map(({ ok, why }) => el('li', { className: ok ? 'ok' : '' }, `${why}.`)),
+        ...sorted.map(({ ok, why }) => el('li', { className: ok ? 'ok' : '' }, `${why}.`)),
       ),
     );
   };

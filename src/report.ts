@@ -13,7 +13,7 @@ export type Verdict =
   | 'sealed'
   /** We looked everywhere and found no way. Money says the same, but not the issuer's. */
   | 'backed'
-  /** We looked everywhere and found no way to make more. No money says so. */
+  /** We looked everywhere and found no way to make more. Nobody has put money on it. */
   | 'locked'
   /** We found no way, but an old allowance may have escaped us. */
   | 'unsure'

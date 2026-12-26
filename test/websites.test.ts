@@ -112,11 +112,14 @@ suite('what a website promises', () => {
   test('is told with its kind and its day', () => {
     const [one, two] = [10_000_000n, 20_000_000n];
     const promise = { site, kind: 'fixed' as const, most: one, readAt, confirmed: true };
-    assert.equal(promiseInWords(promise, one), 'Always 1, said room.example on 20 December 2026.');
+    assert.equal(
+      promiseInWords(promise, one),
+      'Its website, room.example, promised on 20 December 2026: always 1.',
+    );
     assert.equal(
       promiseInWords({ ...promise, kind: 'max', confirmed: false }, two),
-      'Never more than 1, said room.example on 20 December 2026. It has not answered since. ' +
-        'There are more already.',
+      'Its website, room.example, promised on 20 December 2026: never more than 1. ' +
+        'It has not answered since. There are more already.',
     );
   });
 });

@@ -82,7 +82,7 @@ suite('the answer for whoever has to decide', () => {
   });
 
   test('is no without money that stays long enough', () => {
-    const none = ['money: No money says so'];
+    const none = ['money: Nobody has put money on it yet'];
     const short = ['money: 100 XLM say so, but not all of it has to stay for 30 days'];
     const least = { xlm: 100n * XLM };
     assert.deepEqual(against({ pots: [] }), none);
@@ -112,7 +112,7 @@ suite('the answer for whoever has to decide', () => {
   });
 
   test('does not count a promise that allows for far more, or for less, than there are', () => {
-    const none = ['money: No money says so'];
+    const none = ['money: Nobody has put money on it yet'];
     assert.deepEqual(against({ pots: [pot(100, 90, { most: 999n })] }), none);
     assert.deepEqual(against({ pots: [pot(100, 90, { most: 1011n })] }), none);
     assert.deepEqual(against({ pots: [pot(100, 90, { most: 1011n })] }, { most: 1011n }), []);
