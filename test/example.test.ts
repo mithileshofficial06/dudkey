@@ -17,18 +17,35 @@ const HUNDRED = [{ xlm: '100', days: 365 }];
 const SMALL = { days: 30, xlm: toUnits('50') };
 const MAIN = { days: 90, xlm: toUnits('1000') };
 
-/** What the desk does with 1,000 ROOM and these rules. */
-async function step(
+/** What the desk makes of 1,000 ROOM and these rules, and why. */
+async function next(
   rules: Pick<Demand, 'days' | 'xlm'>,
   ...ledger: Parameters<typeof about>
-): Promise<string> {
+): Promise<ReturnType<typeof nextStep>> {
   const report = await about(...ledger);
-  return nextStep({ ...decide(report, { ...rules, loot: 0n }), report }, pretty).action;
+  return nextStep({ ...decide(report, { ...rules, loot: 0n }), report }, pretty);
 }
+const step = async (...given: Parameters<typeof next>) => (await next(...given)).action;
 
 suite('a listing desk that asks Dudkey', () => {
   test('offers a token with enough money behind it', async () => {
     assert.equal(await step(SMALL, HUNDRED), 'Offer it with a warranty');
+  });
+
+  test('says which pot a buyer would rely on, because the rules count all of them', async () => {
+    const pots = [{ xlm: '30' }, { xlm: '40', funder: SOMEBODY }, { xlm: '500', days: 10 }];
+    const { action, why } = await next(SMALL, pots);
+    assert.equal(action, 'Offer it with a warranty');
+    assert.ok(why.some((one: string) => one.startsWith('70 XLM in 2 pots say so')));
+    assert.equal(why.at(-1), 'A warranty would rely on pot 1, with 40 XLM');
+  });
+
+  test('talks to an issuer whose promise was false before, whoever has paid since', async () => {
+    const broken = { xlm: '100', state: 'Broken' as const };
+    assert.equal(await step(SMALL, [broken]), 'Send it to a person');
+    const { action, why } = await next(SMALL, [broken, { xlm: '50', funder: SOMEBODY }]);
+    assert.equal(action, 'Send it to a person');
+    assert.equal(why[0], 'Somebody has shown a promise of this issuer false before');
   });
 
   test('asks for the rest if its own rules want more', async () => {

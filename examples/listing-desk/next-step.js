@@ -12,12 +12,22 @@ export function nextStep(decision, pretty) {
       why: ['Nobody could look, so this is neither a yes nor a no'],
     };
   }
-  const { yes, rules, report, money, asked } = decision;
+  const { yes, rules, report, money, asked, pots } = decision;
   const why = rules.filter(({ ok }) => ok === yes).map((rule) => rule.why);
-  if (yes) return { action: 'Offer it with a warranty', kind: 'yes', why };
   // More can be made. No money makes up for that.
   if (report.ways.length > 0) return { action: 'Turn it down', kind: 'no', why };
   if (!report.complete) return { action: 'Send it to a person', kind: 'unknown', why };
+  // Dudkey takes new money after a broken promise for an answer. This desk wants to talk first.
+  if (report.breaches > 0) {
+    const said = `Somebody has shown a promise of this issuer false before`;
+    return { action: 'Send it to a person', kind: 'unknown', why: [said, ...why] };
+  }
+  if (yes) {
+    // The rules count all pots, and a buyer relies on one of them.
+    const [best] = pots.filter(({ flaw }) => !flaw).sort((a, b) => Number(b.xlm - a.xlm));
+    const behind = `A warranty would rely on pot ${best.number}, with ${pretty(best.xlm)} XLM`;
+    return { action: 'Offer it with a warranty', kind: 'yes', why: [...why, behind] };
+  }
   const missing = (asked.xlm ?? money.loot + 1n) - money.eligible;
   if (missing > 0n) {
     return { action: `Ask for ${pretty(missing)} XLM more behind it`, kind: 'more', why };
