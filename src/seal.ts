@@ -66,6 +66,13 @@ export interface SealOptions {
   spenders?: string[];
 }
 
+/** Nobody can sign for the issuer any more, so there is nothing left to do. */
+export class LockedAlready extends Error {
+  constructor() {
+    super('This issuer is locked already');
+  }
+}
+
 /** Runs the steps one by one, and stops with an error if one is refused. */
 export async function* seal(net: Net, token: Asset, options: SealOptions): AsyncGenerator<Step> {
   if (net.network.name !== 'testnet') {
@@ -81,7 +88,7 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   const strangers = found.ways.find(({ way }) => way === 'admin' || way === 'reopen');
   if (strangers) throw new Error(`The issuer alone cannot seal this: ${inWords(strangers)}`);
   const sign = found.ways.find((way) => way.way === 'sign');
-  if (!sign) throw new Error('This issuer is locked already');
+  if (!sign) throw new LockedAlready();
   await canReceive(net, issuer, refundTo);
 
   // After an interrupted run the new key is in place, and the pot may be there too.

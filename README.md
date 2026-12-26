@@ -531,7 +531,8 @@ a keyboard and without 3D. Two look at who got paid and open the receipts. Two m
 one of whom cannot wait and the other goes on without the motel. Another two go back, or load the page
 again halfway, and for one the graphics card forgets the motel. Every day somebody goes through the
 published page on testnet, and somebody else signs with a wallet: they lock a token, put money on it,
-sell, buy and win a pot. Then we ask the ledger whether it says the same as the page.
+sell, buy and win a pot. A third one loses the page after each step of a lock, and has to find what is
+done without paying twice. Then we ask the ledger whether it says the same as the page.
 Every week, machines play random histories against the contracts, plant mistakes in them to see
 whether a test notices, and look for known bugs. Here is
 [what was tried, and what came of it](SECURITY.md#what-was-tried).

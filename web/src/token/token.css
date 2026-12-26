@@ -282,6 +282,10 @@ html {
 .pot + .pot {
   margin-top: 1em;
 }
+/* What one can do with it stands a little apart from what it is. */
+.pot > div {
+  margin-top: 0.7em;
+}
 .note {
   padding: 2em 2.1em;
 }
@@ -370,10 +374,6 @@ html {
 .bar .back {
   background: var(--red);
 }
-.keys li {
-  display: grid;
-  grid-template-columns: 5.6em 1fr;
-  gap: 1.1em;
 /* Each sale is as long as its time was, and a mark says when the proof came. */
 .clock > p {
   margin: 0.5em 0 0.35em calc(var(--proof) * 100%);
@@ -405,6 +405,10 @@ html {
   width: 3px;
   background: var(--ink);
 }
+.keys li {
+  display: grid;
+  grid-template-columns: 5.6em 1fr;
+  gap: 1.1em;
   align-items: start;
 }
 .keys li + li {

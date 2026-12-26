@@ -4,11 +4,15 @@ import { Asset, Keypair, Operation, StrKey } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../../../src/amount.ts';
 import { called } from '../../../src/census.ts';
 import { siblings } from '../../../src/find.ts';
-import { type Net, own } from '../../../src/network.ts';
+import { type Page, getJson } from '../../../src/horizon.ts';
+import { type Answer, type Net, own } from '../../../src/network.ts';
 import { type Plan, endOf, optionsOf } from '../../../src/plan.ts';
+import { stands } from '../../../src/pot.ts';
+import { type Receipt, readReceipt } from '../../../src/receipt.ts';
 import type { Report } from '../../../src/report.ts';
 import { must } from '../../../src/rooms.ts';
 import {
+  LockedAlready,
   type SealOptions,
   type Step,
   canReceive,
@@ -50,24 +54,100 @@ export function interrupted({ net, token, report }: Job): Plan | undefined {
   return sign.signers.every(({ key }) => key === fresh) ? plan : undefined;
 }
 
+const SWAPPED = 'Old keys off, one new key on';
+const CANCELLED = 'Offers cancelled';
+const TAKEN_BACK = 'Allowance taken back';
+const LOCKED = 'The new key turned itself off';
+const inPot = (units: bigint) => `${pretty(units)} XLM in the pot`;
+/** The same words for a step that we have only heard of from the network. */
+function wordsFor({ contract, operations, moves }: Receipt): string {
+  if (contract?.call === 'approve') return TAKEN_BACK;
+  if (contract?.kind === 'pot') return inPot(toUnits(moves[0]!.amount));
+  return operations.includes('manage_sell_offer') ? CANCELLED : LOCKED;
+}
+
+const entry = ({ what, hash }: drawer.Done) => line(what, { ok: true, link: receiptAt(hash) });
+
+/**
+ * What a seal has done before it was interrupted, also if the page was closed before an answer came.
+ * The network knows about that one. Nobody but the new key can sign for the issuer since, so what it
+ * has sent after the last thing that we know of belongs to the seal too.
+ */
+async function doneSoFar(
+  { net, token }: Job,
+  { fresh }: Plan,
+  done: drawer.Done[],
+): Promise<drawer.Done[]> {
+  const issuer = issuerOf(token);
+  const { horizon } = net.network;
+  const records = async <T>(question: string) =>
+    (await getJson<Page<T>>(`${horizon}/${question}`))._embedded.records;
+  const latest = await records<{ hash: string; source_account: string }>(
+    `accounts/${issuer}/transactions?order=desc&limit=50`,
+  );
+  const sent = latest.filter(({ source_account }) => source_account === issuer);
+  if (done.length === 0) {
+    const [last] = sent;
+    if (!last) return [];
+    // Horizon can be a little behind. Then this is an older one, and we do not show the wrong proof.
+    const key = Keypair.fromSecret(fresh).publicKey();
+    const steps = await records<{ signer_key?: string }>(
+      `transactions/${last.hash}/operations?limit=200`,
+    );
+    const isSwap = steps.some(({ signer_key }) => signer_key === key);
+    return isSwap ? [{ what: SWAPPED, hash: last.hash }] : [];
+  }
+  const known = sent.findIndex(({ hash }) => hash === done.at(-1)!.hash);
+  const unheard = sent.slice(0, Math.max(0, known)).reverse();
+  const told = unheard.map(async ({ hash }) => ({
+    what: wordsFor(await readReceipt(net, hash)),
+    hash,
+  }));
+  return [...done, ...(await Promise.all(told))];
+}
+
 /** Goes on with a seal that was interrupted. Nobody has to sign any more. */
 export function finish(job: Job, plan: Plan): HTMLElement {
   const { net, token, report } = job;
   // The money stays until the day that was agreed on, unless that is over by now.
   const ends = endOf(plan.days, report.time, plan);
+  const isPaid = report.pots.some(
+    (pot) => pot.funder === issuerOf(token) && stands(pot, report.time),
+  );
   // Somebody may have made some more in the last moments before the old keys went off.
   const unsure = plan.most ? BigInt(plan.most) < report.supply : mayMissSome(report);
   const most = howMany(token, report.supply);
   const said = el('ul', { className: 'log' });
+  const past = el('div', {});
+  let { done = [] } = drawer.look(net, token);
+  let working = false;
+  // Without that list one can go on just as well.
+  void doneSoFar(job, plan, done)
+    .then((all) => {
+      if (working || all.length === 0) return;
+      done = all;
+      drawer.put(net, token, { done });
+      const list = el('ol', { className: 'log' }, ...done.map(entry));
+      past.replaceChildren(el('p', {}, 'Done so far:'), list);
+    })
+    .catch(() => {});
   const form = el(
     'form',
     { className: 'terms', noValidate: true },
     el(
       'p',
       {},
-      'A seal was interrupted here. The old keys are off, and this browser has the new one. ',
-      `It goes on with ${pretty(BigInt(plan.xlm))} XLM until ${day(ends)}, back to ${plan.refundTo}.`,
+      'Locking was interrupted here. The old keys are off, and only this browser has the new one. ',
+      ...(isPaid
+        ? ['The money is in the pot already. What is left is to turn off that last key.']
+        : [
+            `Next ${pretty(BigInt(plan.xlm))} XLM go into the pot. They stay until ${day(ends)}, and `,
+            'if nobody wins them they go back to ',
+            el('span', { className: 'whole' }, plan.refundTo),
+            '. Then the last key goes off.',
+          ]),
     ),
+    past,
     ...(unsure
       ? [el('p', {}, 'Look at the number again. If it is too low, you lose the pot.'), most.label]
       : []),
@@ -83,8 +163,9 @@ export function finish(job: Job, plan: Plan): HTMLElement {
         spenders: [...new Set([...plan.spenders, ...job.spenders])],
         ...(unsure && { most: String(unitsIn(most.input)) }),
       };
+      working = true;
       drawer.put(net, token, { plan: wanted });
-      await work(job, wanted, { keys: [] }, form);
+      await work(job, wanted, { keys: [] }, form, done);
     };
     drawer.alone(net, token, begin).catch((error) => said.replaceChildren(sorry(error, '')));
   };
@@ -297,7 +378,7 @@ export function order(job: Job): HTMLElement {
     else signs.ask = askIn(place, net, whatFor(report));
     if (master && byWallet.checked) await handOver(job, Keypair.fromSecret(master));
     // From here on the new key must not get lost, so it is kept before anybody signs.
-    drawer.put(net, token, { plan: wanted });
+    drawer.put(net, token, { plan: wanted, done: undefined });
     await work(job, wanted, signs, form);
   };
   form.onsubmit = async (event) => {
@@ -315,19 +396,32 @@ export function order(job: Job): HTMLElement {
   return el('div', {}, form, place);
 }
 
-/** Runs the seal, and writes down in place of `before` what happens. */
+/** Runs the seal, and writes down in place of `before` what happens, after what was `done` before. */
 async function work(
-  { net, token, tell, again }: Job,
+  job: Job,
   plan: Plan,
   signs: Pick<SealOptions, 'keys' | 'ask'>,
   before: HTMLElement,
+  done: drawer.Done[] = [],
 ): Promise<void> {
-  const log = el('ol', { className: 'log', ariaLive: 'polite' }, waiting('Looking for keys'));
+  const { net, token, tell, again } = job;
+  const log = el('ol', { className: 'log', ariaLive: 'polite' }, ...done.map(entry));
+  log.append(waiting('Looking for keys'));
   const next = (what: string) => (log.querySelector('.waits > span')!.textContent = what);
-  const write = (what: string, { hash }: { hash?: string }) =>
-    log.lastElementChild!.before(line(what, { ok: true, ...(hash && { link: receiptAt(hash) }) }));
+  const write = (what: string, { hash }: Answer) => {
+    // Somebody who comes back later finds it in the drawer.
+    done.push({ what, hash: hash! });
+    drawer.put(net, token, { done });
+    log.lastElementChild!.before(entry(done.at(-1)!));
+  };
   before.hidden = true;
   before.after(log);
+  const isLocked = () => {
+    // It opens nothing any more.
+    drawer.put(net, token, { plan: undefined, done: undefined });
+    const code = called(token.toString());
+    again(doneRow(`${code} is locked for good. Nobody can undo that, not even you.`, log));
+  };
   const warn = (event: Event) => event.preventDefault();
   addEventListener('beforeunload', warn);
   try {
@@ -340,25 +434,23 @@ async function work(
       if (step.step === 'find') next(signs.ask ? 'Waiting for the issuer' : 'Changing the lock');
       if (step.step === 'swap') {
         const offers = step.closed.length > 0 ? ', offers cancelled' : '';
-        write(`Old keys off, one new key on${offers}`, step.answer);
+        write(`${SWAPPED}${offers}`, step.answer);
         next('Clearing out what is left');
       }
       if (step.step === 'clean') {
         step.answers.forEach((answer, at) => {
           const offer = step.closed[at]?.way === 'offer';
-          write(offer ? 'Offers cancelled' : 'Allowance taken back', answer);
+          write(offer ? CANCELLED : TAKEN_BACK, answer);
         });
         next('Putting the money in the pot');
       }
       if (step.step === 'pot') {
-        write(`${pretty(BigInt(plan.xlm))} XLM in the pot`, step.answer);
+        write(inPot(BigInt(plan.xlm)), step.answer);
         next('Turning the last key off');
       }
       if (step.step === 'lock') {
-        write('The new key turned itself off', step.answer);
+        write(LOCKED, step.answer);
         next('Looking again');
-        // It opens nothing any more.
-        drawer.put(net, token, { plan: undefined });
       }
       if (step.step === 'check') {
         const { complete } = step.findings;
@@ -367,9 +459,14 @@ async function work(
       }
       tell(step.step);
     }
-    const code = called(token.toString());
-    again(doneRow(`${code} is locked for good. Nobody can undo that, not even you.`, log));
+    isLocked();
   } catch (error) {
+    // Another tab was faster, or the page was closed just before the last step was on the ledger.
+    if (error instanceof LockedAlready && done.length > 0) {
+      const all = await doneSoFar(job, plan, done).catch(() => done);
+      log.replaceChildren(...all.map(entry));
+      return isLocked();
+    }
     const button = el('button', { className: 'arrow', type: 'button' }, 'Go on');
     button.onclick = () => again();
     log.lastElementChild!.replaceWith(sorry(error, ''));

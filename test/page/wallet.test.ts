@@ -1,6 +1,7 @@
 /**
  * A visitor with a wallet. They lock a token, put money on it, buy some, sell some, and win a pot,
- * and each time the page has to say what became of it. Afterwards we ask the ledger.
+ * and each time the page has to say what became of it. Afterwards we ask the ledger. Another one
+ * loses the page twice while they lock a token, and has to find everything as it was.
  *
  * The wallet is a stand-in. It answers the page the way the extension Varial 5.55 does, so this
  * tries our side of the talk and not Varial itself. It runs on testnet, with `LIVE=1`.
@@ -9,11 +10,13 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Asset, Keypair, Networks, TransactionBuilder } from '@stellar/stellar-sdk';
-import type { BrowserContext } from 'playwright-core';
+import type { BrowserContext, Page, Route } from 'playwright-core';
 import { toUnits } from '../../src/amount.ts';
-import { Net, TESTNET, own } from '../../src/network.ts';
+import { type Page as HorizonPage, getJson } from '../../src/horizon.ts';
+import { Net, TESTNET, own, sleep } from '../../src/network.ts';
 import { openPot, readPots } from '../../src/pot.ts';
 import { makeToken, must } from '../../src/rooms.ts';
+import { issuerOf, parseToken } from '../../src/token.ts';
 import { readSale } from '../../src/warranty.ts';
 import { LAPTOP, LIVE, address, visit } from './guest.ts';
 
@@ -71,41 +74,80 @@ async function give(context: BrowserContext, wallet: Wallet): Promise<void> {
   });
 }
 
+const newWallet = (): Wallet => ({
+  key: Keypair.random(),
+  network: Networks.TESTNET,
+  locked: false,
+  refuses: false,
+  signed: 0,
+});
+
+/** What the tests press and read on a page. */
+const on = (page: Page) => ({
+  button: (name: string) => page.getByRole('button', { name, exact: true }),
+  headline: (words: string) => page.locator('#headline').getByText(words).waitFor(),
+  says: (words: string) => page.getByText(words).first().waitFor(),
+});
+
+const pageOf = (token: Asset) =>
+  new URL(`token/?${token.getCode()}-${token.getIssuer()}&testnet`, address).href;
+
+/** The page makes a token and hands the wallet a key to it. Then only the signature is missing. */
+async function readyToLock(page: Page, code: string): Promise<Asset> {
+  const { button, headline } = on(page);
+  await page.goto(new URL('token/', address).href);
+  await page.getByLabel('What to call it').fill(code);
+  await button('Make it').click();
+  await headline(`More ${code} can be made`);
+  await page.getByLabel('My wallet').check();
+  await page.getByLabel(`Type ${code} to go on`).fill(code);
+  await button('Lock it for good').click();
+  // Only if the account of the issuer does not have enough for the pot.
+  void button('Add free test money')
+    .click()
+    .catch(() => {});
+  await button('Sign with Varial').waitFor();
+  return parseToken(new URL(page.url()).search.slice(1).split('&')[0]!);
+}
+
+/** Its next transaction reaches the network. Then the line is cut, and the page is gone. */
+async function losePage(page: Page, act: () => Promise<void>): Promise<void> {
+  const { promise, resolve } = Promise.withResolvers<void>();
+  let isCut = false;
+  const cut = async (route: Route) => {
+    if (isCut) return route.abort();
+    if (!route.request().postData()?.includes('"sendTransaction"')) return route.fallback();
+    isCut = true;
+    await route.fetch();
+    resolve();
+  };
+  await page.route('**/*', cut);
+  await act();
+  await promise;
+  await page.goto('about:blank');
+  await page.unroute('**/*', cut);
+}
+
+/** How many transactions the issuer has sent so far. */
+async function sentBy(net: Net, issuer: string): Promise<number> {
+  const url = `${net.network.horizon}/accounts/${issuer}/transactions?order=desc&limit=50`;
+  const { _embedded } = await getJson<HorizonPage<{ source_account: string }>>(url);
+  return _embedded.records.filter(({ source_account }) => source_account === issuer).length;
+}
+
 suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
   test('locks, backs, buys, sells and wins, with one signature for each', () =>
     visit('wallet', LAPTOP, async (page) => {
       const net = new Net(TESTNET);
-      const wallet: Wallet = {
-        key: Keypair.random(),
-        network: Networks.TESTNET,
-        locked: false,
-        refuses: false,
-        signed: 0,
-      };
+      const wallet = newWallet();
       const visitor = wallet.key.publicKey();
       await give(page.context(), wallet);
-      const button = (name: string) => page.getByRole('button', { name, exact: true });
-      const headline = (words: string) => page.locator('#headline').getByText(words).waitFor();
-      const says = (words: string) => page.getByText(words).first().waitFor();
-      const pageOf = (token: Asset) =>
-        new URL(`token/?${token.getCode()}-${token.getIssuer()}&testnet`, address).href;
+      const { button, headline, says } = on(page);
 
-      // The page makes the token, hands the wallet a key to it, and the wallet signs the lock.
-      await page.goto(new URL('token/', address).href);
-      await page.getByLabel('What to call it').fill('HANDED');
-      await button('Make it').click();
-      await headline('More HANDED can be made');
-      await page.getByLabel('My wallet').check();
-      await page.getByLabel('Type HANDED to go on').fill('HANDED');
-      await button('Lock it for good').click();
-      // Only if the account of the issuer does not have enough for the pot.
-      void button('Add free test money')
-        .click()
-        .catch(() => {});
+      const token = await readyToLock(page, 'HANDED');
       await button('Sign with Varial').click();
       await says('HANDED is locked for good.');
       assert.equal(wallet.signed, 1, 'the page asked for more than one signature');
-      const token = new Asset('HANDED', new URL(page.url()).search.slice(1, -8).split('-')[1]);
 
       // Every no comes in words, and the last one before a yes leaves the question open.
       await page.getByText('Or put money of your own on it').click();
@@ -176,5 +218,49 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
         ['broken', broken.coSigner.publicKey(), 'issuer'],
       );
       assert.equal(wallet.signed, 6);
+    }));
+
+  test('finds what is done already, and pays only once, however often the page is lost', () =>
+    visit('halfway', LAPTOP, async (page) => {
+      const net = new Net(TESTNET);
+      const wallet = newWallet();
+      await give(page.context(), wallet);
+      const has = async (tab: Page, receipts: RegExp[]) => {
+        for (const what of receipts) {
+          await tab.locator('.log li').filter({ hasText: what }).getByRole('link').waitFor();
+        }
+      };
+
+      const token = await readyToLock(page, 'HALFWAY');
+      let sent = await sentBy(net, issuerOf(token));
+      /** Comes back once the ledger has the last one, and has to find it although it never heard. */
+      const back = async (receipts: RegExp[]) => {
+        while ((await sentBy(net, issuerOf(token))) === sent) await sleep(1000);
+        sent += 1;
+        await page.goto(pageOf(token));
+        await on(page).says('Locking was interrupted here.');
+        await has(page, receipts);
+      };
+      const goOn = () => on(page).button('Finish it').click();
+      const [swap, clean, pot] = [/Old keys off/, /Allowance taken back/, /100 XLM in the pot/];
+      await losePage(page, () => on(page).button('Sign with Varial').click());
+      await back([swap]);
+      await losePage(page, goOn);
+      await back([swap, clean]);
+      await losePage(page, goOn);
+      await back([swap, clean, pot]);
+
+      // The last step, in two tabs. The second one finds nothing left to do, and that is no fault.
+      const other = await page.context().newPage();
+      await other.goto(pageOf(token));
+      await on(other).button('Finish it').click();
+      await on(other).says('HALFWAY is locked for good.');
+      await goOn();
+      await on(page).says('HALFWAY is locked for good.');
+      for (const tab of [page, other]) await has(tab, [swap, clean, pot, /new key turned itself/]);
+
+      const pots = await readPots(net, token);
+      assert.deepEqual([pots.length, pots[0]!.xlm], [1, toUnits('100')]);
+      assert.equal(wallet.signed, 1, 'the wallet had to sign again');
     }));
 });

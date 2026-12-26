@@ -117,14 +117,17 @@ async function read(net: Net, token: Asset, suspects: string[], done?: HTMLEleme
     share = next;
   };
   const seller = sellerFor(job);
+  const plan = interrupted(job);
   rewrite(
     register,
     ...(done ? [done] : []),
+    // Whoever has left a lock halfway has come back for that.
+    ...(plan ? [row('Go on', finish(job, plan))] : []),
     tokenRow(net, report),
     supplyRow(report),
     keysRow(net, report, lookFor, suspects),
     potRow(net, report, actionFor(job)),
-    turnRow(job),
+    ...(plan ? [] : [turnRow(job)]),
     ...(seller ? [row('Sell some', seller)] : []),
     decisionRow(net, token, report, days, choose),
     share,
@@ -181,8 +184,6 @@ function turnRow(job: Job): HTMLElement {
   const { report, net } = job;
   const { ways, verdict } = report;
   const has = (kind: string) => ways.some(({ way }) => way === kind);
-  const plan = interrupted(job);
-  if (plan) return row('Go on', finish(job, plan));
   if (has('sign')) {
     if (report.network === 'mainnet') {
       return row(
