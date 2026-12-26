@@ -10,14 +10,14 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Asset, Keypair, Networks, TransactionBuilder } from '@stellar/stellar-sdk';
-import type { BrowserContext, Page, Route } from 'playwright-core';
+import type { BrowserContext, Locator, Page, Route } from 'playwright-core';
 import { toUnits } from '../../src/amount.ts';
 import { type Page as HorizonPage, getJson } from '../../src/horizon.ts';
 import { Net, TESTNET, own, sleep } from '../../src/network.ts';
 import { openPot, readPots } from '../../src/pot.ts';
-import { makeToken, must } from '../../src/rooms.ts';
+import { lockFromTheStart, makeToken, must } from '../../src/rooms.ts';
 import { issuerOf, parseToken } from '../../src/token.ts';
-import { readSale } from '../../src/warranty.ts';
+import { offerUnits, readSale } from '../../src/warranty.ts';
 import { LAPTOP, LIVE, address, visit } from './guest.ts';
 
 interface Wallet {
@@ -29,6 +29,8 @@ interface Wallet {
   refuses: boolean;
   /** How often they said yes. */
   signed: number;
+  /** What happens once while they still look at a transaction. */
+  meanwhile?: (() => Promise<unknown>) | undefined;
 }
 
 interface Question {
@@ -37,7 +39,10 @@ interface Question {
   networkPassphrase: string;
 }
 
-function answer(wallet: Wallet, { type, transactionXdr, networkPassphrase }: Question): object {
+async function answer(
+  wallet: Wallet,
+  { type, transactionXdr, networkPassphrase }: Question,
+): Promise<object> {
   const no = (code: number, message: string) => ({ apiError: { code, message }, error: message });
   switch (type) {
     case 'REQUEST_CONNECTION_STATUS':
@@ -50,6 +55,9 @@ function answer(wallet: Wallet, { type, transactionXdr, networkPassphrase }: Que
       return { networkDetails: { networkPassphrase: wallet.network } };
     case 'SUBMIT_TRANSACTION': {
       if (wallet.refuses) return no(-4, 'The user rejected this request.');
+      const { meanwhile } = wallet;
+      wallet.meanwhile = undefined;
+      await meanwhile?.();
       const transaction = TransactionBuilder.fromXdr(transactionXdr, networkPassphrase);
       transaction.sign(wallet.key);
       wallet.signed += 1;
@@ -88,6 +96,20 @@ const on = (page: Page) => ({
   headline: (words: string) => page.locator('#headline').getByText(words).waitFor(),
   says: (words: string) => page.getByText(words).first().waitFor(),
 });
+
+/**
+ * Signs until something is `done`. Somebody else can be faster at the same contract, and then the
+ * page has to ask once more.
+ */
+async function sign(page: Page, done: Locator): Promise<void> {
+  const button = page.locator('button:enabled', { hasText: 'Sign with Varial' });
+  for (let times = 0; times < 5; times++) {
+    await button.click();
+    await done.or(button).first().waitFor();
+    if (await done.isVisible()) return;
+  }
+  throw new Error('The page asks again and again');
+}
 
 const pageOf = (token: Asset) =>
   new URL(`token/?${token.getCode()}-${token.getIssuer()}&testnet`, address).href;
@@ -136,13 +158,16 @@ async function sentBy(net: Net, issuer: string): Promise<number> {
 }
 
 suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
-  test('locks, backs, buys, sells and wins, with one signature for each', () =>
+  test('locks, backs, buys, sells and wins', () =>
     visit('wallet', LAPTOP, async (page) => {
       const net = new Net(TESTNET);
       const wallet = newWallet();
       const visitor = wallet.key.publicKey();
       await give(page.context(), wallet);
       const { button, headline, says } = on(page);
+      const words = (what: string) => page.getByText(what).first();
+      const payer = own(Keypair.random());
+      await net.fund(payer.address);
 
       const token = await readyToLock(page, 'HANDED');
       await button('Sign with Varial').click();
@@ -168,11 +193,22 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await button('Sign with Varial').click();
       await says('Nothing was signed');
       wallet.refuses = false;
-      await button('Sign with Varial').click();
-      await says('10 XLM are in pot 1 now.');
+      await sign(page, words('10 XLM are in pot 1 now.'));
       const pots = await readPots(net, token);
       assert.deepEqual([pots[1]!.funder, pots[1]!.refundTo], [visitor, visitor]);
       assert.equal(pots[1]!.xlm, toUnits('10'));
+
+      // The pot needs the contract of a token, and nobody has turned that of this one on. So there
+      // are two things to sign, and each time the page has to say which one it is.
+      const { token: older } = await lockFromTheStart(net, payer, 'OLDER');
+      await page.goto(pageOf(older));
+      await page.getByLabel('XLM on it').fill('10');
+      await button('Pay with my wallet').click();
+      await says('nobody has turned that on yet');
+      await sign(page, words('You pay 10 XLM into the pot.'));
+      await sign(page, words('10 XLM are in pot 0 now.'));
+      assert.equal((await readPots(net, older))[0]!.funder, visitor);
+      await page.goto(pageOf(token));
 
       // Somebody else sells, and the wallet buys.
       await page.getByText('10 minutes').click();
@@ -180,44 +216,47 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await headline('100 HANDED for 50 XLM.');
       const bought = Number(new URL(page.url()).search.slice(1));
       await button('Buy with my wallet').click();
-      await button('Sign with Varial').click();
-      await headline('40 XLM wait.');
+      await sign(page, page.locator('#headline').getByText('40 XLM wait.'));
       await says('You are the buyer.');
       assert.equal((await readSale(net, bought))!.buyer, visitor);
 
-      // Now it has some of its own to sell, and changes its mind.
-      await page.goto(pageOf(token));
-      await page.getByLabel('How many HANDED').fill('25');
-      await page.getByText('10 minutes').click();
-      await button('Sell with my wallet').click();
-      await button('Sign with Varial').click();
-      await headline('25 HANDED for 50 XLM.');
-      const offered = Number(new URL(page.url()).search.slice(1));
-      assert.equal((await readSale(net, offered))!.seller, visitor);
-      await button('Take it back').click();
-      await button('Sign with Varial').click();
-      await headline('The seller took it back.');
-      assert.equal(await readSale(net, offered), undefined);
-
-      // Another token promises an end too. But the wallet has an old key to it.
-      const payer = own(Keypair.random());
-      await net.fund(payer.address);
+      // Another token promises an end too. But the wallet will have an old key to it.
       const broken = await makeToken(net, payer, 'BROKEN');
       const terms = { funder: payer.address, refundTo: payer.address, most: toUnits('1000000') };
       const ends = (await net.now()).time + 86_400;
       const bet = openPot(net, broken.token, { ...terms, xlm: toUnits('20'), ends });
       must('A pot on BROKEN', await net.call(payer, bet));
+
+      // Now the wallet has some of its own to sell. While it still looks at the transaction somebody
+      // else sells something, and gets the number that this sale would have had.
+      const lot = { units: toUnits('5'), price: toUnits('50'), kept: toUnits('40'), time: 600 };
+      const faster = { seller: broken.holder.publicKey(), pot: 0, ...lot };
+      wallet.meanwhile = async () =>
+        must(
+          'Another sale',
+          await net.call(own(broken.holder), offerUnits(net, broken.token, faster)),
+        );
+      await page.goto(pageOf(token));
+      await page.getByLabel('How many HANDED').fill('25');
+      await page.getByText('10 minutes').click();
+      await button('Sell with my wallet').click();
+      await sign(page, words('Please sign once more.'));
+      await sign(page, page.locator('#headline').getByText('25 HANDED for 50 XLM.'));
+      const offered = Number(new URL(page.url()).search.slice(1));
+      assert.equal((await readSale(net, offered))!.seller, visitor);
+      await button('Take it back').click();
+      await sign(page, page.locator('#headline').getByText('The seller took it back.'));
+      assert.equal(await readSale(net, offered), undefined);
+
       wallet.key = broken.coSigner;
       await page.goto(pageOf(broken.token));
       await button('Take it with my wallet').click();
-      await button('Sign with Varial').click();
-      await says('The 20 XLM of pot 0 are yours.');
+      await sign(page, words('The 20 XLM of pot 0 are yours.'));
       const [taken] = await readPots(net, broken.token);
       assert.deepEqual(
         [taken!.state, taken!.broken!.finder, taken!.broken!.how],
         ['broken', broken.coSigner.publicKey(), 'issuer'],
       );
-      assert.equal(wallet.signed, 6);
     }));
 
   test('finds what is done already, and pays only once, however often the page is lost', () =>

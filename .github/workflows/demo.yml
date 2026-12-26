@@ -67,7 +67,7 @@ jobs:
     needs: network
     if: needs.network.outputs.up == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -75,13 +75,20 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # A second try, like above. But nobody should have to guess that it was the second one.
       - name: A browser goes through the published page, and then asks the ledger
-        run: npm run test:page || npm run test:page
+        run: |
+          npm run test:page && exit
+          echo 'The first visit got stuck. The log and the file where-it-got-stuck say where.' \
+            >> "$GITHUB_STEP_SUMMARY"
+          npm run test:page
+          echo 'The second visit went through.' >> "$GITHUB_STEP_SUMMARY"
         env:
           LIVE: 1
           PAGE: https://mithileshofficial06.github.io/dudkey/
-      - if: failure()
+      - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: where-it-got-stuck
           path: test-results/
+          if-no-files-found: ignore
