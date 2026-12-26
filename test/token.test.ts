@@ -35,6 +35,12 @@ test('anything else is refused', () => {
   );
 });
 
+test('whoever types something else hears what is missing', () => {
+  assert.throws(() => parseToken('USDC'), /anybody can call a token USDC$/);
+  assert.throws(() => parseToken('USDC:GAAAA'), /has 56 letters and digits, and this one has 5$/);
+  assert.throws(() => parseToken(''), /for example USDC:GA5Z\.\.\.KZVN$/);
+});
+
 test('an address is an account or a contract', () => {
   const contract = Asset.native().contractId('some network');
   assert.equal(parseAddress(` ${CIRCLE}\n`), CIRCLE);
