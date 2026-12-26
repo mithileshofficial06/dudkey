@@ -38,9 +38,9 @@ const NETWORKS = [TESTNET, MAINNET].flatMap(({ rpc, horizon, friendbot = '' }) =
 
 /** What the page has to say after each step. */
 const SAYS: Record<StepId, RegExp> = {
-  'check-in': /Both tokens exist, a million units each/,
+  'check-in': /Both tokens exist, a million of each/,
   buy: /You own 10,000 BYBOOK/,
-  'break-in': /key made one more BYBOOK, and the forgotten offer sold 5,000 more/,
+  'break-in': /key made 0\.0000001 BYBOOK, and the forgotten offer sold 5,000 more/,
   'money-back': /40 of your 50 XLM are back, and you keep the 10,000 BYBOOK/,
   seal: /the last key turned itself off/,
   'try-again': /Six tries, no way in\. The 100 XLM are still there/,
@@ -264,7 +264,61 @@ suite('a visit on a bad line', { skip: LIVE }, () => {
   });
 });
 
+const isAt = (page: Page, stop: string) =>
+  page.locator(`#stop-${stop}:not([inert])`).waitFor({ state: 'attached' });
+
+suite('a visitor who turns round', { skip: LIVE }, () => {
+  test('gets back to where they were, stop by stop', () =>
+    visit('back', LAPTOP, async (page) => {
+      await press(page, LAPTOP, '#slip-sign', 'Check in and try it');
+      await isAt(page, 'office');
+      await page.locator('.plan a[data-go="102"]').click();
+      await isAt(page, '102');
+      await page.goBack();
+      await isAt(page, 'office');
+      await page.goBack();
+      await isAt(page, 'sign');
+      await page.goForward();
+      await isAt(page, 'office');
+    }));
+
+  test('hears after a reload that the visit starts over', () =>
+    visit('reload', LAPTOP, async (page) => {
+      await press(page, LAPTOP, '#slip-sign', 'Check in and try it');
+      const slip = page.locator('#slip-office');
+      assert.doesNotMatch(await slip.innerText(), /loaded again/);
+      await press(page, LAPTOP, '#slip-office', STEPS[0]!.button);
+      await press(page, LAPTOP, '#slip-office', 'See a recorded run');
+      await page.locator('#slip-office[data-phase="after"]').waitFor();
+      await page.reload();
+      await page.waitForFunction(() => 'ready' in window);
+      await isAt(page, 'office');
+      assert.match(await slip.innerText(), /The page was loaded again/);
+    }));
+});
+
 suite('a visit on testnet', { skip: !LIVE }, () => {
+  test('an answer that comes late does not bring back what the visitor has left', () =>
+    visit('late', LAPTOP, async (page) => {
+      const gone = Promise.withResolvers<void>();
+      // What new ones would sell for comes after the rest. Here it waits for the visitor to go.
+      await page.route('**/offers?selling=native*', async (route) => {
+        await gone.promise;
+        await route.continue();
+      });
+      const slip = page.locator('#slip-103');
+      await page.locator('.plan a[data-go="103"]').click();
+      await isAt(page, '103');
+      await press(page, LAPTOP, '#look', 'AQUA');
+      await press(page, LAPTOP, '#slip-103', 'Look at another');
+      const answer = page.waitForResponse(/liquidity_pools|offers\?selling=native/);
+      gone.resolve();
+      await answer;
+      await page.waitForTimeout(3_000);
+      assert.equal(await slip.getAttribute('data-phase'), 'before');
+      assert.match(await slip.innerText(), /This room is for any token of the real network/);
+    }));
+
   test('ends with a ledger that says the same as the page', () =>
     visit('live', LAPTOP, async (page) => {
       await walk(page, LAPTOP);
