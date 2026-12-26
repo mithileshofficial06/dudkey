@@ -79,10 +79,23 @@ one. `npm run demo -- --save` writes [a list like this one](../evidence/testnet-
 
 ## 3. Who needs it?
 
+**Teams pay for this promise already. One minute.** Read what
+[Bitbond](https://tokentool.bitbond.com/stellar/create-token/classic-asset/mainnet) writes about locking
+an issuer, which costs 5 dollars there, and what [StellarMint](https://stellarmint.io/) does. Then look
+for what happens to old offers and allowances, and who pays if the supply grows after all. We found
+nothing about either on 26 December 2026. Dudkey says the first today, on mainnet, and pays for the
+second on testnet.
+
 **A desk that lists tokens. Live, one minute.** Open
 [the example](https://mithileshofficial06.github.io/dudkey/example/). The same token gets another next step when
 you change the house rules, and yet another when you cut the line to the network. The page is not ours in
 the way that matters: it only uses the public `dudkey.js`.
+
+**A whole list. Live, one minute.** Open [the page for lists](https://mithileshofficial06.github.io/dudkey/list/)
+and press "Try it with four known ones". These are real tokens of mainnet. On 26 December 2026 three of them
+could still grow, and the page says how. Press "Look at all of them" once more, or come back tomorrow: then
+it says what has changed. `npm run dudkey watch FILE` does the same on a server
+([how](../README.md#a-whole-list)). For the 52 tokens of StellarMint it took 68 seconds.
 
 **The need itself.** We read the whole mainnet ledger on 25 December 2026. Of 120,047 locked tokens more can
 still be made of 48. That is little, and nobody who buys one can see which.

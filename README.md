@@ -11,6 +11,7 @@ has to judge anything: the contracts look and pay. It runs on Stellar's test net
 | [See who got paid](https://mithileshofficial06.github.io/dudkey/payout/), ten seconds                                                                                                                                                                                           | A recorded run. Three buyers got 120 of their 150 XLM back, and 100 went to whoever had the proof    |
 | [Do it yourself](https://mithileshofficial06.github.io/dudkey/), five minutes                                                                                                                                                                                                   | Break into a token that was locked the usual way, then lock one for good. Live on testnet, no wallet |
 | [Look up any token](https://mithileshofficial06.github.io/dudkey/token/)                                                                                                                                                                                                        | Who can still make more of it, on mainnet and testnet                                                |
+| [Paste a whole list](https://mithileshofficial06.github.io/dudkey/list/)                                                                                                                                                                                                        | Which of your tokens can still grow, and the next time what has changed                              |
 | [One payout](https://mithileshofficial06.github.io/dudkey/receipt/?3f32bb040f03730362db5d8f572b9a45746db2a3a1cd9f6922b402cd152d0169), and [one refusal](https://mithileshofficial06.github.io/dudkey/receipt/?e6ffafc12820d6bf7208d3ff3e644029710a66cd23245cf89e2589600a172e31) | Receipts say in plain words who got how much from whom, and link to the ledger                       |
 | `npm ci && npm run demo`                                                                                                                                                                                                                                                        | All of it from the command line, with every attack we know. [How to run](#how-to-run)                |
 | [Check it yourself](docs/check-it-yourself.md)                                                                                                                                                                                                                                  | One page of things to try, what should happen, and what is live, recorded or made up                 |
@@ -23,6 +24,30 @@ and [the limits](#limits).
 [![Security](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml/badge.svg)](https://github.com/mithileshofficial06/dudkey/actions/workflows/security.yml)
 
 [![The Dudkey motel after the rain. Letters on the wires say: No more will ever be made. Says who?](docs/motel.jpg)](https://mithileshofficial06.github.io/dudkey/)
+
+**For whom.** Tools and platforms that make, lock or list tokens, and whoever buys there. Teams pay for
+this promise today. [Bitbond](https://tokentool.bitbond.com/stellar/create-token/classic-asset/mainnet)
+takes 5 dollars to lock an existing token, and writes: "The supply can never grow". At
+[StellarMint](https://stellarmint.io/) a team can "lock the supply forever". Neither page says that
+[an old offer or allowance](#what-a-lock-forgets) can still make more, or who pays if one does
+(read on 26 December 2026).
+
+**Of use today, on mainnet, for nothing.** Anybody can
+[look up a token](https://mithileshofficial06.github.io/dudkey/token/), or paste
+[a whole list](#a-whole-list) and hear the next time what has changed. A tool can show the answer with
+[one line](#what-others-can-build-on-it). The pot and the warranty stay on testnet until somebody has
+audited them.
+
+**What is new.** One proof pays two kinds of people. Whoever has found the way in gets the pot, and
+whoever has bought with a warranty gets most of the price back.
+[Others](#what-was-there-before-and-when-to-take-that) look for such ways too. We have found nobody else
+who pays for proof that a real token can still grow, and gives the buyers their money back for it.
+
+**From this hackathon.** [Stellar Hacks: Full Orbit](https://dorahacks.io/hackathon/stellar-hacks-full-orbit)
+counts work since 14 December 2026. The first commit is from 24 December, 20:30 UTC, and
+[all of them](https://github.com/mithileshofficial06/dudkey/commits/main) are here.
+
+## In four parts
 
 1. **Find** who can still make more of a token, on mainnet and testnet. If something may be missing,
    it says so.
@@ -99,6 +124,10 @@ Their line looks like everybody else's.
 
 Such a file can say that the number never changes, or that it is never passed. The ledger knows
 neither. What it shows is whether anybody can still make more, and that is what a pot is about.
+
+An open way does not have to break such a promise. One of the 48 tokens has one, of 88,888,888 at most.
+Its issuer is locked and still sells what is left of them, and with every offer used up there would be
+88,888,887.997108. So `find` says two numbers: how many there are, and how many there can be at most.
 
 ## How it works
 
@@ -204,11 +233,12 @@ Dudkey they ask one question, and know what to do with each answer:
 - Nobody can make more, and enough money says so: sell it, with a warranty.
 - Nobody can make more, but too little money says so: ask the team for the rest.
 - Somebody can make more: turn it down.
-- We could not look everywhere, or not at all: send it to a person.
+- We could not look everywhere, or not at all, or its issuer has broken a promise before: send it to a
+  person.
 
 [This desk](https://mithileshofficial06.github.io/dudkey/example/) does just that. The exchange does not
 exist, but its questions go to testnet each time. It is a page of its own that knows us only by the
-address of `dudkey.js`. Its rules are [thirty lines](examples/listing-desk/next-step.js), and
+address of `dudkey.js`. Its rules are [one function](examples/listing-desk/next-step.js), and
 `node --test test/example.test.ts` tries each answer.
 
 ### An example with numbers
@@ -231,6 +261,12 @@ that, we promise nothing.
 
 ### Who else
 
+**Tools that lock a token for its team.** They sell the promise, and their customers could show that it
+holds. 52 tokens with a hundred holders or more have their page at StellarMint. All 52 are locked, and
+we found no way to make more of any of them. Whoever buys one has to take somebody's word for it. One
+line on each page would show it, today and on mainnet. And before a tool turns a key off, `check`
+names every offer and allowance that would stay. [A look at all 52](#a-whole-list) takes a minute.
+
 **Whoever relies on somebody else's token**: a pool that lends against it, an app that shows it.
 Whoever proves them wrong gets paid for it. 2,953 tokens with a hundred holders or more have a locked
 issuer. Of 2,947 nobody can make more, as far as the ledger shows. A pot can stand behind each of
@@ -249,7 +285,8 @@ pots are on testnet, where money is worth nothing.
 
 ## How to run
 
-All you need is Node 22.18 or newer. The run makes its own accounts and gets test XLM for them.
+All you need is Node 22.18 or newer. CI tries 22.18, 24 and 26. The run makes its own accounts and gets
+test XLM for them.
 
 ```sh
 git clone https://github.com/mithileshofficial06/dudkey
@@ -283,6 +320,7 @@ we kept instead, and says so.
 |                                                  | On the page | `npm run demo` | From the command line |
 | ------------------------------------------------ | ----------- | -------------- | --------------------- |
 | Look at a real token                             | yes         |                | yes                   |
+| Look at many, and hear what has changed since    | yes         |                | yes                   |
 | Break into a token that was locked the usual way | yes         | yes            |                       |
 | Seal a token                                     | yes         | yes            | yes                   |
 | Put your own money on a token that is locked     | yes         | yes            | yes                   |
@@ -301,6 +339,7 @@ issuer signs once, in a wallet. The same from the command line:
 ```sh
 npm run dudkey find CODE:ISSUER     # who can still make more, mainnet or testnet
 npm run dudkey decide CODE:ISSUER   # yes or no, for whoever lists a token or lends against it
+npm run dudkey watch FILE           # the same for a whole list, and what has changed since
 npm run dudkey new                  # a test token with leftovers, to try the rest on
 npm run dudkey seal CODE:ISSUER     # lock it for good, with money behind it
 npm run dudkey back CODE:ISSUER     # put your own money on one that is locked already
@@ -315,6 +354,37 @@ npm run dudkey receipt TRANSACTION  # who got how much from whom in it, and why
 
 `seal` asks before it changes anything, and goes on where it stopped if it is interrupted.
 `npm run dudkey` lists the options for scripts.
+
+### A whole list
+
+[Paste it](https://mithileshofficial06.github.io/dudkey/list/) the way your spreadsheet has it. What can
+still grow comes first, and the page names the way. Your list stays in your browser. When you come
+back, the page says what has changed: a new way, more tokens than there should be, less money behind a
+promise, or one that somebody has shown false. On a server a file does the same, with one
+`CODE:ISSUER` in each line:
+
+```
+$ npm run dudkey watch tokens.txt
+
+Nothing has changed since the last look.
+
+3 of 4 can still grow.
+
+  no   BLND          Its contract obeys CCOQ...RGRR.
+  no   NLT           An open offer makes 8,430,418,794.4736658 more for 1 SDEXEX each.
+  no   USDC          4 signers still count for the issuer, who needs a weight of 2. Its contract obeys CCPL...4D5W. There is one more way. An allowance from before ledger 66,082,378 may still be alive.
+  yes  AQUA          No way to make more was found. We could look everywhere.
+```
+
+It ends with 0 if all is as it was, with 2 if there is something that you should see, and with 1 if it
+could not read one of them. So a server can look every morning, and write to you only if it has to:
+
+```sh
+npm run --silent dudkey watch tokens.txt > news.txt || cat news.txt | mail -s "Look at this" you@example.org
+```
+
+On 26 December 2026 it took 68 seconds for the 52 tokens of StellarMint. Nobody can make more of any of
+them. Three have the name of a token with more holders, and it says so.
 
 ### Claim
 
@@ -341,7 +411,7 @@ pictures from the last run:
 
 ```js
 import { check } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
-const { version, network, verdict, complete, ways, backing } = await check('CODE-ISSUER');
+const { version, network, verdict, complete, ways, limit, backing } = await check('CODE-ISSUER');
 ```
 
 | `verdict` | What it says                                                                       |
@@ -354,16 +424,20 @@ const { version, network, verdict, complete, ways, backing } = await check('CODE
 | `open`    | The issuer can make more                                                           |
 | `broken`  | Somebody has taken a pot of the issuer with a proof, and it has not put up another |
 
+`limit` says how many there can be at most, with every open offer and allowance used up. It is missing
+if somebody can make as many as they like, or if we could not look everywhere.
+
 `backing` has the money of the issuer, that of others, and the day until which all of it stays.
 Money counts as long as it has to stay, and if its promise allows for at least as many as there
 are. `pots` has all of it, also what was won or went back. `potContract` says whether there can be any:
 it is `not here` on mainnet, and `wiped` after a reset of testnet. `version` goes up when one of these
 words changes its meaning.
 
-Not all of this can be read from one ledger. The issuer is from the one in `ledger`, offers and
-allowances are from that one or a newer one, and the supply and the pots were read at the same moment,
-`time`. What the last count knows is as old as `counted`. `decide` gives no answer if the newest ledger
-is more than ten minutes old.
+Not all of this can be read from one ledger, but nothing in it is older than `time`, when the network
+closed its newest one. The issuer is from `ledger`. Its offers and allowances, the supply, the pots and
+the offers of others are from that one or a newer one, and a server that lags behind is asked again.
+Only what the last count knows is as old as `counted`. `decide` gives no answer if the newest ledger is
+more than ten minutes old.
 
 Amounts are whole numbers of the smallest unit in code, and decimal text in JSON:
 
@@ -380,20 +454,23 @@ it with yes or no, and says why. This is what it said about AQUA on 26 December 
 $ npm run dudkey decide AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
 
 Asked for: more XLM in pots than wait for sellers, for 30 days,
-on a promise of at most 100,924,562,737 AQUA. Rules 2.
+on a promise of at most 100,924,562,737 AQUA. Rules 3.
 
   yes  No way to make more was found.
   yes  We could look everywhere.
   no   Nobody can put money on it yet. The contract for that is on testnet only.
-  no   1,559,201 XLM wait for sellers on the network's own markets right now, so a pot has to hold more.
+  no   976,177 XLM wait for sellers on the network's own markets right now, so a pot has to hold more.
 
 No. This is about how many there are, not about what they are worth.
 ```
 
 It ends with 0 for yes and with 2 for no, so a script can ask before it lists anything. `--pot 1000`
 names a sum that is enough, `--days 90` how long it has to stay, and `--pot 0` asks about the lock
-alone. AQUA passes that one. The rules are ours, in [one short file](src/decide.ts). Whoever thinks
-that one of them is wrong can see which. The same in any page:
+alone. AQUA passes that one. `--most 88888888` allows for so many: then a locked issuer may still sell
+the rest, as long as its offers end there. It is always a no if there are more already than its website
+has promised, or if a better known token has the same name. The rules are ours, in
+[one short file](src/decide.ts). Whoever thinks that one of them is wrong can see which. The same in any
+page:
 
 ```js
 import { decide, toUnits } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
@@ -402,6 +479,10 @@ const { yes, rules, asked, money, pots } = await decide('CODE-ISSUER', {
   xlm: toUnits('1000'), // or leave it out, for more than waits for sellers
 });
 ```
+
+TypeScript knows all of these words with
+[one file](https://mithileshofficial06.github.io/dudkey/dudkey.d.ts) next to your code. Its first lines say how, and
+[a test](test/library.test.ts) holds it to what the code does.
 
 A promise that allows for far more tokens than there are does not count, and neither does money that
 can leave too early. Both stay visible: `pots` says of each one what speaks against it, and `money` has
@@ -433,7 +514,7 @@ The last one it leaves to the buyer.
 | What                                | How it stands                                                                                                                                                                                                                                                                                                                                                                                   |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Seal, pot, claims, refund, warranty | Work on testnet, [the pot](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA) is `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` and [the warranty](https://stellar.expert/explorer/testnet/contract/CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW) is `CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW` |
-| Scanner, pages, badges              | Work for mainnet and testnet                                                                                                                                                                                                                                                                                                                                                                    |
+| Scanner, lists, pages, badges       | Work for mainnet and testnet                                                                                                                                                                                                                                                                                                                                                                    |
 | Warranty on the page                | From the offer to the payout. A sale has a link, and whoever opens it can buy, see how it stands, and have it paid out                                                                                                                                                                                                                                                                          |
 | Signing with a wallet               | Locking, backing, selling, buying and winning are [tested](test/page/wallet.test.ts) with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself                                                                                                                                                                                                     |
 | Signing elsewhere                   | The page takes a transaction that one or several people have signed in other places                                                                                                                                                                                                                                                                                                             |
@@ -549,6 +630,8 @@ whether a test notices, and look for known bugs. Here is
 [what was tried, and what came of it](SECURITY.md#what-was-tried).
 
 ## Where things are
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to set it up, where to start, and what to leave alone.
 
 | Where                                                          | What                                                                                                   |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |

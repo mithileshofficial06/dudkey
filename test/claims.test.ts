@@ -9,7 +9,7 @@ import crowd from '../evidence/holders.json' with { type: 'json' };
 import race from '../evidence/deadlines.json' with { type: 'json' };
 import rounds from '../evidence/size-rule.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
-import { toUnits } from '../src/amount.ts';
+import { pretty, toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
 import { dayAt, dayOf, isPassed, summary, thousands as count } from '../src/census.ts';
 
@@ -164,6 +164,42 @@ suite('the census', () => {
       `The other ${kept!.length}, of ${issuers(kept!)} issuers, have kept their word so far`,
     );
   });
+});
+
+test('an open way does not have to break the promise of a website', () => {
+  const both = census.leaking.flatMap(({ token, ways }) => {
+    const told = census.promised.find((one) => one.token === token);
+    return told ? [{ ways, most: toUnits(told.most), supply: toUnits(told.supply) }] : [];
+  });
+  assert.equal(both.length, 1, 'the README tells of one token with an open way and a promise');
+  const [{ ways, most, supply }] = both as [(typeof both)[number]];
+  assert.ok(ways.every(({ way }) => way === 'offer'));
+  const all = ways.reduce((sum, way) => sum + toUnits('amount' in way ? way.amount : '0'), supply);
+  assert.ok(all <= most && supply < all);
+  for (const claim of [
+    `One of the ${census.leaking.length} tokens has one, of ${pretty(most)} at most`,
+    `with every offer used up there would be ${pretty(all)}`,
+  ]) {
+    assert.ok(readme.includes(claim), claim);
+  }
+});
+
+test('tools that lock tokens have customers who could show that it holds', () => {
+  const theirs = census.promised.filter(({ site }) => site.endsWith('.stellarmint.io'));
+  const leaks = new Set(census.leaking.map(({ token }) => token));
+  assert.ok(theirs.every(({ locked, token }) => locked && !leaks.has(token)));
+  const { length } = theirs;
+  const names: Record<string, { token: string }> = census.names;
+  const shared = theirs.filter(({ token }) => {
+    const known = names[token.split(':')[0]!.toUpperCase()];
+    return known !== undefined && known.token !== token;
+  });
+  for (const claim of [
+    `${length} tokens with a hundred holders or more have their page at StellarMint. All ${length} are locked`,
+    `for the ${length} tokens of StellarMint. Nobody can make more of any of them. ${['No one has', 'One has', 'Two have', 'Three have'][shared.length]} the name of a token with more holders`,
+  ]) {
+    assert.ok(readme.includes(claim), claim);
+  }
 });
 
 suite('the run on testnet', () => {
