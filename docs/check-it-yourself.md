@@ -95,7 +95,7 @@ Nobody uses Dudkey yet, and we have not shown that a warranty sells more.
 | `npm ci && npm test`                     | Scanner, seal, money, receipts, and every number in the README. Needs no network | a minute  |
 | `npm run check`                          | Types and formatting                                                             | seconds   |
 | `cargo test --locked`                    | Both contracts                                                                   | minutes   |
-| `npm run build:web && npm run test:page` | Visitors in a real browser, with and without a network                           | 5 minutes |
+| `npm run build:web && npm run test:page` | Visitors in a real browser. With `LIVE=1` they go to testnet, one with a wallet  | 5 minutes |
 | `npm run demo`                           | Everything on testnet, with real transactions                                    | 5 minutes |
 
 What testnet runs is what is in this repository. The demo reads the code of both contracts from the
@@ -112,7 +112,8 @@ works today. They are two different things, so they are two runs.
 ## 5. What is missing
 
 - Nobody has audited the contracts. `seal` refuses mainnet until somebody has.
-- The page asks a wallet to sign the way Varial does. That was tested with a stand-in.
+- The page asks a wallet to sign the way Varial does. [The test](../test/page/wallet.test.ts) locks, backs,
+  sells, buys and wins with a stand-in that answers like Varial, and not with Varial itself.
 - Testnet forgets everything a few times a year. The receipts of the recorded run stay in
   [evidence/receipts.json](../evidence/receipts.json), and the page says when it shows one from there.
 - [The limits](../README.md#limits) of the idea itself.

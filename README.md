@@ -416,7 +416,7 @@ The last one it leaves to the buyer.
 | Seal, pot, claims, refund, warranty | Work on testnet, [the pot](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA) is `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` and [the warranty](https://stellar.expert/explorer/testnet/contract/CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW) is `CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW` |
 | Scanner, pages, badges              | Work for mainnet and testnet                                                                                                                                                                                                                                                                                                                                                                    |
 | Warranty on the page                | From the offer to the payout. A sale has a link, and whoever opens it can buy, see how it stands, and have it paid out                                                                                                                                                                                                                                                                          |
-| Signing with a wallet               | Tested with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself                                                                                                                                                                                                                                                                                   |
+| Signing with a wallet               | Locking, backing, selling, buying and winning are [tested](test/page/wallet.test.ts) with a stand-in that answers like [Varial](https://docs.varialwallet.com/), not yet with Varial itself                                                                                                                                                                                                     |
 | Signing elsewhere                   | The page takes a transaction that one or several people have signed in other places                                                                                                                                                                                                                                                                                                             |
 | Count of mainnet                    | Every Sunday, on GitHub. The page shows the latest one                                                                                                                                                                                                                                                                                                                                          |
 | Reset of testnet                    | The demo and the page put the contracts back when they need them                                                                                                                                                                                                                                                                                                                                |
@@ -518,32 +518,32 @@ sends three visitors through the page: one with a mouse, one with a finger on a 
 a keyboard and without 3D. Two look at who got paid and open the receipts. Two more come on a bad line,
 one of whom cannot wait and the other goes on without the motel. Another two go back, or load the page
 again halfway, and for one the graphics card forgets the motel. Every day somebody goes through the
-published page on testnet, sells and buys with a warranty, and then asks the ledger whether it says
-the same.
+published page on testnet, and somebody else signs with a wallet: they lock a token, put money on it,
+sell, buy and win a pot. Then we ask the ledger whether it says the same as the page.
 Every week, machines play random histories against the contracts, plant mistakes in them to see
 whether a test notices, and look for known bugs. Here is
 [what was tried, and what came of it](SECURITY.md#what-was-tried).
 
 ## Where things are
 
-| Where                                                          | What                                                               |
-| -------------------------------------------------------------- | ------------------------------------------------------------------ |
-| [contracts/pot](contracts/pot/src/lib.rs)                      | The pot, in Rust, with 28 tests                                    |
-| [contracts/warranty](contracts/warranty/src/lib.rs)            | A contract that relies on it, with 25 tests                        |
-| [fuzz](fuzz)                                                   | Random histories for both                                          |
-| [src/find.ts](src/find.ts), [src/seal.ts](src/seal.ts)         | The scanner and the seal                                           |
-| [src/attacks.ts](src/attacks.ts), [src/demo.ts](src/demo.ts)   | Every attack, and the run that tries them all                      |
-| [src/market.ts](src/market.ts), [src/decide.ts](src/decide.ts) | What a thief could get, and yes or no about a token                |
-| [src/money.ts](src/money.ts)                                   | Which money behind a token counts, for everybody who asks          |
-| [src/receipt.ts](src/receipt.ts), [src/story.ts](src/story.ts) | Who got how much, and how a sale stands                            |
-| [src/cli.ts](src/cli.ts), [src/commands](src/commands)         | The command line                                                   |
-| [web](web)                                                     | The page. It uses the same code in `src/`, and draws with three.js |
-| [web/scene](web/scene)                                         | The motel, modelled and lit in Blender by script                   |
-| [scripts/census.ts](scripts/census.ts)                         | The count of the whole ledger                                      |
-| [examples](examples/listing-desk)                              | A site of somebody else that uses `dudkey.js`                      |
-| [evidence](evidence)                                           | The last run that we kept, with a receipt for each transaction     |
-| [test](test)                                                   | Tests that need no network                                         |
-| [test/page](test/page/visit.test.ts)                           | The visitors that go through the page in a real browser            |
+| Where                                                          | What                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| [contracts/pot](contracts/pot/src/lib.rs)                      | The pot, in Rust, with 28 tests                                                                        |
+| [contracts/warranty](contracts/warranty/src/lib.rs)            | A contract that relies on it, with 25 tests                                                            |
+| [fuzz](fuzz)                                                   | Random histories for both                                                                              |
+| [src/find.ts](src/find.ts), [src/seal.ts](src/seal.ts)         | The scanner and the seal                                                                               |
+| [src/attacks.ts](src/attacks.ts), [src/demo.ts](src/demo.ts)   | Every attack, and the run that tries them all                                                          |
+| [src/market.ts](src/market.ts), [src/decide.ts](src/decide.ts) | What a thief could get, and yes or no about a token                                                    |
+| [src/money.ts](src/money.ts)                                   | Which money behind a token counts, for everybody who asks                                              |
+| [src/receipt.ts](src/receipt.ts), [src/story.ts](src/story.ts) | Who got how much, and how a sale stands                                                                |
+| [src/cli.ts](src/cli.ts), [src/commands](src/commands)         | The command line                                                                                       |
+| [web](web)                                                     | The page. It uses the same code in `src/`, and draws with three.js                                     |
+| [web/scene](web/scene)                                         | The motel, modelled and lit in Blender by script                                                       |
+| [scripts/census.ts](scripts/census.ts)                         | The count of the whole ledger                                                                          |
+| [examples](examples/listing-desk)                              | A site of somebody else that uses `dudkey.js`                                                          |
+| [evidence](evidence)                                           | The last run that we kept, with a receipt for each transaction                                         |
+| [test](test)                                                   | Tests that need no network                                                                             |
+| [test/page](test/page/visit.test.ts)                           | The visitors that go through the page in a real browser, [one with a wallet](test/page/wallet.test.ts) |
 
 MIT licence. The typefaces are League Gothic and Routed Gothic, both under the SIL Open Font
 License. In the second one we have drawn the 0 and the 1 again, so that nobody takes them for an O
