@@ -14,6 +14,7 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import type { Page } from 'playwright-core';
+import race from '../../evidence/deadlines.json' with { type: 'json' };
 import run from '../../evidence/testnet-run.json' with { type: 'json' };
 import { toUnits } from '../../src/amount.ts';
 import { supplyOf } from '../../src/find.ts';
@@ -151,8 +152,10 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
         await press(page, guest, '#slip-sign', 'See who got paid');
         await headline.getByText('Three buyers got 120 XLM back.').waitFor();
         const links = await linksIn(page, '#register');
-        assert.equal(links.length, 9);
-        for (const link of links) assert.ok(known.has(hashIn(link)), link);
+        assert.equal(links.length, 14);
+        // Nine belong to that run. The others tell of one proof and four sales of another token.
+        const others = links.map(hashIn).filter((hash) => !known.has(hash));
+        assert.deepEqual(others, [...race.sales.map(({ settled }) => settled), race.proof]);
 
         // The receipt itself. Testnet does not answer, so it comes from evidence/ and says so.
         await page.goto(links.find((link) => hashIn(link) === paidBack!.hash)!);
