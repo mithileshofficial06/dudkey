@@ -8,7 +8,13 @@ const HOME = import.meta.url.replace(/((assets|src)\/)?[^/]*$/, '');
 let last: Promise<Census> | undefined;
 
 export function lastCount(): Promise<Census> {
-  last ??= fetch(`${HOME}census.json`).then((answer) => answer.json());
+  last ??= fetch(`${HOME}census.json`)
+    .then((answer) => answer.json())
+    .catch((error: unknown) => {
+      // Whoever needs it next asks again.
+      last = undefined;
+      throw error;
+    });
   return last;
 }
 

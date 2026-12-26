@@ -170,7 +170,7 @@ test('all that is there, what counts today, and what meets the need are three su
     loot: 5n,
   });
   assert.deepEqual(asked, { days: 30, most: toUnits('1010'), sameName: false });
-  assert.equal(version, 2);
+  assert.equal(version, 3);
   assert.equal(mainFlaw(judgeAll(report, month))?.number, 2);
 });
 

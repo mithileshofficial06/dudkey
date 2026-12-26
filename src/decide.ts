@@ -10,7 +10,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough } from './amount.ts';
-import { takenFor } from './census.ts';
+import { isPassed, takenFor } from './census.ts';
 import { lootOf } from './market.ts';
 import { type Flaw, type Judged, explain, inPots, judgeAll, mainFlaw, sum } from './money.ts';
 import type { Net } from './network.ts';
@@ -22,7 +22,7 @@ import { type Report, inspect } from './report.ts';
 export const USUAL_DAYS = 30;
 
 /** Goes up whenever the same facts can get another answer. */
-export const RULES = 2;
+export const RULES = 3;
 
 export interface Demand {
   /** For so many days from now the money has to stay. */
@@ -31,14 +31,17 @@ export interface Demand {
   xlm?: bigint;
   /** What waits for a thief, see market.ts. Without `xlm` the pots have to hold more than this. */
   loot?: bigint;
-  /** The most units that a pot may allow for. Without this, about as many as we count. */
+  /**
+   * The most units that there may ever be. A pot may promise so many, and a locked issuer may still
+   * sell the rest of them. Without this no more may come, and a pot promises about what we count.
+   */
   most?: bigint;
   /** Whether a token with more holders may have the same name. */
   sameName?: boolean;
 }
 
 export interface Rule {
-  rule: 'final' | 'complete' | 'money' | 'enough' | 'name';
+  rule: 'final' | 'complete' | 'promise' | 'money' | 'enough' | 'name';
   ok: boolean;
   /** In a sentence. */
   why: string;
@@ -63,6 +66,12 @@ export interface Decision {
 /** The network closes a ledger every five seconds or so. A server that has stopped keeps its last. */
 const OLD_NEWS = 10 * 60;
 
+/** How many minutes old a report is, if that makes it no answer any more. */
+export function minutesOld({ time }: Pick<Report, 'time'>): number | undefined {
+  const age = Math.floor(Date.now() / 1000) - time;
+  return age > OLD_NEWS ? Math.round(age / 60) : undefined;
+}
+
 /** Looks at everything that the rules need, and decides. `spenders` may have an old allowance. */
 export async function decideAbout(
   net: Net,
@@ -71,15 +80,12 @@ export async function decideAbout(
   spenders: string[] = [],
 ): Promise<Decision & { report: Report }> {
   check(demand);
-  const [report, loot] = await Promise.all([
-    inspect(net, token, spenders),
-    demand.xlm === undefined ? lootOf(net, token) : undefined,
-  ]);
-  const age = Math.floor(Date.now() / 1000) - report.time;
-  if (age > OLD_NEWS) {
-    const minutes = Math.round(age / 60).toLocaleString('en');
+  const report = await inspect(net, token, spenders);
+  const loot = demand.xlm === undefined ? await lootOf(net, token, report.ledger) : undefined;
+  const minutes = minutesOld(report)?.toLocaleString('en');
+  if (minutes) {
     throw new Error(
-      `The newest ledger that we can see is ${minutes} minutes old. That is no answer`,
+      `The newest ledger that we can see is ${minutes} minutes old, if our clock is right. That is no answer`,
     );
   }
   return { ...decide(report, { ...demand, ...(loot !== undefined && { loot }) }), report };
@@ -87,16 +93,20 @@ export async function decideAbout(
 
 export function decide(report: Report, demand: Demand): Decision {
   check(demand);
-  const { token, supply, pots, namesake } = report;
+  const { supply, pots, promised } = report;
   const { days, xlm, loot, most = mostFor(supply), sameName = false } = demand;
   const judged = judgeAll(report, { time: days * DAY, most });
   const eligible = sum(without(judged));
 
-  const rules = [final(report), complete(report)];
+  const rules = [final(report, demand.most), complete(report)];
+  if (promised && isPassed({ most: promised.most, supply })) {
+    const why = `Its website promised ${pretty(promised.most)} at most, and there are ${pretty(supply)}`;
+    rules.push({ rule: 'promise', ok: false, why });
+  }
   if (xlm !== 0n) rules.push(money(report, judged, days, xlm));
   if (xlm === undefined && loot !== undefined) rules.push(enough(eligible, loot));
-  const other = takenFor(token, namesake);
-  if (other && !sameName) rules.push({ rule: 'name', ok: false, why: `This is not the ${other}` });
+  const copy = sameName ? undefined : mayBeACopy(report);
+  if (copy) rules.push(copy);
   return {
     yes: rules.every(({ ok }) => ok),
     rules,
@@ -134,17 +144,34 @@ function check({ days, xlm, most }: Demand): void {
 /** The pots that nothing speaks against. */
 const without = (judged: Judged[]) => judged.flatMap(({ pot, flaw }) => (flaw ? [] : [pot]));
 
-function final({ ways, verdict, breaches }: Report): Rule {
+/** `most` is what somebody has allowed for. An allowance does not count, because it takes a pot. */
+function final({ ways, verdict, breaches, limit }: Report, most?: bigint): Rule {
   const rule = 'final';
-  if (ways.length === 1) return { rule, ok: false, why: 'One way to make more is open' };
-  if (ways.length > 1) {
-    return { rule, ok: false, why: `${ways.length} ways to make more are open` };
+  if (ways.length > 0) {
+    const all = limit === undefined ? '' : `. With all of that there would be ${pretty(limit)}`;
+    const sold = ways.every(({ way }) => way === 'offer');
+    if (sold && limit !== undefined && most !== undefined && limit <= most) {
+      return { rule, ok: true, why: `No more can be made than what is on offer already${all}` };
+    }
+    const open =
+      ways.length === 1 ? 'One way to make more is' : `${ways.length} ways to make more are`;
+    return { rule, ok: false, why: `${open} open${all}` };
   }
   if (verdict === 'broken') {
     return { rule, ok: false, why: 'Somebody has shown the promise of its issuer false' };
   }
   const before = breaches > 0 ? ', but its issuer has broken a promise before' : '';
   return { rule, ok: true, why: `No way to make more was found${before}` };
+}
+
+/** A name proves nothing, and without the last count we would not know a famous one. */
+function mayBeACopy({ token, network, counted, namesake }: Report): Rule | undefined {
+  const rule = 'name';
+  const other = takenFor(token, namesake);
+  if (other) return { rule, ok: false, why: `This is not the ${other}` };
+  if (network === 'testnet' || counted) return undefined;
+  const why = 'Our list of known names did not arrive, so this may be a copy of a larger token';
+  return { rule, ok: false, why };
 }
 
 function complete({ complete, allowancesSince }: Report): Rule {

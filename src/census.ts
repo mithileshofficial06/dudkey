@@ -1,6 +1,7 @@
 /** The count of the whole mainnet ledger. It is made by scripts/census.ts. */
 
 import { pretty, toUnits } from './amount.ts';
+import type { Report } from './report.ts';
 
 export interface Census {
   /** The ledger that was read. */
@@ -95,13 +96,28 @@ export function promiseOf({ promised }: Census, token: string): Promised | undef
   return { site, kind, most: toUnits(most), readAt, confirmed };
 }
 
-/** The promise, who made it and whether it still holds if there are `supply` now. */
-export function promiseInWords(promised: Promised, supply: bigint): string {
+/** What there is of a token, and what can still come. */
+type Stock = Pick<Report, 'supply' | 'limit' | 'ways'>;
+
+/** The promise, who made it, and what the ledger says to it. */
+export function promiseInWords(promised: Promised, stock: Stock): string {
   const { site, kind, most, readAt, confirmed } = promised;
   const what = kind === 'fixed' ? `always ${pretty(most)}` : `never more than ${pretty(most)}`;
   const since = confirmed ? '' : ' It has not answered since.';
-  const more = isPassed({ most, supply }) ? ' There are more already.' : '';
-  return `Its website, ${site}, promised on ${dayOf(readAt)}: ${what}.${since}${more}`;
+  const so = kept(most, stock);
+  return `Its website, ${site}, promised on ${dayOf(readAt)}: ${what}.${since}${so && ` ${so}.`}`;
+}
+
+/** Whether a promise of `most` holds. That more can be made is not yet a promise broken. */
+function kept(most: bigint, { supply, limit, ways }: Stock): string {
+  if (isPassed({ most, supply })) return 'There are more already';
+  if (limit !== undefined) {
+    if (isPassed({ most, supply: limit })) return 'What is still open would go past that';
+    if (limit > supply) return 'All that is still open stays within that';
+    return 'That holds, as far as we can see';
+  }
+  const endless = ways.some(({ way }) => way !== 'offer' && way !== 'allowance');
+  return endless ? 'But somebody can still make more than that' : '';
 }
 
 /** The numbers that people care about, in words. */

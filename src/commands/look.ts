@@ -18,13 +18,16 @@ import { day, describe, introduce, listWays, say } from './say.ts';
 
 export async function showWays(token: Asset): Promise<void> {
   const net = await netOf(token);
-  const asked = inspect(net, token, flags.spender.map(parseAddress));
-  if (flags.json) return say(toJson(await asked));
-  const [report, loot] = await Promise.all([asked, lootOf(net, token)]);
+  const report = await inspect(net, token, flags.spender.map(parseAddress));
+  if (flags.json) return say(toJson(report));
+  const loot = await lootOf(net, token, report.ledger);
   const code = token.getCode();
   introduce(net, token, report);
-  say(`There are ${pretty(report.supply)} ${code}.`);
-  if (report.promised) say(promiseInWords(report.promised, report.supply));
+  const { supply, limit, promised } = report;
+  const most =
+    limit !== undefined && limit > supply ? ` There can be ${pretty(limit)} at most.` : '';
+  say(`There are ${pretty(supply)} ${code}.${most}`);
+  if (promised) say(promiseInWords(promised, report));
   say();
   listWays(report);
   say();

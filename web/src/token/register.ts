@@ -70,7 +70,7 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
 const careful = (words: string) => el('p', { className: 'lead careful' }, words);
 
 export function supplyRow(report: Report): HTMLElement {
-  const { supply, trustlines, promised } = report;
+  const { supply, limit, trustlines, promised } = report;
   return row(
     'There are',
     el('p', { className: 'amount' }, pretty(supply), ' ', el('span', {}, codeOf(report))),
@@ -79,7 +79,10 @@ export function supplyRow(report: Report): HTMLElement {
         ? 'One account is set up to hold it.'
         : `${trustlines.toLocaleString('en')} accounts are set up to hold it. Some of them may hold none.`,
     ),
-    ...(promised ? [el('p', {}, promiseInWords(promised, supply))] : []),
+    ...(limit !== undefined && limit > supply
+      ? [el('p', {}, `There can be ${pretty(limit)} at most, with all that is still open.`)]
+      : []),
+    ...(promised ? [el('p', {}, promiseInWords(promised, report))] : []),
   );
 }
 

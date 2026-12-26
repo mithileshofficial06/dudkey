@@ -26,12 +26,15 @@ export const TEST = brisk(TESTNET);
 
 let main: Promise<Net> | undefined;
 
-/** Mainnet, with what the last count found out, unless that does not arrive. */
+/** Mainnet, with what the last count found out. If that does not arrive, the next one asks again. */
 export function mainnet(): Promise<Net> {
-  main ??= lastCount()
-    .then((census) => ({ ...MAINNET, census }))
-    .catch(() => MAINNET)
-    .then(brisk);
+  main ??= lastCount().then(
+    (census) => brisk({ ...MAINNET, census }),
+    () => {
+      main = undefined;
+      return brisk(MAINNET);
+    },
+  );
   return main;
 }
 

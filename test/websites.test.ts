@@ -3,12 +3,14 @@ import { suite, test } from 'node:test';
 import { ask } from '../scripts/websites.ts';
 import { toUnits } from '../src/amount.ts';
 import { type Said, type Told, isPassed, promiseInWords } from '../src/census.ts';
+import { type Way, limitOf } from '../src/find.ts';
 
 const site = 'room.example';
 const issuer = 'GAX25ZVO4JVPEDK3R7EUFCGVI5XCOQGMVGQNZVFLGY2RWTBIQBW2ZNLT';
 const token = `ROOM:${issuer}`;
 const ROOM = { code: 'ROOM', issuer };
 const readAt = '2026-12-20T00:00:00Z';
+const ONE = toUnits('1');
 const told = { token, site, kind: 'max' as const, most: '1000', readAt, confirmed: true };
 const last: Told[] = [
   told,
@@ -110,16 +112,44 @@ suite('what a website promises', () => {
   });
 
   test('is told with its kind and its day', () => {
-    const [one, two] = [10_000_000n, 20_000_000n];
-    const promise = { site, kind: 'fixed' as const, most: one, readAt, confirmed: true };
+    const promise = { site, kind: 'fixed' as const, most: ONE, readAt, confirmed: true };
     assert.equal(
-      promiseInWords(promise, one),
+      promiseInWords(promise, { supply: ONE, limit: undefined, ways: [] }),
       'Its website, room.example, promised on 20 December 2026: always 1.',
     );
     assert.equal(
-      promiseInWords({ ...promise, kind: 'max', confirmed: false }, two),
+      promiseInWords(
+        { ...promise, kind: 'max', confirmed: false },
+        { supply: 2n * ONE, limit: undefined, ways: [] },
+      ),
       'Its website, room.example, promised on 20 December 2026: never more than 1. ' +
         'It has not answered since. There are more already.',
     );
+  });
+
+  test('is one thing, and whether more can be made is another', () => {
+    const says = (supply: bigint, ...ways: Way[]) => {
+      const promise = { site, kind: 'max' as const, most: 100n * ONE, readAt, confirmed: true };
+      const words = promiseInWords(promise, { supply, limit: limitOf(ways, supply), ways });
+      return words.replace(/^.* never more than 100\. ?/, '');
+    };
+    const offer = (whole: bigint): Way => ({
+      way: 'offer',
+      id: '1',
+      amount: whole * ONE,
+      wants: 'XLM',
+      price: '1',
+    });
+    const allowance: Way = { way: 'allowance', spender: 'GTHIEF', amount: 30n * ONE, until: 1 };
+    assert.equal(says(100n * ONE), 'That holds, as far as we can see.');
+    // The rest of a sale that was planned.
+    assert.equal(
+      says(40n * ONE, offer(50n), offer(10n)),
+      'All that is still open stays within that.',
+    );
+    assert.equal(says(40n * ONE, offer(50n), allowance), 'What is still open would go past that.');
+    assert.equal(says(102n * ONE), 'There are more already.');
+    const admin: Way = { way: 'admin', who: 'CMINTER' };
+    assert.equal(says(40n * ONE, offer(1n), admin), 'But somebody can still make more than that.');
   });
 });

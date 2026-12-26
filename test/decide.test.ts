@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { called } from '../src/census.ts';
 import { decide, decideAbout } from '../src/decide.ts';
+import type { Way } from '../src/find.ts';
 import { DAY } from '../src/plan.ts';
 import type { Pot } from '../src/pot.ts';
 import type { Report } from '../src/report.ts';
@@ -53,6 +54,68 @@ suite('a decision', () => {
     room.time -= 11 * 60;
     await assert.rejects(ask, /newest ledger that we can see is 11 minutes old/);
   });
+
+  /** A locked token with 100 XLM on a promise of 1,000 units. */
+  const promised = () => {
+    const room = new Pretend();
+    room.signers.set(room.issuer, 0);
+    room.pots.push({
+      funder: room.issuer,
+      refund_to: room.issuer,
+      most: 1000n * XLM,
+      xlm: 100n * XLM,
+      ends: BigInt(room.time + 90 * DAY),
+    });
+    return room;
+  };
+  const LATE: [string, RegExp, (room: Pretend, late: boolean) => void, string][] = [
+    [
+      'a count from before more were made',
+      /\/assets/,
+      (room, late) => (room.supply = late ? '1000' : '1100'),
+      'money: Pot 0 has 100 XLM, but it allows for 1,000 ROOM, and there are 1,100 already',
+    ],
+    [
+      'a market from before somebody came to buy',
+      /buying=ROOM[^&]*&limit=200$/,
+      (room, late) => (room.bids = late ? [] : ['200']),
+      "enough: 200 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
+    ],
+    [
+      'the second page of such a market',
+      /buying=ROOM.*cursor=200/,
+      (room, late) => (room.bids = Array(late ? 200 : 201).fill('0.5')),
+      "enough: 100 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
+    ],
+    [
+      'a pool from before somebody has filled it',
+      /liquidity_pools/,
+      (room, late) => (room.pool = late ? undefined : '150'),
+      "enough: 150 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
+    ],
+  ];
+  for (const [what, asked, set, why] of LATE) {
+    test(`does not go by ${what}`, async () => {
+      const room = promised();
+      const ask = () => room.run(() => decideAbout(room.net, room.token, { days: 30 }));
+      assert.equal((await ask()).yes, true);
+      set(room, false);
+      let served = false;
+      room.late = {
+        asked,
+        before: () => {
+          served = true;
+          set(room, true);
+        },
+        after: () => set(room, false),
+      };
+      const { yes, rules } = await ask();
+      assert.ok(served, 'nobody got the old answer');
+      assert.equal(yes, false);
+      const said = rules.filter(({ ok }) => !ok).map(({ rule, why }) => `${rule}: ${why}`);
+      assert.ok(said.includes(why), said.join('\n'));
+    });
+  }
 
   test('is neither yes nor no if nobody says what waits for sellers', async () => {
     const room = new Pretend();
@@ -152,6 +215,52 @@ suite('the answer for whoever has to decide', () => {
     assert.deepEqual(against({ pots: [pot(100, 90, { most: 1011n })] }, { most: 1011n }), []);
     // Anybody can burn some. That must not turn a yes into a no.
     assert.deepEqual(against({ supply: 995n }), []);
+  });
+
+  test('is yes to the rest of a sale, for whoever has allowed for so many', () => {
+    const offer: Way = { way: 'offer', id: '1', amount: 500n, wants: 'XLM', price: '1' };
+    const selling = { verdict: 'leaking' as const, ways: [offer], limit: 1500n, pots: [] };
+    const all = 'With all of that there would be 0.00015';
+    assert.deepEqual(against(selling, { xlm: 0n }), [
+      `final: One way to make more is open. ${all}`,
+    ]);
+    assert.deepEqual(against(selling, { xlm: 0n, most: 1499n }), [
+      `final: One way to make more is open. ${all}`,
+    ]);
+    assert.deepEqual(against(selling, { xlm: 0n, most: 1500n }), []);
+    // Whoever has an allowance could take any pot with it, however little it is.
+    const allowance: Way = { way: 'allowance', spender: 'GTHIEF', amount: 500n, until: 9 };
+    const lent = { ...selling, ways: [allowance] };
+    assert.equal(against(lent, { xlm: 0n, most: 1500n }).length, 1);
+    // Without a limit there is nothing to allow for.
+    const endless = { ...selling, ways: [offer], limit: undefined };
+    assert.deepEqual(against(endless, { xlm: 0n, most: 10n ** 18n }), [
+      'final: One way to make more is open',
+    ]);
+  });
+
+  test('is no if there are more already than the website of the team has promised', () => {
+    const promised = {
+      site: 'room.example',
+      kind: 'max' as const,
+      most: 900n,
+      readAt: '2026-12-25T00:00:00Z',
+      confirmed: true,
+    };
+    assert.deepEqual(against({ promised }), [
+      'promise: Its website promised 0.00009 at most, and there are 0.0001',
+    ]);
+    // Websites round their numbers.
+    assert.deepEqual(against({ promised: { ...promised, most: 995n } }), []);
+  });
+
+  test('is no on mainnet if nobody could check whose name it is', () => {
+    const counted = '2026-12-25T00:00:00Z';
+    assert.deepEqual(against({ network: 'mainnet', counted }), []);
+    assert.deepEqual(against({ network: 'mainnet' }), [
+      'name: Our list of known names did not arrive, so this may be a copy of a larger token',
+    ]);
+    assert.deepEqual(against({ network: 'mainnet' }, { sameName: true }), []);
   });
 
   test('is an error for a question that makes no sense, and never a yes', () => {
