@@ -2,6 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { rough } from '../../../src/amount.ts';
+import { called } from '../../../src/census.ts';
 import { type Rule, USUAL_DAYS, decide, unsaid } from '../../../src/decide.ts';
 import { lootOf } from '../../../src/market.ts';
 import type { Net } from '../../../src/network.ts';
@@ -50,7 +51,7 @@ export function decisionRow(
       el(
         'p',
         { className: 'small' },
-        `Money counts here if it is on a promise of at most ${rough(asked.most)} ${token.getCode()}. `,
+        `Money counts here if it is on a promise of at most ${rough(asked.most)} ${called(report.token)}. `,
         `This is version ${version} of our rules, at ledger ${report.ledger.toLocaleString('en')}.`,
       ),
     );

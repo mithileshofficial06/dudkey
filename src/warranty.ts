@@ -120,7 +120,7 @@ const REFUSALS: Record<string, string> = {
   202: 'There is no such pot',
   203: 'The pot behind it is closed',
   204: 'The pot behind it ends before the warranty would',
-  205: 'The promise allows for more units than that',
+  205: 'The promise allows for more than that',
   206: 'The issuer would have to approve this buyer first, and it is locked',
   207: 'There is no such sale, or it is over',
   208: 'Somebody has bought it already',

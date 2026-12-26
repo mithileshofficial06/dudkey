@@ -431,8 +431,8 @@ The last one it leaves to the buyer.
   [large enough](#how-large-a-pot-has-to-be), and to grow with the token. A team can also win its own
   pot. It gets its money back, and the pot says "broken" for good.
 - A sealed token is not a good token. Anybody can make one with a well-known name. The badge says who
-  made it, and on mainnet it warns if that name belongs to one of the 500 that most accounts know.
-  Nothing here says what a token is worth.
+  made it. It warns if the name is XLM, and on mainnet also if it belongs to one of the 500 tokens that
+  most accounts know. Nothing here says what a token is worth.
 - Anybody can open a pot, with any promise. So look at what it says, until when, and whose money
   it is. After its end it can still be won, until somebody sends the money back.
 - The warranty pays for a promise that somebody has proved false in time, and only what stayed
