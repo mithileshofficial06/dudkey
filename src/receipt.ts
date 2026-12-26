@@ -490,7 +490,7 @@ function settled(xlm: string, code: string, held?: boolean): { title: string; wo
   return held
     ? {
         title: `${xlm} went to the seller.`,
-        words: `They had stayed back when somebody bought ${code}. The time was over, and nobody had taken the pot with a proof. That does not say that no more can ever be made.`,
+        words: `They had stayed back when somebody bought ${code}. When the time was over, nobody had taken the pot with a proof. That does not say that no more can ever be made.`,
       }
     : {
         title: `${xlm} went back to the buyer.`,

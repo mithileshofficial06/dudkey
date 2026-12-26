@@ -83,8 +83,11 @@ suite('the receipts of the recorded run', () => {
         [false, true, true],
       ],
     );
-    // The first one was still waiting when the proof came. The seller got the rest all the same.
-    assert.ok(Date.parse(byHash.get(sales[0]!.settled)!.time) / 1000 > proof.at);
+    // The first one was still waiting when the proof came. The seller got the rest all the same, and
+    // its receipt must not say that nobody has ever taken the pot.
+    const late = byHash.get(sales[0]!.settled)!;
+    assert.ok(Date.parse(late.time) / 1000 > proof.at);
+    assert.match(inWords(late).words, /When the time was over, nobody had taken the pot/);
     const told = sales.map(({ sale, held }) => [sale, held ? 'seller' : 'buyer']);
     assert.deepEqual(
       told,

@@ -341,7 +341,7 @@ function standRow({ number, sale, pot, report }: Deal, stand: Stand): HTMLElemen
   const words =
     stand === 'broken'
       ? `Somebody took the pot with a proof on ${momentAt(pot.broken!.at)}, before the time was over.`
-      : `The time was over on ${momentAt(until)}, and nobody had taken the pot with a proof.`;
+      : `When the time was over, on ${momentAt(until)}, nobody had taken the pot with a proof.`;
   return row(
     'How it stands',
     lead(`${words} So the ${xlm} belong to the ${stand === 'broken' ? 'buyer' : 'seller'}.`, you),
