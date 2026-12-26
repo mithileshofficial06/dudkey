@@ -170,6 +170,9 @@ input {
 .log a {
   color: var(--link);
   white-space: nowrap;
+  /* As high as a finger needs it, without moving the lines apart. */
+  padding-block: 0.2em;
+  margin-block: -0.2em;
 }
 .log .no,
 .duds {

@@ -277,7 +277,7 @@ html {
 .taken {
   text-decoration: line-through;
   text-decoration-thickness: 0.06em;
-  color: #8d7f68;
+  color: #6f624c;
 }
 .pot + .pot {
   margin-top: 1em;
@@ -509,6 +509,10 @@ textarea:focus-visible {
 .terms > * + * {
   margin-top: 0.8em;
 }
+/* Each line has a link at its end, and a finger needs 24 pixels for one. */
+.log li {
+  padding-block: 0.1em;
+}
 /* It gets the focus after something has changed, so that it is read out. Nobody can press it. */
 #headline:focus {
   outline: none;
@@ -674,9 +678,9 @@ input[type='radio']:checked {
   overflow-wrap: anywhere;
 }
 
-/* ---- Narrow pages: the room above, the sheet below ---- */
+/* ---- Narrow pages: the room above, the sheet below. A phone on its side has no height for that ---- */
 
-@media (max-aspect-ratio: 1/1), (max-width: 860px) {
+@media (max-aspect-ratio: 1/1), (max-width: 860px) and (max-aspect-ratio: 13/10) {
   .photo {
     position: relative;
     inset: auto;
@@ -693,6 +697,11 @@ input[type='radio']:checked {
       radial-gradient(circle at 50% 0, transparent 4.5px, #000 5px) 0 0 / 17px 14px repeat-x,
       linear-gradient(#000 0 0) 0 14px / 100% calc(100% - 14px) no-repeat;
   }
+}
+
+/* ---- And the names of the rows above them, in both cases ---- */
+
+@media (max-aspect-ratio: 1/1), (max-width: 860px) {
   #register {
     background: none;
   }
