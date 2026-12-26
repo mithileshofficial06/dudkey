@@ -3,8 +3,9 @@
 import { pretty } from '../../../src/amount.ts';
 import { promiseInWords, thousands } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
+import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.ts';
 import type { Net } from '../../../src/network.ts';
-import { type Pot, potContract, stands } from '../../../src/pot.ts';
+import { type Pot, mostFor, potContract, stands } from '../../../src/pot.ts';
 import type { Report } from '../../../src/report.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
@@ -41,7 +42,17 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
     stamp(report),
     el('p', { className: 'code' }, codeOf(report)),
     small('Made by ', link, ` on ${report.network}`),
-    ...(report.namesake ? [careful(report, report.namesake.holders)] : []),
+    ...(report.namesake
+      ? [
+          careful(
+            `This is not the ${codeOf(report)} with ${thousands(report.namesake.holders)} holders.`,
+          ),
+        ]
+      : []),
+    // New money must not look like a clean start.
+    ...(report.breaches > 0 && report.verdict !== 'broken'
+      ? [careful('Its issuer has broken a promise before. Look at what was taken from its pots.')]
+      : []),
     small(
       `Anybody can call a token ${codeOf(report)}, so compare who made it. `,
       'This page says who can make more of it, not what it is worth.',
@@ -49,13 +60,8 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
   );
 }
 
-/** Most people only look at the name. The other token is not linked, it may be no better. */
-const careful = (report: Report, holders: number) =>
-  el(
-    'p',
-    { className: 'lead careful' },
-    `This is not the ${codeOf(report)} with ${thousands(holders)} holders.`,
-  );
+/** Most people only look at the name. A token with the same name is not linked, it may be no better. */
+const careful = (words: string) => el('p', { className: 'lead careful' }, words);
 
 export function supplyRow(report: Report): HTMLElement {
   const { supply, trustlines, promised } = report;
@@ -101,12 +107,20 @@ export function keysRow(
   return row('Keys out', ...content);
 }
 
-/** It counts what the list below counts. Several signers are one way. */
-function stamp(report: Report): HTMLElement {
-  const out = report.ways.length;
-  const none = report.complete ? 'No key found' : 'No key found so far';
-  const words = out === 0 ? none : out === 1 ? '1 way in' : `${out} ways in`;
-  return el('p', { className: out === 0 ? 'stamp good' : 'stamp' }, words);
+/**
+ * It counts what the list below counts. Several signers are one way. The green one is only for
+ * a token where we could look everywhere, and whose issuer has kept its word.
+ */
+function stamp({ ways, complete, verdict }: Report): HTMLElement {
+  const [kind, words] =
+    ways.length > 0
+      ? ['', ways.length === 1 ? '1 way in' : `${ways.length} ways in`]
+      : verdict === 'broken'
+        ? ['', 'Promise broken']
+        : complete
+          ? [' good', 'No key found']
+          : [' open', 'Partly checked'];
+  return el('p', { className: `stamp${kind}` }, words);
 }
 
 function describe(net: Net, report: Report, way: Way, ledger: number): HTMLElement {
@@ -241,65 +255,79 @@ export function potRow(
       small('The pot is only on testnet, until somebody has audited the contract.'),
     );
   }
-  const pots = report.pots.map((pot, number) => ({ pot, number }));
+  const pots = judgeAll(report);
   if (pots.length === 0) {
-    return row(
-      'In the pot',
-      el('p', { className: 'lead' }, 'Nothing.'),
-      small('Nobody has put any money on it that no more will be made.'),
-    );
+    const words =
+      report.potContract === 'wiped'
+        ? 'Testnet was reset, and all pots are gone with everything else that was on it.'
+        : 'Nobody has put any money on it that no more will be made.';
+    return row('In the pot', el('p', { className: 'lead' }, 'Nothing.'), small(words));
   }
   const issuer = issuerOf(parseToken(report.token));
-  // What the issuer itself bet comes first, and money that is still there before the rest.
+  // What the issuer itself bet comes first, money that is still there before the rest, and then
+  // the larger pot.
   const rank = (pot: Pot) => (pot.funder === issuer ? 0 : 2) + (stands(pot, report.time) ? 0 : 1);
-  const sorted = pots.sort((a, b) => rank(a.pot) - rank(b.pot) || b.number - a.number);
-  const shown = sorted.slice(0, MANY).map(({ pot, number }) => {
-    const action = act(pot, number);
+  const sorted = pots.sort((a, b) => rank(a.pot) - rank(b.pot) || Number(b.pot.xlm - a.pot.xlm));
+  const all = sorted.map((one) => {
+    const action = act(one.pot, one.number);
     return el(
       'div',
       { className: 'pot' },
-      ...told(net, report, pot, pot.funder === issuer),
+      ...told(net, report, one, one.pot.funder === issuer),
       ...(action ? [action] : []),
     );
   });
-  const rest = pots.length - shown.length;
-  return row('In the pot', ...shown, ...(rest > 0 ? [small(`And ${rest} more pots.`)] : []));
+  const good = countsToday(report);
+  const rest = all.slice(MANY);
+  return row(
+    'In the pot',
+    ...(good.length > 1
+      ? [small(`${inPots(good)} count today. Each pot is won on its own, with its own proof.`)]
+      : []),
+    ...all.slice(0, MANY),
+    ...(rest.length > 0 ? [el('details', {}, el('summary', {}, more(rest.length)), ...rest)] : []),
+  );
 }
 
-function told(net: Net, report: Report, pot: Pot, own: boolean): Child[] {
+const more = (pots: number) => (pots === 1 ? 'One more pot' : `${pots} more pots`);
+
+function told(net: Net, report: Report, { pot, number }: Judged, own: boolean): Child[] {
   const code = codeOf(report);
-  const amount = `${pretty(pot.xlm)} XLM`;
+  const amount = [`${pretty(pot.xlm)} XLM `, el('span', {}, `pot ${number}`)];
   const promise = `never more than ${pretty(pot.most)} ${code}`;
   const by = own ? 'The issuer bet it' : `${shorten(pot.funder)}, who is not the issuer, bet it`;
   if (pot.broken) {
     const { finder, how, at } = pot.broken;
     const link = away(net.link('account', finder), shorten(finder));
     return [
-      el('p', { className: 'amount taken' }, amount),
+      el('p', { className: 'amount taken' }, ...amount),
       small(`Taken on ${day(at)} by `, link, `, ${HOW[how]}. The promise was: ${promise}.`),
     ];
   }
   if (pot.state === 'refunded') {
     return [
-      el('p', { className: 'amount taken' }, amount),
+      el('p', { className: 'amount taken' }, ...amount),
       small(`Went back after ${day(pot.ends)}. Nobody had shown that there are more.`),
     ];
   }
   const contract = away(net.link('contract', potContract(net)), 'the pot contract');
-  const already =
-    pot.most >= report.supply
-      ? ''
-      : ` There are ${pretty(report.supply)} already, so this money does not count.`;
+  const { supply } = report;
+  const but =
+    pot.most < supply
+      ? ` There are ${pretty(supply)} already, so this money does not count.`
+      : pot.most > mostFor(supply)
+        ? ` That leaves room for ${pretty(pot.most - supply)} more than there are.`
+        : '';
   return [
-    el('p', { className: 'amount' }, amount),
+    el('p', { className: 'amount' }, ...amount),
     stands(pot, report.time)
       ? small(
-          `${by} on this: ${promise}.${already} Whoever shows `,
+          `${by} on this: ${promise}.${but} Whoever shows `,
           contract,
           ` a way to make more takes it all, even if it is only 0.0000001. It stays until ${day(pot.ends)} at least.`,
         )
       : small(
-          `${by} on this: ${promise}.${already} Since ${day(pot.ends)} it can go back at any `,
+          `${by} on this: ${promise}.${but} Since ${day(pot.ends)} it can go back at any `,
           'time, and it does not count any more. Until it goes back, a proof still wins it.',
         ),
   ];

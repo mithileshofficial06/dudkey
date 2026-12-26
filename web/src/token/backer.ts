@@ -2,8 +2,10 @@
 
 import { StrKey } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from '../../../src/amount.ts';
+import { countsToday, noMoney } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
 import { endOf } from '../../../src/plan.ts';
+import { inspect } from '../../../src/report.ts';
 import { canReceive, fillPot } from '../../../src/seal.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
@@ -12,7 +14,7 @@ import { type Job, field, howMany, mayMissSome, stay, unitsIn } from './locksmit
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
 
-export function bet({ net, token, report, again }: Job): HTMLElement {
+export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
   const code = token.getCode();
   const xlm = field('XLM on it', { value: '100', inputMode: 'decimal' });
   const days = field('Days that it stays there', { value: '365', inputMode: 'numeric' });
@@ -20,6 +22,7 @@ export function bet({ net, token, report, again }: Job): HTMLElement {
     placeholder: 'G..., or nothing for the one who pays',
   });
   const most = howMany(token, report.supply);
+  const risk = el('input', { type: 'checkbox' });
   const byWallet = el('button', { className: 'arrow', type: 'submit' }, 'Pay with my wallet');
   const byTap = el(
     'button',
@@ -33,21 +36,23 @@ export function bet({ net, token, report, again }: Job): HTMLElement {
     el(
       'p',
       {},
-      'Nobody has money on it. Anybody can: an exchange that lists it, a pool that lends against ',
-      `it, you. Whoever can still make more ${code} takes the money. If nobody does, it goes back.`,
+      ...(countsToday(report).length > 0 ? [] : [`${noMoney(report)}. `]),
+      'Anybody can put some on it: an exchange that lists it, a pool that lends against it, you. ',
+      `Whoever can still make more ${code} takes the money. If nobody does, it goes back.`,
     ),
+    el('div', { className: 'pair' }, xlm.label, days.label),
+    refund.label,
+    ...(mayMissSome(report) ? [most.label] : []),
     ...(report.complete
       ? []
       : [
           el(
-            'p',
-            { className: 'small' },
-            'An allowance from long ago may still be alive. Then you lose the money.',
+            'label',
+            { className: 'risk' },
+            risk,
+            'I know that an allowance from long ago may still be alive, and that I lose the money then.',
           ),
         ]),
-    el('div', { className: 'pair' }, xlm.label, days.label),
-    refund.label,
-    ...(mayMissSome(report) ? [most.label] : []),
     el('p', { className: 'choices' }, byWallet, byTap),
   );
 
@@ -55,8 +60,14 @@ export function bet({ net, token, report, again }: Job): HTMLElement {
     byWallet.disabled = byTap.disabled = true;
     place.replaceChildren(el('p', { className: 'small', role: 'status' }, 'One moment.'));
     try {
+      if (!report.complete && !risk.checked) {
+        throw new Error('Tick the box above, if you want to take that risk');
+      }
       const amount = toUnits(xlm.input.value);
-      const ends = endOf(stay(days.input), report.time);
+      // The page may have been open for hours.
+      const now = await inspect(net, token, spenders);
+      if (now.ways.length > 0) throw new Error(`Somebody can make more ${code} now`);
+      const ends = endOf(stay(days.input), now.time);
       const back = refund.input.value.trim();
       if (back && !StrKey.isValidEd25519PublicKey(back)) {
         throw new Error('That is not an account that the money can go back to');

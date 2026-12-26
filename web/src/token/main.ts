@@ -1,11 +1,11 @@
 /** The page of one token: who can still make more of it, and how much money says that nobody can. */
 
 import type { Asset } from '@stellar/stellar-sdk';
-import { pretty } from '../../../src/amount.ts';
+import { countsToday, inPots } from '../../../src/money.ts';
 import type { Net } from '../../../src/network.ts';
-import { stands } from '../../../src/pot.ts';
+import { type Pot, stands } from '../../../src/pot.ts';
 import { NoSuchToken, type Report, byContract, inspect } from '../../../src/report.ts';
-import { parseAddress, parseToken } from '../../../src/token.ts';
+import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { addressOf, asked, netOf } from '../nets.ts';
 import { $, away, el, waiting } from '../parts.ts';
 import { bet } from './backer.ts';
@@ -20,7 +20,8 @@ import { shareRow } from './share.ts';
 const register = $('#register');
 const REPO = 'https://github.com/mithileshofficial06/dudkey';
 
-const { text, network, spenders } = asked();
+const { text, network, spenders, ...wish } = asked();
+let { days } = wish;
 if (text) void open();
 else lobby();
 
@@ -73,7 +74,9 @@ function nothing(words: string, error: unknown, again?: () => void): void {
 async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
   const report = await inspect(net, token, suspects);
   // Whoever reloads the page or sends its address to somebody asks for exactly this again.
-  history.replaceState(null, '', addressOf(token, net.network.name, suspects));
+  const remember = () =>
+    history.replaceState(null, '', addressOf(token, net.network.name, suspects, days));
+  remember();
   let look = lookOf(report);
   const job: Job = {
     net,
@@ -99,28 +102,43 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
     ` ledger of ${net.network.name}`,
   );
   const lookFor = (spender: string) => read(net, token, [...new Set([...suspects, spender])]);
+  let share = shareRow(report, days);
+  const choose = (chosen: number) => {
+    days = chosen;
+    remember();
+    const next = shareRow(report, days);
+    share.replaceWith(next);
+    share = next;
+  };
   register.replaceChildren(
     tokenRow(net, report),
     supplyRow(report),
     keysRow(net, report, lookFor, suspects),
     potRow(net, report, actionFor(job)),
     turnRow(job),
-    decisionRow(net, token, report),
-    shareRow(report),
+    decisionRow(net, token, report, days, choose),
+    share,
     searchRow('Another'),
   );
 }
 
-function headlineOf({ token, verdict, backing, ways, supply, trustlines }: Report): string {
+function headlineOf(report: Report): string {
+  const { token, verdict, ways, supply, trustlines } = report;
   const code = token.split(':')[0]!;
   if (supply === 0n && trustlines === 0) return `Nobody has any ${code} yet.`;
-  const pays = (who: string, xlm: bigint) =>
-    `We found no key to ${code}. ${who} pays ${pretty(xlm)} XLM to whoever has one.`;
+  const good = countsToday(report);
+  const pays = (who: string, pots: Pot[]) =>
+    `We found no key to ${code}. ${who} pays ${inPots(pots)} to whoever has one.`;
   switch (verdict) {
-    case 'sealed':
-      return pays('Its issuer', backing.issuer);
+    case 'sealed': {
+      const issuer = issuerOf(parseToken(token));
+      return pays(
+        'Its issuer',
+        good.filter(({ funder }) => funder === issuer),
+      );
+    }
     case 'backed':
-      return pays('Somebody', backing.others);
+      return pays('Somebody', good);
     case 'locked':
       return `We found no key to ${code}.`;
     case 'unsure':
@@ -190,6 +208,8 @@ function turnRow(job: Job): HTMLElement {
         ' by making the smallest piece more, 0.0000001, and the pot is yours. ',
         away(`${REPO}#claim`, 'How that works'),
       ),
+      // The money that is there may be on a promise that somebody finds too wide or too short.
+      el('details', {}, el('summary', {}, 'Or put money of your own on it'), bet(job)),
     );
   }
   if (ways.length === 0) {

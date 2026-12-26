@@ -1,7 +1,7 @@
 /** The visit: what each step sends to the network, what its slip says, and what the motel shows. */
 
 import type { Asset } from '@stellar/stellar-sdk';
-import { pretty, toUnits } from '../../src/amount.ts';
+import { pretty, rough, toUnits } from '../../src/amount.ts';
 import { promiseInWords, thousands } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
@@ -617,8 +617,7 @@ export class Story {
       if (report.ways.length > 0) return;
       const xlm = await loot(token).catch(() => 0n);
       if (turn !== this.#looked || xlm === 0n) return;
-      const most = `${thousands(Math.ceil(Number(xlm) / 1e7))} XLM`;
-      told.means += ` It should be more than ${most}, because new ones would sell for that right now.`;
+      told.means += ` It should be more than the ${rough(xlm)} XLM that wait for sellers right now.`;
       guide.done('look', told);
     } catch (error) {
       if (turn !== this.#looked) return;

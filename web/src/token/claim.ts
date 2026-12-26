@@ -1,5 +1,6 @@
 /** Takes a pot whose promise is false, and sends one back whose time is over. */
 
+import { pretty } from '../../../src/amount.ts';
 import { inWords } from '../../../src/find.ts';
 import type { Answer, Party } from '../../../src/network.ts';
 import { type Pot, claimPot, refundPot, stands } from '../../../src/pot.ts';
@@ -23,9 +24,20 @@ export function actionFor(job: Job) {
 }
 
 function take(job: Job, pot: Pot, number: number): HTMLElement {
-  const { net, token } = job;
-  const words = 'Is one of these keys yours? Show it to the contract, and the money is yours.';
-  return button(job, words, 'Take it with my wallet', async (place) => {
+  const { net, token, report } = job;
+  const code = token.getCode();
+  const prize = `the ${pretty(pot.xlm)} XLM of pot ${number}`;
+  const tooMany = report.supply > pot.most;
+  // What everybody can see needs no key. The wallet only says where the money goes.
+  const seen = tooMany || report.ways.some(({ way }) => way === 'admin');
+  const what = tooMany
+    ? `There are more ${code} than this promise allows for`
+    : `The contract of ${code} obeys somebody else`;
+  const words = seen
+    ? `${what}, and everybody can see that. Whoever shows it first gets ${prize}. You sign nothing.`
+    : `If you have one of these keys, show it to the contract and get ${prize}. You sign once.`;
+  const name = seen ? 'Send it to my wallet' : 'Take it with my wallet';
+  return button(job, words, name, async (place) => {
     const address = await wallet.connect(net);
     // The money needs an account to go to.
     if (!(await net.account(address))) await net.fund(address);
@@ -34,13 +46,13 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
     if ('why' in found) {
       const offer = ways.find(({ way }) => way === 'offer');
       const hint = offer ? `. But ${inWords(offer)}. Take some, then try again` : '';
-      throw new Error(`This wallet has no key to ${token.getCode()}. ${found.why}${hint}`);
+      throw new Error(`This wallet has no key to ${code}. ${found.why}${hint}`);
     }
     const { proof } = found;
     const ask = askIn(
       place,
       net,
-      'One transaction: it makes the smallest piece more, 0.0000001, and the pot pays you.',
+      `One transaction: it makes the smallest piece more, 0.0000001, and you get ${prize}.`,
     );
     const sender = async (): Promise<Party> => {
       if (proof.by === 'issuer') return { address: issuerOf(token), keys: [], ask };

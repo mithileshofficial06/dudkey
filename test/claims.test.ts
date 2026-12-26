@@ -38,7 +38,7 @@ suite('the census', () => {
       `${locked} tokens on the real network have a locked issuer`,
       `${open} of them can still grow: ${selling} through an offer that stayed open, ` +
         `${contracts} through another contract`,
-      `${covered} % of the ${closed} larger ones whose lock holds need no more than 1,000 XLM`,
+      `${covered} % of the ${closed} larger ones whose lock holds have less than 1,000 XLM waiting`,
       `All ${entries} million entries, ${day} .`,
     );
   });

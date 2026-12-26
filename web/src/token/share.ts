@@ -3,11 +3,13 @@
 import { badge } from '../../../src/badge.ts';
 import type { Report } from '../../../src/report.ts';
 import { copied, el } from '../parts.ts';
-import { DAYS } from './decision.ts';
 import { row } from './register.ts';
 
-/** Each link names the network, so that nobody has to guess it later. */
-export function shareRow(report: Report): HTMLElement {
+/**
+ * Each link names the network and the code names the days, so that nobody has to guess them later
+ * and everybody gets the answer that this page has shown.
+ */
+export function shareRow(report: Report, days: number): HTMLElement {
   const { network } = report;
   const name = report.token.replace(':', '-');
   const code = report.token.split(':')[0]!;
@@ -25,7 +27,7 @@ export function shareRow(report: Report): HTMLElement {
     ),
     copied(
       'For a wallet or an exchange, as data',
-      `import { decide } from '${at('../dudkey.js')}'\nconst { yes, rules, report } = await decide('${name}', { network: '${network}', days: ${DAYS} })`,
+      `import { decide } from '${at('../dudkey.js')}'\nconst { yes, rules, report } = await decide('${name}', { network: '${network}', days: ${days} })`,
     ),
     el(
       'p',
