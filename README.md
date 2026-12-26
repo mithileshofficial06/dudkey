@@ -2,9 +2,9 @@
 
 **"No more of this token will ever be made." Says who?**
 
-Dudkey puts money on the promise that no more of a token will ever be made. The first who makes
-one more unit, 0.0000001 of a token, takes it all. Nobody has to judge the claim: a contract
-watches it happen and pays.
+With Dudkey a team puts its own money on the promise that no more of its token will ever be made.
+The first who makes one more unit, 0.0000001 of a token, takes it all. Nobody has to judge the
+claim: a contract watches it happen and pays.
 
 1. **Find** who can still make more of a token, on mainnet and testnet. If something may be missing,
    it says so.
@@ -281,7 +281,7 @@ const { version, network, verdict, complete, ways, backing } = await check('CODE
 | --------- | ---------------------------------------------------------------------------------- |
 | `sealed`  | We found no way to make more, and money of the issuer says the same                |
 | `backed`  | We found no way, and money of somebody else says the same                          |
-| `locked`  | We found no way. No money says so                                                  |
+| `locked`  | We found no way. Nobody has put money on it                                        |
 | `unsure`  | We found no way, but could not look everywhere. Then `complete` is false           |
 | `leaking` | The issuer is locked, and more can be made all the same. `ways` says how           |
 | `open`    | The issuer can make more                                                           |
@@ -292,15 +292,15 @@ Amounts are whole numbers of the smallest unit, so 10,000,000 is one XLM. `versi
 one of these words changes its meaning.
 
 **Decide with it.** An exchange has a list of tokens and one question for each. `decide` answers
-it with yes or no, and says why. This is what it said about AQUA on 25 December 2026:
+it with yes or no, and says why. This is what it said about AQUA on 26 December 2026:
 
 ```
 $ npm run dudkey decide AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
 
   yes  No way to make more was found.
   yes  We could look everywhere.
-  no   No money says so.
-  no   New ones would sell for about 975,094 XLM right now, so a pot has to hold more.
+  no   Nobody has put money on it yet.
+  no   New ones would sell for about 1,562,309 XLM right now, so a pot has to hold more.
 
 No. This is about how many there are, not about what they are worth.
 ```
@@ -441,7 +441,7 @@ npm run build:contract    # needs the Stellar CLI
 CI builds both contracts on every push and stops if the code on testnet is not exactly that. It also
 sends three visitors through the page: one with a mouse, one with a finger on a phone, and one with a
 keyboard and without 3D. Two more come on a bad line, one of whom cannot wait and the other goes on
-without the motel. Every day another one goes through the published page on testnet, and then asks
+without the motel. Another two go back, or load the page again halfway. Every day somebody goes through the published page on testnet, and then asks
 the ledger whether it says the same.
 Every week, machines play random histories against the contracts, plant mistakes in them to see
 whether a test notices, and look for known bugs. Here is
@@ -465,4 +465,5 @@ whether a test notices, and look for known bugs. Here is
 | [test/page](test/page/visit.test.ts)                           | The visitors that go through the page in a real browser            |
 
 MIT licence. The typefaces are League Gothic and Routed Gothic, both under the SIL Open Font
-License.
+License. In the second one we have drawn the 0 and the 1 again, so that nobody takes them for an O
+and an I.
