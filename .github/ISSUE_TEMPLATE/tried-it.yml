@@ -14,6 +14,7 @@ body:
         - label: The motel, without a wallet
         - label: A token of my own, with a wallet
         - label: I looked up a real token
+        - label: I pasted a whole list of tokens
         - label: The command line
         - label: The badge or dudkey.js on a page of my own
   - type: textarea
