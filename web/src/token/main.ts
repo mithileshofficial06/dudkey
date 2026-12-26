@@ -108,11 +108,11 @@ async function read(net: Net, token: Asset, suspects: string[], done?: HTMLEleme
     ` ledger of ${net.network.name}`,
   );
   const lookFor = (spender: string) => read(net, token, [...new Set([...suspects, spender])]);
-  let share = shareRow(report, days);
+  let share = shareRow(report, days, suspects);
   const choose = (chosen: number) => {
     days = chosen;
     remember();
-    const next = shareRow(report, days);
+    const next = shareRow(report, days, suspects);
     share.replaceWith(next);
     share = next;
   };
@@ -129,7 +129,7 @@ async function read(net: Net, token: Asset, suspects: string[], done?: HTMLEleme
     potRow(net, report, actionFor(job)),
     ...(plan ? [] : [turnRow(job)]),
     ...(seller ? [row('Sell some', seller)] : []),
-    decisionRow(net, token, report, days, choose),
+    decisionRow(job, days, choose),
     share,
     searchRow('Another'),
   );

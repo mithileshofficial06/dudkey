@@ -323,6 +323,22 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       assert.match(await slip.innerText(), /This room is for any token of the real network/);
     }));
 
+  test('a yes does not outlive its news', () =>
+    visit('old news', LAPTOP, async (page) => {
+      const sealed = run.tokens.find((token) => token.startsWith('SEALED:'))!;
+      const answer = page.locator('#register').getByText(/^Yes\.$/);
+      await page.clock.install();
+      await page.goto(new URL(`token/?${sealed.replace(':', '-')}&testnet`, address).href);
+      await answer.waitFor();
+      // The computer sleeps for eleven minutes. Whoever opens it again must not find that yes.
+      await page.clock.fastForward('11:00');
+      await page.getByText('That was a while ago.').waitFor();
+      assert.equal(await answer.count(), 0);
+      await page.clock.setSystemTime(Date.now());
+      await page.getByRole('button', { name: 'Look again' }).click();
+      await answer.waitFor();
+    }));
+
   test('the listing desk of somebody else gets four answers', () =>
     visit('desk', LAPTOP, async (page) => {
       await useOurs(page);

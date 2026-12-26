@@ -1,23 +1,22 @@
 /** What an exchange or a lender hears if they ask about this token: yes or no, and why. */
 
-import type { Asset } from '@stellar/stellar-sdk';
 import { rough } from '../../../src/amount.ts';
 import { called } from '../../../src/census.ts';
-import { type Rule, USUAL_DAYS, decide, unsaid } from '../../../src/decide.ts';
+import { type Rule, USUAL_DAYS, decide, minutesOld, unsaid } from '../../../src/decide.ts';
 import { lootOf } from '../../../src/market.ts';
-import type { Net } from '../../../src/network.ts';
-import type { Report } from '../../../src/report.ts';
 import { el } from '../parts.ts';
+import type { Job } from './locksmith.ts';
 import { row } from './register.ts';
 
 /** Whoever lists a token can ask again every week. Whoever lends against it cannot. */
 const USUAL = [7, USUAL_DAYS, 365];
 
+/** How often to look whether this has become old news. A computer may have slept in between. */
+const LOOK_AGAIN = 15_000;
+
 /** `choose` hears for how many days the money has to stay, whenever somebody changes it. */
 export function decisionRow(
-  net: Net,
-  token: Asset,
-  report: Report,
+  { net, token, report, again }: Job,
   first: number,
   choose: (days: number) => void,
 ): HTMLElement {
@@ -26,6 +25,8 @@ export function decisionRow(
   let loot: bigint | undefined;
   let trouble: Rule | undefined;
   const tell = () => {
+    const minutes = minutesOld(report);
+    if (minutes) return place.replaceChildren(...oldNews(minutes, () => again()));
     const decision = decide(report, { days, ...(loot !== undefined && { loot }) });
     const { yes, asked, money, version } = decision;
     const rules = trouble ? [...decision.rules, trouble] : decision.rules;
@@ -57,13 +58,19 @@ export function decisionRow(
     );
   };
   tell();
+  // Whoever comes back to this page after an hour must not find a yes from an hour ago.
+  const watch = setInterval(() => {
+    if (place.isConnected && !minutesOld(report)) return;
+    clearInterval(watch);
+    tell();
+  }, LOOK_AGAIN);
   // How much waits for a thief matters only if somebody would have to find a way first.
   if (report.ways.length === 0) {
     const missing = (): void => {
       const why = 'Nobody could tell us how many XLM wait for sellers';
       trouble = { rule: 'enough', ok: false, why };
     };
-    lootOf(net, token)
+    lootOf(net, token, report.ledger)
       .then((xlm) => void (loot = xlm), missing)
       .then(tell);
   }
@@ -94,4 +101,24 @@ export function decisionRow(
     ),
     place,
   );
+}
+
+/** Also a server that has stopped leads here, or a computer whose clock is wrong. */
+function oldNews(minutes: number, look: () => void): HTMLElement[] {
+  const button = el('button', { className: 'arrow', type: 'button' }, 'Look again');
+  button.onclick = look;
+  return [
+    el('p', { className: 'lead' }, 'That was a while ago.'),
+    el(
+      'p',
+      {},
+      `All of this is ${minutes.toLocaleString('en')} minutes old. A yes or a no needs news from the last ten.`,
+    ),
+    el('p', { className: 'choices' }, button),
+    el(
+      'p',
+      { className: 'small' },
+      'If that does not help, a server of the network has stopped, or the clock of this computer is wrong.',
+    ),
+  ];
 }
