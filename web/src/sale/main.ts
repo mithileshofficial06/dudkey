@@ -25,7 +25,7 @@ import {
 } from '../../../src/warranty.ts';
 import { bar } from '../bars.ts';
 import { TEST, newcomer } from '../nets.ts';
-import { $, away, copied, el, hold, rewrite, waiting } from '../parts.ts';
+import { $, away, copied, el, hold, reading, rewrite } from '../parts.ts';
 import { receiptAt } from '../places.ts';
 import * as drawer from '../token/drawer.ts';
 import { paint, say, show } from '../token/photo.ts';
@@ -64,7 +64,7 @@ async function open(number: number): Promise<void> {
   say('One moment.');
   $('#serial').replaceChildren(el('b', {}, `No. ${number}`), ' sale on testnet');
   register.replaceChildren(
-    row('The deal', el('ol', { className: 'log' }, waiting('Asking the contract'))),
+    row('The deal', el('ol', { className: 'log' }, reading('Asking the contract'))),
   );
   try {
     const sale = await readSale(net, number);
@@ -73,7 +73,7 @@ async function open(number: number): Promise<void> {
     paint(codeOf(token));
     register.replaceChildren(
       dealRow(sale, token),
-      row('The token', el('ol', { className: 'log' }, waiting('Looking for ways to make more'))),
+      row('The token', el('ol', { className: 'log' }, reading('Looking for ways to make more'))),
     );
     const [report, story] = await Promise.all([inspect(net, token), storyOf(net, number)]);
     tell({ number, sale, token, report, pot: report.pots[sale.pot]!, story });

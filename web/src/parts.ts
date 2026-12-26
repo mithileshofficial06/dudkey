@@ -30,6 +30,14 @@ export function line(what: string, { ok, link }: { ok: boolean; link?: string })
 export const waiting = (what: string) =>
   el('li', { className: 'waits' }, el('span', {}, what), el('span', {}, ''));
 
+/** For answers that take seconds. It says so if the network has a bad minute and they take longer. */
+export function reading(what: string): HTMLElement {
+  const item = waiting(what);
+  const words = 'This takes longer than usual. The network is slow right now, and we keep asking.';
+  item.firstElementChild!.after(el('span', { className: 'late' }, words));
+  return item;
+}
+
 export function sorry(error: unknown, hint: string): HTMLElement {
   const said = el('span', { className: 'duds' }, `${(error as Error).message}. `);
   return el('li', { className: 'none' }, el('span', { role: 'alert' }, said, hint));

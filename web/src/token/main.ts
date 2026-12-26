@@ -8,7 +8,7 @@ import { type Pot, stands } from '../../../src/pot.ts';
 import { NoSuchToken, type Report, byContract, inspect } from '../../../src/report.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { addressOf, asked, netOf } from '../nets.ts';
-import { $, away, el, rewrite, waiting } from '../parts.ts';
+import { $, away, el, reading, rewrite } from '../parts.ts';
 import { REPO } from '../places.ts';
 import { bet } from './backer.ts';
 import { actionFor } from './claim.ts';
@@ -37,7 +37,7 @@ async function open(): Promise<void> {
   show({ lit: false });
   say('One moment.');
   register.replaceChildren(
-    row('Token', el('ol', { className: 'log' }, waiting('Reading the ledger'))),
+    row('Token', el('ol', { className: 'log' }, reading('Reading the ledger'))),
   );
   let token: Asset;
   let suspects: string[];

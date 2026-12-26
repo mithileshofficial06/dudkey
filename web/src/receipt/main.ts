@@ -17,7 +17,7 @@ import {
 } from '../../../src/receipt.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { TEST, mainnet } from '../nets.ts';
-import { $, away, copied, el, waiting } from '../parts.ts';
+import { $, away, copied, el, reading } from '../parts.ts';
 import { tokenAt } from '../places.ts';
 import { type Look, paint, say, show } from '../token/photo.ts';
 import { row } from '../token/register.ts';
@@ -38,7 +38,7 @@ async function open(): Promise<void> {
   show({ lit: false });
   say('One moment.');
   register.replaceChildren(
-    row('Receipt', el('ol', { className: 'log' }, waiting('Reading the ledger'))),
+    row('Receipt', el('ol', { className: 'log' }, reading('Reading the ledger'))),
   );
   try {
     const hash = parseHash(text);
