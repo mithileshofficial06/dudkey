@@ -35,13 +35,14 @@ const small = (...children: Child[]) => el('p', { className: 'small' }, ...child
 
 export function tokenRow(net: Net, report: Report): HTMLElement {
   const issuer = issuerOf(parseToken(report.token));
-  const link = away(net.link('asset', report.token.replace(':', '-')), shorten(issuer));
-  link.title = issuer;
+  // Both ends of an address can be imitated, and a phone shows no title.
+  const link = away(net.link('asset', report.token.replace(':', '-')), issuer);
+  link.className = 'whole';
   return row(
     'Token',
     stamp(report),
     el('p', { className: 'code' }, codeOf(report)),
-    small('Made by ', link, ` on ${report.network}`),
+    small(`Made on ${report.network} by `, link),
     ...(report.namesake
       ? [
           careful(
@@ -54,7 +55,7 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
       ? [careful('Its issuer has broken a promise before. Look at what was taken from its pots.')]
       : []),
     small(
-      `Anybody can call a token ${codeOf(report)}, so compare who made it. `,
+      `Anybody can call a token ${codeOf(report)}, so compare who made it, to the last letter. `,
       'This page says who can make more of it, not what it is worth.',
     ),
   );

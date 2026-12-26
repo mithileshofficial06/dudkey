@@ -12,7 +12,6 @@ import { explain, judgeAll } from '../../../src/money.ts';
 import type { Answer, Party } from '../../../src/network.ts';
 import { type Pot, mostFor } from '../../../src/pot.ts';
 import { type Report, inspect } from '../../../src/report.ts';
-import { shorten } from '../../../src/shorten.ts';
 import { type Chapter, type Stand, standOf, storyOf } from '../../../src/story.ts';
 import { parseToken } from '../../../src/token.ts';
 import {
@@ -147,8 +146,8 @@ function dealRow(sale: Sale, token: Asset): HTMLElement {
   const { units, price, kept, time, seller, buyer } = sale;
   const now = price - kept;
   const who = buyer ? 'The buyer' : 'You';
-  const seen = away(net.link('account', seller), shorten(seller));
-  seen.title = seller;
+  const seen = away(net.link('account', seller), seller);
+  seen.className = 'whole';
   return row(
     'The deal',
     lead(

@@ -241,6 +241,9 @@ html {
 .row a:not(.arrow) {
   color: var(--link);
 }
+.whole {
+  overflow-wrap: anywhere;
+}
 .row a:not(.arrow):hover {
   color: var(--red);
 }
@@ -506,6 +509,11 @@ textarea:focus-visible {
 .terms > * + * {
   margin-top: 0.8em;
 }
+/* It gets the focus after something has changed, so that it is read out. Nobody can press it. */
+#headline:focus {
+  outline: none;
+}
+
 /* Whoever picks their own colours sees none of ours, so the parts need a line around them. */
 @media (forced-colors: active) {
   .bar li {
