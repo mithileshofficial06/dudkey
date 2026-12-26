@@ -12,29 +12,15 @@
  */
 
 import assert from 'node:assert/strict';
-import { mkdirSync } from 'node:fs';
-import { after, before, suite, test } from 'node:test';
-import {
-  type Browser,
-  type BrowserContextOptions,
-  type Page,
-  type Route,
-  chromium,
-} from 'playwright-core';
-import { type PreviewServer, preview } from 'vite';
+import { suite, test } from 'node:test';
+import type { Page } from 'playwright-core';
 import run from '../../evidence/testnet-run.json' with { type: 'json' };
 import { supplyOf } from '../../src/find.ts';
-import { MAINNET, Net, TESTNET } from '../../src/network.ts';
+import { Net, TESTNET } from '../../src/network.ts';
 import { SUPPLY } from '../../src/rooms.ts';
 import { parseToken } from '../../src/token.ts';
 import { STEPS, type StepId } from '../../web/src/steps.ts';
-
-const LIVE = process.env.LIVE === '1';
-/** Pictures of whatever went wrong. */
-const PICTURES = 'test-results';
-const NETWORKS = [TESTNET, MAINNET].flatMap(({ rpc, horizon, friendbot = '' }) =>
-  [...rpc, horizon, friendbot].filter(Boolean).map((server) => new URL(server).host),
-);
+import { type Guest, KEYBOARD, LAPTOP, LIVE, PHONE, press, visit } from './guest.ts';
 
 /** What the page has to say after each step. */
 const SAYS: Record<StepId, RegExp> = {
@@ -46,89 +32,6 @@ const SAYS: Record<StepId, RegExp> = {
   'try-again': /Six tries, no way in\. The 100 XLM are still there/,
   look: /to make more NLT/,
 };
-
-interface Guest {
-  /** Prevents that somebody gets by with a mouse who has none. */
-  by: 'mouse' | 'touch' | 'keyboard';
-  options: BrowserContextOptions;
-  /** Without 3D the page is one long read. */
-  flat?: boolean;
-  /** What becomes of the files of the motel on a bad line. */
-  line?: (route: Route) => Promise<void>;
-  /** What the guest does before the motel is there. */
-  early?: (page: Page) => Promise<void>;
-}
-
-let server: PreviewServer | undefined;
-let address = process.env.PAGE ?? '';
-
-before(async () => {
-  if (address) return;
-  server = await preview({ configFile: 'web/vite.config.ts', preview: { port: 0 } });
-  address = server.resolvedUrls!.local[0]!;
-});
-after(() => server?.close());
-
-/** Opens the page as that guest, and closes it again. Nothing may go wrong in between. */
-async function visit(name: string, guest: Guest, stay: (page: Page) => Promise<void>) {
-  const trouble: string[] = [];
-  let browser: Browser | undefined;
-  let page: Page | undefined;
-  try {
-    browser = await chromium.launch({
-      channel: process.env.CHANNEL ?? 'chrome',
-      // Computers without a graphics card draw the motel with their processor.
-      args: guest === KEYBOARD ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader'],
-    });
-    const context = await browser.newContext(guest.options);
-    page = await context.newPage();
-    page.setDefaultTimeout(LIVE ? 180_000 : 60_000);
-    page.on('pageerror', (error) => trouble.push(String(error)));
-    page.on('console', (message) => {
-      const { url } = message.location();
-      const cutOff =
-        !LIVE &&
-        URL.canParse(url) &&
-        (NETWORKS.includes(new URL(url).host) || (guest.line && url.includes('/scene/')));
-      if (message.type() === 'error' && !cutOff) trouble.push(message.text());
-    });
-    if (!LIVE) {
-      await context.route(
-        (url) => NETWORKS.includes(url.host),
-        (route) => route.abort('internetdisconnected'),
-      );
-    }
-    if (guest.line) await context.route('**/scene/**', guest.line);
-    await page.goto(address);
-    await guest.early?.(page);
-    await page.waitForFunction(() => 'ready' in window);
-    const flat = await page.evaluate(() => document.documentElement.classList.contains('flat'));
-    assert.equal(flat, guest.flat ?? false, 'whether there is a motel in 3D');
-    await stay(page);
-    assert.deepEqual(trouble, []);
-  } catch (error) {
-    mkdirSync(PICTURES, { recursive: true });
-    await page?.screenshot({ path: `${PICTURES}/${name}.png` }).catch(() => {});
-    throw error;
-  } finally {
-    await browser?.close();
-  }
-}
-
-/** Presses a button the way this guest can. */
-async function press(page: Page, { by }: Guest, slip: string, words: string): Promise<void> {
-  const button = page.locator(slip).locator('button, a').getByText(words, { exact: true });
-  if (by === 'mouse') return button.click();
-  if (by === 'touch') return button.tap();
-  await button.waitFor();
-  for (let tabs = 0; tabs < 60; tabs++) {
-    if (await button.evaluate((one) => one === document.activeElement)) {
-      return page.keyboard.press('Enter');
-    }
-    await page.keyboard.press('Tab');
-  }
-  assert.fail(`The key Tab does not lead to "${words}"`);
-}
 
 /** Goes through all steps. Gives every link that the slips show as a proof. */
 async function walk(page: Page, guest: Guest): Promise<string[]> {
@@ -180,18 +83,6 @@ const day = (time: string) =>
     year: 'numeric',
     timeZone: 'UTC',
   });
-
-const LAPTOP: Guest = { by: 'mouse', options: { viewport: { width: 1280, height: 720 } } };
-const PHONE: Guest = {
-  by: 'touch',
-  options: {
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
-    deviceScaleFactor: 2,
-  },
-};
-const KEYBOARD: Guest = { by: 'keyboard', options: LAPTOP.options, flat: true };
 
 suite('a visit while no network answers', { skip: LIVE }, () => {
   const { steps, attacks, warranty } = run;

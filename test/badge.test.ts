@@ -176,4 +176,10 @@ suite('the badge', () => {
     assert.match(svg, /<title>Nobody could look\. The network gave no answer\. Try again in a/);
     assert.doesNotMatch(svg, /NaN|undefined/);
   });
+
+  test('shows the text of a stranger as text, and never as a part of the picture', () => {
+    const svg = noBadge('Not an address: </title><a href="https://evil.example">&</a>');
+    assert.doesNotMatch(svg, /<a |evil\.example"/);
+    assert.match(svg, /Not an address: &#60;\/title&#62;&#60;a href=/);
+  });
 });

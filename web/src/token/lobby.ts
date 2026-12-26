@@ -5,7 +5,7 @@ import { furnish } from '../../../src/rooms.ts';
 import { issuerOf, parseToken } from '../../../src/token.ts';
 import { lastCount } from '../census.ts';
 import { TEST, addressOf, newcomer } from '../nets.ts';
-import { el, line, sorry, waiting } from '../parts.ts';
+import { el, line, release, sorry, waiting } from '../parts.ts';
 import * as drawer from './drawer.ts';
 import { row } from './register.ts';
 
@@ -96,7 +96,7 @@ export function makeRow(): HTMLElement {
       location.search = addressOf(token, 'testnet');
     } catch (error) {
       log.lastElementChild!.replaceWith(sorry(error, ''));
-      button.disabled = false;
+      release(button);
     }
   };
   return row('Try it', form);

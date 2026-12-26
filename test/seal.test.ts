@@ -75,6 +75,118 @@ suite('the seal', () => {
     assert.deepEqual(await waysInto(room), []);
   });
 
+  suite('when an old key lets somebody in right before the lock changes', () => {
+    const thief = someone();
+    type Strike = (room: Pretend) => void;
+    const letIn: Strike = ({ signers }) => signers.set(thief, 1);
+    /** The thief is faster than us: the first strike lands right before our first transaction. */
+    const struck = (...strikes: Strike[]) => {
+      const room = used();
+      room.meanwhile = () => strikes[room.landed.length]?.(room);
+      return room;
+    };
+
+    test('they are out again before any money moves', async () => {
+      const room = struck(letIn);
+      const steps = await run(room);
+      assert.deepEqual(room.landed, [
+        ['offer 77 to 0', 'signer off', 'new signer', 'master 0'],
+        ['signer off', 'master 0'],
+        ['allowance to 0'],
+        ['pot of 1000000000 for 10000000000'],
+        ['signer off', '489000000 XLM home'],
+      ]);
+      assert.deepEqual(await waysInto(room), []);
+      const { closed, answers } = steps.find((step) => step.step === 'clean')!;
+      assert.equal(closed.length, answers.length);
+      const [first] = closed;
+      assert.deepEqual(first?.way === 'sign' && first.signers.map(({ key }) => key), [thief]);
+    });
+
+    test('what they did until then is cleared out too', async () => {
+      const room = struck(letIn, ({ signers, allowances, offers }) => {
+        allowances.set(someone(), 99n);
+        offers.set('78', '9000');
+        signers.set(someone(), 1);
+      });
+      await run(room);
+      assert.deepEqual(await waysInto(room), []);
+      assert.equal(room.pots.length, 1);
+    });
+
+    test('the old master key goes off again if they turn it on', async () => {
+      const room = struck(letIn, ({ signers, issuer }) => signers.set(issuer, 1));
+      await run(room);
+      assert.deepEqual(await waysInto(room), []);
+    });
+
+    test('after an interruption the new key alone throws them out', async () => {
+      const room = struck(letIn);
+      const fresh = Keypair.random();
+      await run(room, { fresh }, 'swap');
+      assert.equal(room.signers.size, 2);
+      await run(room, { fresh, keys: [] });
+      assert.deepEqual(await waysInto(room), []);
+      assert.equal(room.pots.length, 1);
+    });
+
+    /** Whatever the thief can still do, nobody pays for it and the last key stays on. */
+    const givesUp = (what: string, words: RegExp, strikes: Strike[], options = {}) =>
+      test(`it stops before any money moves if ${what}`, async () => {
+        const room = struck(...strikes);
+        await assert.rejects(run(room, options), words);
+        assert.equal(room.pots.length, 0);
+        assert.ok(!room.landed.flat().some((did) => did.endsWith('home')));
+      });
+    const another: Strike = ({ signers }) => signers.set(someone(), 1);
+    const takeOver: Strike = ({ signers }) => {
+      signers.clear();
+      signers.set(thief, 1);
+    };
+    const obeyThem: Strike = (room) => (room.admin = thief);
+    givesUp('they keep coming back', /keeps adding keys/, Array(50).fill(another));
+    givesUp('they are faster with the next one', /tx_bad_auth/, [letIn, takeOver]);
+    givesUp('the contract obeys them', /cannot seal this: its/, [obeyThem]);
+    givesUp('it does and there is no pot', /cannot seal this: its/, [obeyThem], { pot: undefined });
+
+    const makeOneMore: Strike = (room) => (room.supply = '1000.0000001');
+    const makeMore: Strike = (room) => (room.supply = '7000');
+    givesUp('they make more than the offer and the allowance could', /made more/, [makeMore]);
+    givesUp('they do it with a key of their own', /made more/, [letIn, makeMore]);
+
+    test('what the offer and the allowance could make is no reason to stop', async () => {
+      const room = struck(makeOneMore);
+      await run(room);
+      assert.deepEqual(
+        room.pots.map(({ most }) => most),
+        [10_000_000_001n],
+      );
+    });
+
+    test('whoever knows how many there are can go on after that', async () => {
+      const room = struck(makeMore);
+      const fresh = Keypair.random();
+      await assert.rejects(run(room, { fresh }), /made more/);
+      const pot = { xlm: REWARD, ends: NEXT_YEAR, most: 70_000_000_000n };
+      await run(room, { fresh, keys: [], pot });
+      assert.deepEqual(await waysInto(room), []);
+      assert.equal(room.pots.length, 1);
+    });
+
+    test('it stops before any money moves if they turn the new key off', async () => {
+      const room = used();
+      const pot = { xlm: REWARD, ends: NEXT_YEAR };
+      const options = { keys: [room.master], fresh: Keypair.random(), refundTo: HOME, pot };
+      const all = async () => {
+        for await (const { step } of seal(room.net, room.token, options)) {
+          if (step === 'swap') takeOver(room);
+        }
+      };
+      await assert.rejects(room.run(all), /new key does not count any more/);
+      assert.equal(room.landed.length, 1);
+    });
+  });
+
   test('units sold meanwhile count as made', async () => {
     const room = used();
     room.meanwhile = () => {

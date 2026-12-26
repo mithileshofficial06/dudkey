@@ -8,16 +8,18 @@ import { type Plan, endOf, optionsOf } from '../../../src/plan.ts';
 import type { Report } from '../../../src/report.ts';
 import { must } from '../../../src/rooms.ts';
 import {
+  type Leftover,
   type SealOptions,
   type Step,
   canReceive,
+  isSwapped,
   missingXlm,
   ownsNothing,
   seal,
 } from '../../../src/seal.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer, restorePot } from '../nets.ts';
-import { el, line, sorry, waiting } from '../parts.ts';
+import { el, line, release, sorry, waiting } from '../parts.ts';
 import * as drawer from './drawer.ts';
 import { day } from './register.ts';
 import { askIn } from './signing.ts';
@@ -35,6 +37,13 @@ export interface Job {
   again: () => void;
 }
 
+/** What the new key has ended. */
+const CLEANED: Record<Leftover['way'], string> = {
+  sign: 'Keys off that somebody had just added',
+  allowance: 'Allowance taken back',
+  offer: 'Offers cancelled',
+};
+
 /** The tap of the testnet gives a little more than what is missing. */
 const SPARE = 10_000_000n;
 
@@ -44,7 +53,7 @@ export function interrupted({ net, token, report }: Job): Plan | undefined {
   const sign = report.ways.find((way) => way.way === 'sign');
   if (!plan || !sign) return undefined;
   const fresh = Keypair.fromSecret(plan.fresh).publicKey();
-  return sign.signers.every(({ key }) => key === fresh) ? plan : undefined;
+  return isSwapped(sign.signers, fresh) ? plan : undefined;
 }
 
 /** Goes on with a seal that was interrupted. Nobody has to sign any more. */
@@ -55,6 +64,8 @@ export function finish(job: Job, plan: Plan): HTMLElement {
   // Somebody may have made some more in the last moments before the old keys went off.
   const unsure = plan.most ? BigInt(plan.most) < report.supply : mayMissSome(report);
   const most = howMany(token, report.supply);
+  // The seal can stop because somebody made more in the last moment. So the number is here again.
+  const promised = plan.most && !unsure ? BigInt(plan.most) : report.supply;
   const said = el('ul', { className: 'log' });
   const form = el(
     'form',
@@ -65,6 +76,16 @@ export function finish(job: Job, plan: Plan): HTMLElement {
       'A seal was interrupted here. The old keys are off, and this browser has the new one. ',
       `It goes on with ${pretty(BigInt(plan.xlm))} XLM until ${day(ends)}, back to ${plan.refundTo}.`,
     ),
+    ...(unsure
+      ? []
+      : [
+          el(
+            'p',
+            {},
+            `The promise is: never more than ${pretty(promised)} ${token.getCode()}. If you did not `,
+            'expect that many, somebody else has made some. Look who has them first.',
+          ),
+        ]),
     ...(unsure
       ? [el('p', {}, 'Look at the number again. If it is too low, you lose the pot.'), most.label]
       : []),
@@ -264,7 +285,7 @@ export function order(job: Job): HTMLElement {
     } catch (error) {
       place.replaceChildren(el('ul', { className: 'log' }, sorry(error, '')));
     } finally {
-      button.disabled = false;
+      release(button);
     }
   };
   return el('div', {}, form, place);
@@ -302,8 +323,7 @@ async function work(
       }
       if (step.step === 'clean') {
         step.answers.forEach((answer, at) => {
-          const offer = step.closed[at]?.way === 'offer';
-          write(offer ? 'Offers cancelled' : 'Allowance taken back', answer);
+          write(CLEANED[step.closed[at]!.way], answer);
         });
         next('Putting the money in the pot');
       }
@@ -351,7 +371,7 @@ function tap({ net, token }: Job, missing: bigint, then: () => void): HTMLElemen
       then();
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
-      button.disabled = false;
+      release(button);
     }
   };
   return el('div', {}, said, el('p', { className: 'choices' }, button));

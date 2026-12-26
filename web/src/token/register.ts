@@ -8,7 +8,7 @@ import { type Pot, potContract, stands } from '../../../src/pot.ts';
 import type { Report } from '../../../src/report.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
-import { away, el, rounded } from '../parts.ts';
+import { away, el, release, rounded } from '../parts.ts';
 import * as icons from './icons.ts';
 
 type Child = string | Node;
@@ -219,7 +219,7 @@ function doubt(since: number, ask: (spender: string) => Promise<void>): HTMLElem
       await ask(parseAddress(input.value));
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
-      button.disabled = false;
+      release(button);
     }
   };
   return form;
@@ -260,7 +260,11 @@ export function potRow(
     );
   });
   const rest = pots.length - shown.length;
-  return row('In the pot', ...shown, ...(rest > 0 ? [small(`And ${rest} more pots.`)] : []));
+  return row(
+    'In the pot',
+    ...shown,
+    ...(rest > 0 ? [small(`And ${rest} more ${rest === 1 ? 'pot' : 'pots'}.`)] : []),
+  );
 }
 
 function told(net: Net, report: Report, pot: Pot, own: boolean): Child[] {

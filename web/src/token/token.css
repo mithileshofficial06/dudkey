@@ -274,7 +274,7 @@ html {
 .taken {
   text-decoration: line-through;
   text-decoration-thickness: 0.06em;
-  color: #8d7f68;
+  color: #675b47;
 }
 .pot + .pot {
   margin-top: 1em;
@@ -409,7 +409,7 @@ textarea {
   text-overflow: ellipsis;
 }
 ::placeholder {
-  color: #8d7f68;
+  color: #675b47;
   opacity: 1;
 }
 textarea {
@@ -555,6 +555,24 @@ input[type='radio']:checked {
 }
 .leaks a {
   overflow-wrap: anywhere;
+}
+
+/* ---- Fingers ---- */
+
+@media (pointer: coarse) {
+  /* Safari enlarges the whole page for a field with smaller letters. */
+  input[type='text'],
+  input:not([type]),
+  textarea {
+    font-size: max(16px, 1.16em);
+  }
+  /* Room for a finger. */
+  .leaks a {
+    padding: 0.3em 0;
+  }
+  .copied .plain {
+    padding-block: 0.6em;
+  }
 }
 
 /* ---- Narrow pages: the room above, the sheet below ---- */

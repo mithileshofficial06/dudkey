@@ -6,8 +6,10 @@
  * copied, so whatever is cleaned up can come back before the lock.
  *
  * The seal therefore swaps the lock first. One transaction turns every old key
- * off and a new one on that has never been anywhere else. Then it cleans up,
- * lets the new key put money behind the promise, and turns that key off too.
+ * off and a new one on that has never been anywhere else. Somebody may have let
+ * in a key of their own right before that, so the new key throws out whoever is
+ * left. Only when it is alone does it clean up, put money behind the promise,
+ * and turn itself off too.
  */
 
 import { Asset, type Keypair, Operation, StrKey, type xdr } from '@stellar/stellar-sdk';
@@ -15,6 +17,7 @@ import { fromUnits, pretty } from './amount.ts';
 import {
   type Findings,
   HALF_XLM,
+  type Signer,
   type Way,
   belongings,
   find,
@@ -34,11 +37,17 @@ const LAST_FEE = 1_000_000n;
 const OPERATIONS_AT_ONCE = 100;
 /** How many offers fit beside the keys. The new key cancels the rest, so the old ones sign once. */
 const OFFERS_AT_FIRST = 70;
+/** How often the new key throws somebody out before it gives up. */
+const ROUNDS = 5;
+
+/** What the issuer can end by itself. */
+export type Leftover = Exclude<Way, { way: 'admin' | 'reopen' }>;
 
 export type Step =
   | { step: 'find'; ways: Way[]; complete: boolean }
-  | { step: 'swap'; closed: Way[]; answer: Answer }
-  | { step: 'clean'; closed: Way[]; answers: Answer[] }
+  | { step: 'swap'; closed: Leftover[]; answer: Answer }
+  /** Signers are in `closed` only if somebody has let them in right before the swap. */
+  | { step: 'clean'; closed: Leftover[]; answers: Answer[] }
   | { step: 'pot'; most: bigint; answer: Answer }
   | { step: 'lock'; returned: bigint; answer: Answer }
   /** Comes last, and only if no way was left. Whether we could look everywhere is in there. */
@@ -58,12 +67,21 @@ export interface SealOptions {
   refundTo: string;
   /**
    * The deposit. The issuer pays it, so it must hold enough XLM. Where the count may miss
-   * something, `most` is needed. Whoever goes on after an interruption asks for the same.
+   * something, `most` is needed. Without it the seal stops if more were made meanwhile than the
+   * offers and allowances of before explain. Whoever goes on after an interruption asks for the
+   * same.
    */
   pot?: Bet;
   /** Addresses that may have an allowance older than the network remembers. */
   spenders?: string[];
 }
+
+/**
+ * Whether the new key is in place already, so that it can do the rest without the old ones. It may
+ * not be alone: somebody may have let in others at the same time.
+ */
+export const isSwapped = (signers: Signer[], fresh: string): boolean =>
+  signers.some(({ key }) => key === fresh);
 
 /** Runs the steps one by one, and stops with an error if one is refused. */
 export async function* seal(net: Net, token: Asset, options: SealOptions): AsyncGenerator<Step> {
@@ -77,16 +95,16 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
 
   const found = await find(net, token, spenders);
   yield { step: 'find', ways: found.ways, complete: found.complete };
-  const strangers = found.ways.find(({ way }) => way === 'admin' || way === 'reopen');
-  if (strangers) throw new Error(`The issuer alone cannot seal this: ${inWords(strangers)}`);
+  mustBeOurs(found.ways);
   const sign = found.ways.find((way) => way.way === 'sign');
   if (!sign) throw new Error('This issuer is locked already');
   await canReceive(net, issuer, refundTo);
 
   // After an interrupted run the new key is in place, and the pot may be there too.
-  const resumed = sign.signers.every(({ key }) => key === fresh.publicKey());
+  const resumed = isSwapped(sign.signers, fresh.publicKey());
   if (!resumed) await ownsNothing(net, issuer);
   let { pot } = options;
+  let expected: bigint | undefined;
   if (pot) {
     if (await isWiped(net))
       throw new Error('The pot contract is gone. After a reset of testnet, deploy it again');
@@ -99,23 +117,24 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
     else if (found.hasContract && !found.young)
       throw new Error('Contracts may own more than anybody counts. Say how many units there are');
     await canPay(net, issuer, found.ways, pot.xlm);
+    if (pot.most === undefined) expected = await mostExpected(net, token, found.ways);
   }
 
   if (!resumed) {
     const offers = found.ways.filter((way) => way.way === 'offer').slice(0, OFFERS_AT_FIRST);
     const answer = await net.send(before, [
       ...offers.map(cancel(token)),
-      ...sign.signers.filter(({ key }) => key !== issuer).map(({ key }) => remove(key)),
-      Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } }),
-      Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }),
+      ...turnOff(issuer, sign.signers, [
+        Operation.setOptions({ signer: { ed25519PublicKey: fresh.publicKey(), weight: 1 } }),
+      ]),
     ]);
     yield { step: 'swap', closed: offers, answer: mustWork('swap', answer) };
   }
 
-  // From here on nobody else can sign. What is found now is all there is.
-  const { ways, hasContract } = await find(net, token, spenders);
+  const { left, thrownOut, answers } = await standAlone(net, token, after, spenders);
+  // From here on nobody else can sign. What was found now is all there is.
+  const { ways, hasContract } = left;
   const allowances = ways.filter((way) => way.way === 'allowance');
-  const answers: Answer[] = [];
   for (const { spender } of allowances) {
     const nothing = approve(net, token, issuer, spender, 0n, 0);
     answers.push(mustWork('clean', await net.call(after, nothing)));
@@ -125,9 +144,10 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
     const some = offers.slice(first, first + OPERATIONS_AT_ONCE);
     answers.push(mustWork('clean', await net.send(after, some.map(cancel(token)))));
   }
-  yield { step: 'clean', closed: [...allowances, ...offers], answers };
+  yield { step: 'clean', closed: [...thrownOut, ...allowances, ...offers], answers };
 
   if (pot) {
+    if (expected !== undefined) await nobodyMadeMore(net, token, expected);
     // The last thing this key signs is a reward for anyone who can use it again.
     const terms = { ...pot, funder: issuer, refundTo };
     yield { step: 'pot', ...(await fillPot(net, token, after, terms, hasContract)) };
@@ -146,6 +166,40 @@ export async function* seal(net: Net, token: Asset, options: SealOptions): Async
   yield { step: 'lock', returned: spare > 0n ? spare : 0n, answer };
 
   yield { step: 'check', findings: await lookAgain(net, token, spenders) };
+}
+
+/**
+ * Leaves the new key alone with the issuer. The swap turned off the keys that we knew of. Whoever
+ * had a copy of one may have let in another right before it, and that one still counts.
+ *
+ * Returns what is open once nobody else can sign. After that nobody can add anything.
+ */
+async function standAlone(net: Net, token: Asset, after: Party, spenders: string[]) {
+  const issuer = issuerOf(token);
+  const fresh = after.keys[0]!.publicKey();
+  const thrownOut: Leftover[] = [];
+  const answers: Answer[] = [];
+  for (;;) {
+    const left = await find(net, token, spenders);
+    mustBeOurs(left.ways);
+    const sign = left.ways.find((way) => way.way === 'sign');
+    if (!sign || !isSwapped(sign.signers, fresh)) {
+      throw new Error('The new key does not count any more. Somebody with an old key was faster');
+    }
+    const signers = sign.signers.filter(({ key }) => key !== fresh);
+    if (signers.length === 0) return { left, thrownOut, answers };
+    if (answers.length === ROUNDS) {
+      throw new Error('Somebody keeps adding keys to the issuer, so the seal has stopped');
+    }
+    answers.push(mustWork('clean', await net.send(after, turnOff(issuer, signers))));
+    thrownOut.push({ ...sign, signers });
+  }
+}
+
+/** Stops if the issuer could sign for all it wants, and more could be made all the same. */
+function mustBeOurs(ways: Way[]): void {
+  const other = ways.find(({ way }) => way === 'admin' || way === 'reopen');
+  if (other) throw new Error(`The issuer alone cannot seal this: ${inWords(other)}`);
 }
 
 /** The issuer is locked by now. Whatever goes wrong here must not sound as if it was not. */
@@ -172,6 +226,28 @@ export async function fillPot(
   const most = await promise(net, token, terms.most);
   const open = openPot(net, token, { ...terms, most });
   return { most, answer: mustWork('pot', await net.call(payer, open)) };
+}
+
+/** How many units there can be once the old keys are off, if nobody uses one until then. */
+async function mostExpected(net: Net, token: Asset, ways: Way[]): Promise<bigint> {
+  const counted = await supplyOf(net, token, await net.ledger());
+  const open = ways.flatMap((way) =>
+    way.way === 'offer' || way.way === 'allowance' ? [way.amount] : [],
+  );
+  return open.reduce((sum, amount) => sum + amount, counted);
+}
+
+/**
+ * Stops if somebody with an old key made units for themselves right before the swap. The promise
+ * would count them in, and nobody would hear of it.
+ */
+async function nobodyMadeMore(net: Net, token: Asset, expected: bigint): Promise<void> {
+  const counted = await supplyOf(net, token, await net.ledger());
+  if (counted <= expected) return;
+  throw new Error(
+    `There are ${pretty(counted)} now. Somebody made more with an old key right before it was ` +
+      'turned off. Look who has them before you promise anything',
+  );
 }
 
 /** What the pot will say. Whoever promises less than there is loses the money at once. */
@@ -266,6 +342,15 @@ function cancel(token: Asset) {
       price,
       offerId: id,
     });
+}
+
+/** Turns signers off, and the issuer's own key with them. `meanwhile` comes in between. */
+function turnOff(issuer: string, signers: Signer[], meanwhile: xdr.Operation[] = []) {
+  return [
+    ...signers.filter(({ key }) => key !== issuer).map(({ key }) => remove(key)),
+    ...meanwhile,
+    Operation.setOptions({ masterWeight: 0, lowThreshold: 1, medThreshold: 1, highThreshold: 1 }),
+  ];
 }
 
 /** Takes a signer away, whatever kind it is. */

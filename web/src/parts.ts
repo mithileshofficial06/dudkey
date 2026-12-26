@@ -31,8 +31,18 @@ export const waiting = (what: string) =>
   el('li', { className: 'waits' }, el('span', {}, what), el('span', {}, ''));
 
 export function sorry(error: unknown, hint: string): HTMLElement {
-  const said = el('span', { className: 'duds' }, `${(error as Error).message}. `);
+  const said = el('span', { className: 'duds', role: 'alert' }, `${(error as Error).message}. `);
   return el('li', { className: 'none' }, el('span', {}, said, hint));
+}
+
+/**
+ * Lets somebody press a button again. The browser forgets where a guest with a keyboard was as
+ * soon as a button is off, so this also takes them back to it.
+ */
+export function release(button: HTMLButtonElement): void {
+  button.disabled = false;
+  const { activeElement: at } = document;
+  if (!at || at === document.body) button.focus({ preventScroll: true });
 }
 
 /** Text to take along, with a button that copies it. */

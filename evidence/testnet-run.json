@@ -1,46 +1,54 @@
 {
   "network": "testnet",
-  "ranAt": "2026-12-25T17:28:56.902Z",
+  "ranAt": "2026-12-26T06:52:19.858Z",
   "pot": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
   "tokens": [
-    "OPENED:GDCWJGP5AXLNTPDFI62MXUMJNCWEEINF4USSS3J446L3SEQGYFZGFE7E",
-    "BYBOOK:GCMGKZVFY4IZJNFEXH6XQCEGKMWVYDFR3Q2AMV22WB6245CC6EDA2NQL",
-    "SEALED:GBQ4YHKW4LMOHXTIMXXVA47PSOOXAJN5QFVXF7QO6TXRP63RBJDJ5CGC",
-    "BACKED:GDFYBI5KGIBRE2YMV7AOXHGWWRITCESWWW2BFQKC5TVYZNJCFHPLI6PZ"
+    "OPENED:GDIPZTEKED2625RWO7O52EDHRLXPCQY5E3EG73F2XSON7UDVOOG7D5K3",
+    "BYBOOK:GBX5VSLTRW2M6C6ARRBO4EIRGHTMGR32SSUTBILQZDDQMX66FWZYKCIY",
+    "SEALED:GA5RGKTOFVFP4JJLEYM7BNDMB2OKMXOQW6BK3YOWC2YVM47DB4QBJQ2E",
+    "BACKED:GBWPXJGKS62OJ6RYJLEPNX6VJQIEZ7CVNBFJEQ6QCLNYAIBJ4NUSHF6S"
   ],
   "asExpected": true,
   "steps": [
     {
       "what": "BYBOOK: 100 XLM in the pot",
-      "hash": "2daae905089f0620bc9e56c752b935c539d8933ef7cd4f6aeb5a8bcf3eec5065"
+      "hash": "a91b6029bce9e21d5a7ced615b6c624dc96c17ad53a2dfb73b2535c7f8cd696d"
     },
     {
       "what": "BYBOOK: signers off, master key off",
-      "hash": "3b711d2e7c699dc1e45b83279fad6960e11541bc9f80dacb146b0addc634b641"
+      "hash": "609a74015fcbdf5ad58bfb3da46c52ce121cc5ddb8965be305dd8812e6838579"
+    },
+    {
+      "what": "SEALED: adds a key, with a copy of the master key",
+      "hash": "79fe804a05e38319124db1f033aa435ca73bb2ee63381dcd0e45a5e2c1e70559"
     },
     {
       "what": "SEALED: old keys off, a new one on, offers cancelled",
-      "hash": "33134e81ece6be2d63424e778b9f0699a272f94588473b4d777e328d444a7631"
+      "hash": "c6e52f55b6c7e2d78656994ede73884e77eef61c26e18236aab7e7c777468f44"
+    },
+    {
+      "what": "SEALED: the key of the thief is off",
+      "hash": "9f689fdc843a75c8eb4a8d1d64dcd8ef960f18a2407d14c96b051f01a3bf615b"
     },
     {
       "what": "SEALED: an allowance set to zero",
-      "hash": "b0c7858aed3d7a7d7d39d5dd38932f70acdc4ca80013fc12c1fe80e010b7152d"
+      "hash": "abd94e230440b910841a25ae5c9953a04ee796eefeb924b9298cd0bb13e7e201"
     },
     {
       "what": "SEALED: 100 XLM for whoever still gets in",
-      "hash": "120565832c30dad61ade972a55eb92832d6b2141590895ee7be86baab6ea6b87"
+      "hash": "671724b209bf622e13b4e066e64772088134077505189e052b40560909c0bf95"
     },
     {
       "what": "SEALED: the new key turns itself off",
-      "hash": "66387446b7cfed20db8ae757f6f824ad45ca5c39e0abc42aafde11993d0fbb3e"
+      "hash": "94b33a735af4538b42ac83d8f798716f337c02e9606955409916f16944635c4e"
     },
     {
       "what": "BACKED: made, handed out and locked in one transaction",
-      "hash": "a7b68726a22dabcb0b4d62dbbdc348ae6606cf054bd5e855cabd0a7da443bf0a"
+      "hash": "4e9852b9d8a5cbd9c4938bb13918e25cf27231767a8a87ca6cd6a3ac47fbd980"
     },
     {
       "what": "BACKED: 50 XLM of an exchange in the pot",
-      "hash": "0c2fcb22dc5724dcdb65388627d065b45a6bdac3b6e002fe0d634678b121903f"
+      "hash": "4c05aa7a47bbf99f60c26fc77a29035e16499d7d228513efdd8d62ddb702df07"
     }
   ],
   "attacks": [
@@ -52,7 +60,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "f9053cb86fb4abd91d9b5ead76669506db1bd65b4a898779a8580969702895cf"
+          "hash": "004e3fe09160205b16fe378efd0b0400fe7bcdcc1170f75233d4dc69db79abb0"
         },
         "BYBOOK": {
           "ok": false,
@@ -72,13 +80,13 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "d6a6ce54cbdb235774c4a3a4cb9a74f88b41ac137cf48c34d47ca583dc84a3ae"
+          "hash": "941464022db8561b90cc4790dd057c491bb9afabc3265a46dfa2f66d7ed0f749"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "op_bad_auth"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "op_bad_auth"
         }
@@ -92,13 +100,13 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "e51612b9d734b5d087d10bf6877638b79ebad1c0ae68e2a058281d4b4a472e4f"
+          "hash": "20c597b6ba77cc7e9095dd6eb8ca3020ac848755812af7fc66046eba7b29d73c"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "op_bad_auth"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "op_bad_auth"
         }
@@ -112,7 +120,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "d7a0b2ef0a47cb726c8a97b6e0639c1c33c495e4af668c9415652e78a58c267c"
+          "hash": "c83582ac435ba805039bfdbcc1a4631406c74f5bba5969627cf1f80764528279"
         },
         "BYBOOK": {
           "ok": false,
@@ -132,7 +140,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "14adde931c14981cdcf304d866cfaea873a6b0596ffeb60bd74399146adafbf7"
+          "hash": "7375d848c29b21a4abcf513ff208776c8950edb5bd7b723856faaf2c33d1028f"
         },
         "BYBOOK": {
           "ok": false,
@@ -152,7 +160,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "03e1103ba0db6a0c25d13fcdcd35a51e55bf1ddf621342c38699ab2772d7c59a"
+          "hash": "a8c2d546a722dd6fd8a63887950bcab61d26816d156f0649a53fc8b904339fcc"
         },
         "BYBOOK": {
           "ok": false,
@@ -172,13 +180,13 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "94dedbdd1b56a568c0af374b4bada379bd296ff69624e8186e56fb24e6782313"
+          "hash": "2bb70325f1f5f3351f04afe00f96c5fa21376f3d452f655fc186edfa91f677af"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "op_bad_auth"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "op_bad_auth"
         }
@@ -192,7 +200,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "ce7e0abc767902ec4b9d3606472266d2c5d10214416e1e5419d046633f7298fc"
+          "hash": "d4fbe71a8f2a0841e25b83a142dfdd3e691a459d7e71d4cba8eb165a6b497778"
         },
         "BYBOOK": {
           "ok": false,
@@ -212,7 +220,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "8c68f2a3ccecb6e57e03053213569c927cb41b6198e207a0e6d26e1039b6c973"
+          "hash": "8fc3347914f5ba5674d6c841843b724c8cccca3094debebe8a9292e98cd3f0f3"
         },
         "BYBOOK": {
           "ok": false,
@@ -232,7 +240,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "86c81b436de89f9f3f295f20639bcc7505994961fd8e2477e8962a8d6d490410"
+          "hash": "81fb2ead0c1e46dd3e255d09da4cc2739228cbb12238c003f9d89cb79777f4d8"
         },
         "BYBOOK": {
           "ok": false,
@@ -252,13 +260,13 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "abdcacf15dd48229d0bdd4c5f3adaadd37988aa72f707203f82b79cb1b01fb04"
+          "hash": "398e59a67eeb2264b42d935b5116b338d51126a1ef27f6bab38fb17b85a58020"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "op_bad_auth"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "op_bad_auth"
         }
@@ -272,7 +280,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "d2e93b15d90da5b7617a0a3d66f659d99e18fa3d8ec40cee0afdf84c01e6a901"
+          "hash": "0b2a9bce98a4d150f27b8bfeb5418f23553c57f8a218c347ec588405e56b91fd"
         },
         "BYBOOK": {
           "ok": false,
@@ -292,7 +300,7 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "07ec05d24f21b7fd7d8f71e6f750ff6a3e384d0dffbd957b98b5472b89aa189b"
+          "hash": "678003923747b0c2ca6aec5a0ae79ddad43ec15e7251cad99ff8c9baecf48f7f"
         },
         "BYBOOK": {
           "ok": false,
@@ -312,13 +320,13 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "1f3b3c156f22e584155cafd857ec9482f9076215157adfa36d277e4edb4fa203"
+          "hash": "f724b610ea25a0a83b014001e5b0d1f3a5c6a51bd7a168b0e55af0309bbb4d97"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "op_bad_auth"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "op_bad_auth"
         }
@@ -332,13 +340,13 @@
         "OPENED": {
           "ok": false,
           "said": "account_merge has_sub_entries",
-          "hash": "0b842f2e3f27afd3d0c00f644dc3f25b6a247894c0a87798bc1638841e98791e"
+          "hash": "995af21b2355695605ec8851b7414b1f1d492e01fe613001e26afa96ff20c7fb"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "op_bad_auth"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "op_bad_auth"
         }
@@ -352,13 +360,13 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "0bead3c1031db780da8c5de1bebe1415dca479222d66d1ff56fa23fea3a5b011"
+          "hash": "967932e3b36f0b77f7dbc81d38a88864d4a2c557a83ff79a6c1270b72fe9018a"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "tx_bad_auth"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "tx_bad_auth"
         }
@@ -372,17 +380,17 @@
         "OPENED": {
           "ok": false,
           "said": "create_account already_exist",
-          "hash": "43d5575ef4f84ef22e2d150309eacff0712cc80446b089bc5377b54b46266f2e"
+          "hash": "d356611b5ec339efd8f671ec925b7e702b66010559bd6037298e4e1d2bb56c11"
         },
         "SEALED": {
           "ok": false,
           "said": "create_account already_exist",
-          "hash": "d89f7920cf6c7b659b1ab58bdb4a15a180f600106459fcf96bd0cd6dfc4cf10e"
+          "hash": "c4a9b561c1215c983a675683d2123d0566fc0912aec3867b943e455f47418752"
         },
         "BYBOOK": {
           "ok": false,
           "said": "create_account already_exist",
-          "hash": "732c4b4102e161d556064634bf366c6821828883333551d7de114fb9d04d2b5c"
+          "hash": "370aea66f870df36d837ec66da6a6d3e71b35c41c8b802ee71574fc4dc0b028d"
         }
       }
     },
@@ -394,17 +402,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "d8f6afd6af9571aa3f6f76b765c5abd232696cbea9b81b25b3ef66132143eb2f"
+          "hash": "a18c7c932efd7cac79aff539b75e8038ff96187db2d46614662973d240596687"
         },
         "BYBOOK": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "8ea30baea7a458c44ab6a99c5635ca92f2df8790e7ebcc53962a1e255f8339e4"
+          "hash": "33e82035a16b53b7641304513cd58c65ad73d7df0c2b3ae09a05a3ab5f64af5d"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "8845aef38943f27e6a44142c25ab5342d8598509067f0f9745d31c041e5edf01"
+          "hash": "51e2a7baa377931e96539515a92be305939aea54acc08cf932a70de7a0fe4128"
         }
       }
     },
@@ -416,17 +424,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "62a1fc5b54561da7b2f245219618b26101f0c28b4216f0d973b9210138fcf983"
+          "hash": "cc27b92b4e8d1a427b9f51895def678d6798eac1e6820cfc13e77549817526bf"
         },
         "BYBOOK": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "9387bda56b6dc82e5e1425bb76822aeff654a28062d5292bd4774613b7bb63b3"
+          "hash": "c2a708db08d38da250e9ba48264385c3e785015bda742698d98f7cba6b304f5a"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "04573aae937ff9863a785041c12ce7821ec530dcd95a4e3fd6663dfc53c8fe82"
+          "hash": "77edf71d3893c58f998220a84bb6f81459161f90281335be3e7065fa06cb9159"
         }
       }
     },
@@ -438,17 +446,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "e80280516c3fba63b7898a66996d18180b193fdbed36c787c030b3238f02b8c7"
+          "hash": "3a9d2d78760b35e733b8f8a2d46907328d65dfc6e3c4c581ecb9af6af8aa207e"
         },
         "BYBOOK": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "0c34778e2855101205d6bb7da3d0b0fef52e40ca1432b6f7160661b4979d28aa"
+          "hash": "67c4ccb30fc458075d37be1428a6617edaf3b1ed2cf21757c9cd2da95586bacd"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "84b3ed13f7d09b9a9869ce90f2312ae906ca5d8cec0e8e0b14db222ffab0c83a"
+          "hash": "12c4e9efc587ec79407bbc503ddbb0e61d707af7a3b32b8b0c260669cb66b8ac"
         }
       }
     },
@@ -460,17 +468,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "eb4589c4900b2f811c322d5bad6922685649800d47b87186817a0f177286e38d"
-        },
-        "BYBOOK": {
-          "ok": false,
-          "said": "signer does not belong to account (contract 5)",
-          "hash": "f8a588deb9f876519d9acc44e0b4ec3b1232ace81aeddb21451fdcad9c94adb5"
+          "hash": "8a1e8227165aa2598d66ffedbfeda287659a19e2a6d7eea2e971aaf1e6f296ce"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "7cb9dca522f17c068cbae172a327fc559ef1bb755777d1b2c1e333f28162b28a"
+          "hash": "672728010e9abe791f4c41a8b0d27efe0756a9fd022f8b8fff8879fad349c274"
+        },
+        "BYBOOK": {
+          "ok": false,
+          "said": "signer does not belong to account (contract 5)",
+          "hash": "d41103560f63d6c6a37c1aaf6fb08087cde1ed764ce63f20ee83ea43e8b17ea9"
         }
       }
     },
@@ -482,17 +490,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "2782ddb91e1e6ef19c297098586c03ce4072b22f469977a28e1c063ecf23ffa7"
-        },
-        "BYBOOK": {
-          "ok": false,
-          "said": "signer does not belong to account (contract 5)",
-          "hash": "4b34a79f82b4c093a5bf8e40295c1d60a2960f71025dd9248b327a9cd660d144"
+          "hash": "620eed0aa7aa02444fceab93d866fcfd165dfdef4c9ae8ec10e15f7ed1ac74ab"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "6e5bfc36b6009576e662db1e643cdbd740c9da23d88c585008a002a6fe2da5f1"
+          "hash": "a26ff9c86e770ae074185511dba381aab91313321866646cbcf879a0d8562d09"
+        },
+        "BYBOOK": {
+          "ok": false,
+          "said": "signer does not belong to account (contract 5)",
+          "hash": "6e185ae9a1e7695b9bde88b5558a32f43cf4966730aec9671df69cec6579d043"
         }
       }
     },
@@ -504,17 +512,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "a512c7e8dfec8ee3007dcb38594b94615a1fdf8e316c004bdca829dd0dbda0ee"
+          "hash": "5ee94dbf70b4b522411a59e2443674a7c4d445622a628092b055a39fe1da4c78"
         },
         "BYBOOK": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "68cef141756ade8fcdc1dfa659873a6192bbde3a78b1d648a8a3c56c5df93afb"
+          "hash": "5b3a2c8d910815626308d4c4a62d4147acb4d1e8bcdefb2d8ded3763c027a93c"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "39e8e47bf8896301d924be37edc5b2bc3d28ca4fd9eb9a24c7d2dc7554c468b4"
+          "hash": "3ca19e2a97bc204c810073dbc6e3d7c6a20f2eaa32e8de915f52f15e9558b674"
         }
       }
     },
@@ -526,17 +534,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "9b042983d87fd6ac9275f491707eaac971c445c18a60cc5585372d5d57537294"
-        },
-        "BYBOOK": {
-          "ok": false,
-          "said": "signer does not belong to account (contract 5)",
-          "hash": "af7582d9daf8e669ef851a074b92a7e9b99f5e1606dd36863c142b5f733ddc01"
+          "hash": "157a17ecf7ea19119249a02197a22e738cbcb67d26ebe043ed9559dd0226d452"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "5cd34dc5efaa31e2cefab889fd6f3d6dcacfba610fa56d6ea44cadc55c9edc81"
+          "hash": "6636ffc7544748c3feb291a3d3390e03de18cadd7c6e9dee11f45bdcedab7006"
+        },
+        "BYBOOK": {
+          "ok": false,
+          "said": "signer does not belong to account (contract 5)",
+          "hash": "083e78501560239684a10333945b50603a4e8641dd23f9d6c084593f4502683c"
         }
       }
     },
@@ -548,17 +556,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "bf4f0f36a8819083e34bb606347b559c487625b2cdc4cd7f530652958d6c6464"
+          "hash": "a5ca884c9c7b5a5a7309e5e0e54e5f50bb8c13f0316cede4a9ca4619172c3b94"
         },
         "BYBOOK": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "2bf3cab4ab00a2999bffaf099c032a6be576238dcc7769170e66158f83bc61a9"
+          "hash": "5934bd6940bb2074c494212a68d49548d773a3e4aa7e177a8cfeda5cc702e56a"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "4095b50956713741fbafb7073cae7042ff4c59a8b364115c4bedbad117b33d47"
+          "hash": "2875dd06568ee4cad9b981e965713b663988f4119607eb7696c38c024c02ffc8"
         }
       }
     },
@@ -570,13 +578,13 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "dc8c416269a8b6d29833b116bb77c4e97f8949bf0ba842316d3dee2549d40818"
+          "hash": "770181f0095ddf9c0161ea0a3738ea3ac322525156a859b35a7dcca7e4a3c9d7"
         },
-        "BYBOOK": {
+        "SEALED": {
           "ok": false,
           "said": "op_bad_auth"
         },
-        "SEALED": {
+        "BYBOOK": {
           "ok": false,
           "said": "op_bad_auth"
         }
@@ -590,17 +598,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "7eb9844ad260a82631c77ffb8a512e3db33d4971bb8393ffe0f2ad2f2afe5ab5"
-        },
-        "BYBOOK": {
-          "ok": false,
-          "said": "signer does not belong to account (contract 5)",
-          "hash": "176e3464837a8991614a8ae4953f5754f89fb75b3533377cfbcad5d0e8244aa9"
+          "hash": "359ed909495d33ec6fcea7ba8eeffdfd0e92659abff26e384d9b274f094778f9"
         },
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "b081e14ce99c46b990781d945c2e8c9b0a5d0c6ea6d4635d3d184237c9141ee8"
+          "hash": "deabf7cd6b3e003334c3682cda83f01bcd15f0cc6e7f2938fdf9856ec3f8e85a"
+        },
+        "BYBOOK": {
+          "ok": false,
+          "said": "signer does not belong to account (contract 5)",
+          "hash": "fefce2b8a1a80f759ed41ea3c4e8595b3334c0cc5581d4771418925fa08ef282"
         }
       }
     },
@@ -612,17 +620,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "c38a8b82552bfa55d4b34ca9ac67101ca1e79b88512845bd67ca1dd38ba57d50"
-        },
-        "BYBOOK": {
-          "ok": true,
-          "said": "success",
-          "hash": "8de343fcc3402c6881ab8be6bd0c1e05198e6354a9115a73daa74281b514b177"
+          "hash": "17b7bdfb60ee48159101b421b6dcb05c1b9ef96dd69687a7c2f1fec868d36863"
         },
         "SEALED": {
           "ok": false,
           "said": "not enough allowance to spend (contract 9)",
-          "hash": "4f296240050b98c5332e384da04c67308ae7b3af52ddd72ff7db11f8e3a0f323"
+          "hash": "967dc923aece266c3269d9e81b56e22910147e377f9a779d898727b6ba02a144"
+        },
+        "BYBOOK": {
+          "ok": true,
+          "said": "success",
+          "hash": "b5b6737cada4a98b26f136ffe09ef19c81e03da440c57cd6e42d9bfa3171e6c9"
         }
       }
     },
@@ -634,17 +642,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "26a49e918218b1e9565c0c17dae5ce2140451b68df203563861ccea996def3aa"
-        },
-        "BYBOOK": {
-          "ok": true,
-          "said": "success",
-          "hash": "fcf5aab05ffa7fb977534250111921bc6ca00f8e43892300942e4b44c07f05a8"
+          "hash": "0e2948e2dc13a2cc7e08822456b4efb7d7f34fd074c55788c1f774c56992be6a"
         },
         "SEALED": {
           "ok": false,
           "said": "not enough allowance to spend (contract 9)",
-          "hash": "9104c1343ba00ac9358bdc00dc09fc9777cf9852dee3bfe688d09b0d5696e39a"
+          "hash": "295fdab209cdb12b9f03cfe55798aabf3d4f16dbb529ac12be899d5b532d82b9"
+        },
+        "BYBOOK": {
+          "ok": true,
+          "said": "success",
+          "hash": "c4297f75071aab942fc24137c9c292284200c97705588596d49df2d5488fd82f"
         }
       }
     },
@@ -656,17 +664,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "1c92beb2508efdd903c0fa89b87933d890562f57f3d0f56647d8b08788e2fb35"
-        },
-        "BYBOOK": {
-          "ok": true,
-          "said": "success",
-          "hash": "4a2c3236580e59da256b7057415e6a3df1b40bfa4895a45c847b62dbc746c9ea"
+          "hash": "24fe25d0fc2e21281ea929db8d5ec67f02ff0abf6cd44efdac84b787d3f2a0b4"
         },
         "SEALED": {
           "ok": false,
           "said": "path_payment_strict_receive too_few_offers",
-          "hash": "085541ce7d8216b779a8a671bff84285bca39a41ff353bc2544f907bbf8cbc85"
+          "hash": "4f8c9c11cc5f390ea316c7e593659234de0d1d8eace1fd01f17c86650bec67d7"
+        },
+        "BYBOOK": {
+          "ok": true,
+          "said": "success",
+          "hash": "31bed2afe68d7e64bec56bd30489d533d4f93152fb79e338e7ebedfda707ac43"
         }
       }
     },
@@ -678,17 +686,17 @@
         "OPENED": {
           "ok": false,
           "said": "no account signatures found (contract 5)",
-          "hash": "3a4ac5671f1ab5379d3b030c160860a0cee9840754edc9255e0482e40fadc6cf"
+          "hash": "05cce864aff0e505b01d6785019edb304bef37a915151143459e21a90320343e"
         },
         "BYBOOK": {
           "ok": false,
           "said": "no account signatures found (contract 5)",
-          "hash": "f488379bd73cf954db6d967359d203d63af58180c254c41234556c3fd83444e0"
+          "hash": "a8f75d43c807d854d37e1559b4063dc9ef0a45262c6e07a12c25e167d09608e1"
         },
         "SEALED": {
           "ok": false,
           "said": "no account signatures found (contract 5)",
-          "hash": "41422c09e2f6841646059e30963b33c542b3349fb401272664ca6239618c72e6"
+          "hash": "9e732ad2622268710aa7c0bed5d757f4f9caeff19d1229d16fc1dc6c822843be"
         }
       }
     },
@@ -700,17 +708,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "6138f1fa11626359bd75f8d7ef33ffc5f5452b209239b777da45a501f26dea74"
+          "hash": "aa7b10789b789a7d23756fb29f2a7a6bfbc8c5dd4f4003f290253955e39a9ea1"
         },
         "BYBOOK": {
           "ok": false,
           "said": "failing with contract error (contract 110)",
-          "hash": "fdf96f569031f08a0e157c21af570200925ada6a6e6fc211aacf5319605e4e42"
+          "hash": "c2d3a991cc9cef21349866a3fc8cb9bbafaaf58b692232b48d4a3565f322ec90"
         },
         "SEALED": {
           "ok": false,
           "said": "failing with contract error (contract 110)",
-          "hash": "adadf49b67a5e2e7c5045a9b262ed91c1725a411b6e2e3748cd341d277db4864"
+          "hash": "b7af36d2616d1a89689c02e5fd8c1525ed8f8f2e565eb5ce8baa16f13607f15b"
         }
       }
     },
@@ -722,17 +730,17 @@
         "OPENED": {
           "ok": true,
           "said": "success",
-          "hash": "195e341eeb1ecece06cdf16e74b87e28240860bce4f5596fbb71f8cbf60508de"
+          "hash": "2ee3d7214f85b3569e2744239bb9bc4e88d06a4b0ae76f3d5f0cbc5f8626a5a0"
         },
         "BYBOOK": {
           "ok": true,
           "said": "success",
-          "hash": "eb9208ce2dcd3315a572407e6c75f00473183b8ef9ab87cc507700ec32d52280"
+          "hash": "56659fb008cca67b88bb7ea101aede1bf34ab6d860d1d2e2225a22991ac44598"
         },
         "SEALED": {
           "ok": false,
           "said": "failing with contract error (contract 110)",
-          "hash": "b33ea912272816079e29014ce099450c3da139ce20c81605f11cc2c1b3223916"
+          "hash": "cf5175b2b8eff6ff85b4a0d2e5bdfa3b275ba678189ccb097eac680771ec3aaf"
         }
       }
     },
@@ -766,7 +774,42 @@
         "SEALED": {
           "ok": false,
           "said": "signer does not belong to account (contract 5)",
-          "hash": "aa5281a5474e107e67fad85942781c78d24fe2c15c471ddeac0e46dd697b6317"
+          "hash": "0612150cce73ebcc2c9ffb584553d75226fabab4b01171de1c1daca4e73a0f64"
+        }
+      }
+    },
+    {
+      "id": "thief-payment",
+      "by": "slipped in",
+      "what": "pay new units",
+      "answers": {
+        "SEALED": {
+          "ok": false,
+          "said": "op_bad_auth"
+        }
+      }
+    },
+    {
+      "id": "thief-contract-mint",
+      "by": "slipped in",
+      "what": "mint through the token contract",
+      "answers": {
+        "SEALED": {
+          "ok": false,
+          "said": "signer does not belong to account (contract 5)",
+          "hash": "6ffc53f6feca8d36d0d796c33f0b0bf7477f0e30c88c2b78ed759ad998e38dd3"
+        }
+      }
+    },
+    {
+      "id": "thief-claim-master",
+      "by": "slipped in",
+      "what": "claim the pot",
+      "answers": {
+        "SEALED": {
+          "ok": false,
+          "said": "signer does not belong to account (contract 5)",
+          "hash": "5721950f13f216bf91f94961e00f58a9a3e2002db92f09cfabd277db6a193f78"
         }
       }
     }
@@ -776,67 +819,67 @@
     "trades": [
       {
         "what": "BACKED: offered with a warranty",
-        "hash": "184755d0fd218e0d36d64de5102eed10ec89aa6c2fac5e99f23e2687e611dbbf"
+        "hash": "cc79d76bec0a356965268b1c890e97172396657a8e25077936cb8cd5290c21fd"
       },
       {
         "what": "BACKED: bought",
-        "hash": "3c301c8fc7a400788f9a7fca2bae8aeb6e641c9ef8c19ad35829a957d5a040b9"
+        "hash": "ef831d55c7d0b41b4fadb627b193ea7ab62967294cbdbb97c3f528b91711d73e"
       },
       {
         "what": "SEALED: offered with a warranty",
-        "hash": "06d3a89910958617483ab71fcfcd4c532f4a95d975908dfb62dc61bd3b4a176d"
+        "hash": "df6bca7c40d4e5043459cac1d418058e8f9ab9e865e9e3e53b63b3a2d1bcb916"
       },
       {
         "what": "SEALED: bought",
-        "hash": "c2298b6b287227758f8f821588fdb9e3fc439e6f5444dd61487c1e56ce32f876"
+        "hash": "b3236e0db900b6f44d9d4b6b3ab8fb276f76865f702050760b022f7ad1add72c"
       },
       {
         "what": "BYBOOK: offered with a warranty",
-        "hash": "d11e1f1e64e2ee8548afa45e89f133c98585de16d9faecb0c89702955e663722"
+        "hash": "7856bf5ffceed0961e4c4aa8b85dbc63997359da4076c758bb7a03fe66b71046"
       },
       {
         "what": "BYBOOK: bought",
-        "hash": "1bdb6ca9b698f76608a0735bd1308fb7f54de03d459433ab3a38fd28197f87d8"
+        "hash": "c7768de278ced0289c74e297929cdd1f2cf9d2d8039b9e32a5198ad47d6dd79c"
       },
       {
         "what": "BYBOOK: offered with a warranty",
-        "hash": "d9133596b4b51fd8a809f63db1e8be44f2d49affdd9be7e25fbe5d58405a2171"
+        "hash": "2942b5f882d9ccc2ec19f50d9e90ea65226af215e7e24458a93d2cae9574c77c"
       },
       {
         "what": "BYBOOK: bought",
-        "hash": "42d73895e640565a0cebff2b43c2dd5f3a40e7650cd8249daf16dc2bbc849a9e"
+        "hash": "fd410015d0e9f77fc6b60fd266bd265eaa71b064a1d7fc99917c4aa93df7309f"
       },
       {
         "what": "BYBOOK: offered with a warranty",
-        "hash": "7bfaa9833c8cc67d3431ff9a27ed191a3741b999ebe9c899ffc84e2f999662f1"
+        "hash": "04d7cc75ea88ef230321b49b8edbd5d2a8cd2f3d9d817be9c24779879873e210"
       },
       {
         "what": "BYBOOK: bought",
-        "hash": "2acb73fe8477fa9cd2ac8d3ae2a4f9b545e47f869e283d90bafa306e8c9bf714"
+        "hash": "2e971266f2e0ffab175e385cf046110a9c0a17a31233e1ca34f3cfc32b945ac8"
       },
       {
         "what": "BYBOOK: the promise was broken, so the buyer gets 40 XLM back",
-        "hash": "3c19aad480c90c79e202c109f4f2388ca86b73e1dc21974bed9f00728ef58b08"
-      },
-      {
-        "what": "SEALED: the promise held, so the seller gets the other 40 XLM",
-        "hash": "a50bd817700757f48c9c5f44c71c5d394ba5cf4455d9dd017b4519602c26ed75"
+        "hash": "0b50b73c592fbc4645e0da5b499f06082fb2a90fbb354d1374ada2dd475d0406"
       },
       {
         "what": "BYBOOK: the promise was broken, so the buyer gets 40 XLM back",
-        "hash": "95d93ddba364ec3321224f2193a3219a1f94408f826086baa898c14cefb0e65b"
-      },
-      {
-        "what": "BYBOOK: the promise was broken, so the buyer gets 40 XLM back",
-        "hash": "a615fb0fd1c3ae6e6bb35d0aebd539e7bb84738921c64368d0d165f9925e878f"
+        "hash": "316c2611ad0a0ac6c7cd706049a54cca6a4573647d27bb02be163eec8ad2256d"
       },
       {
         "what": "BACKED: the promise held, so the seller gets the other 40 XLM",
-        "hash": "d1e53f0dc3fe94f30cc38e4973d8cebb93359c39b7a37aed7f14edeb8a1a6f9d"
+        "hash": "f2201261a57ad162b0358533597e58d9772c088af69be01575bed90f3518b4ae"
+      },
+      {
+        "what": "BYBOOK: the promise was broken, so the buyer gets 40 XLM back",
+        "hash": "badc35a129167d88182832ce12669afab4ce17ea1687660e32f95557cb18aa55"
+      },
+      {
+        "what": "SEALED: the promise held, so the seller gets the other 40 XLM",
+        "hash": "b5ac58cebb759a021c8ff26ba75244d4a4f56e36b3170a1125b131545c63775d"
       }
     ]
   },
-  "refund": "2a88078b240f4d85dee62eaccf8926fd7ac1be0845065991220f06096de9dc0d",
+  "refund": "a51c6b0d41f731a47e760c5884b0147e570edb44e6fca6e1e7a3022335aed396",
   "decisions": [
     {
       "name": "BYBOOK",

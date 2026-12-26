@@ -122,7 +122,7 @@ function tag(
   const shape = `M0 36 30 1H${wide - 1}V71H30Z`;
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${wide} ${HEIGHT}" width="${wide}" height="${HEIGHT}" role="img">`,
-    `<title>${first}. ${second}. ${third}. ${end}</title>`,
+    `<title>${escaped(`${first}. ${second}. ${third}. ${end}`)}</title>`,
     `<path fill="${paint.tag}" d="${shape}"/>`,
     `<path fill="none" stroke="${paint.words}" stroke-opacity=".45" d="M6.5 36 32.6 5.5H${wide - 5.5}V66.5H32.6Z"/>`,
     `<path fill="${paint.words}" d="M36 21a9 9 0 0 0-4.9 16.55L28 53h16l-3.1-15.45A9 9 0 0 0 36 21Z"/>`,
@@ -130,6 +130,9 @@ function tag(
     '</svg>',
   ].join('');
 }
+
+/** An error can repeat what somebody wrote into the address of a page. It has to stay text. */
+const escaped = (text: string) => text.replace(/[&<>"]/g, (sign) => `&#${sign.charCodeAt(0)};`);
 
 export const count = (number: number, what: string) =>
   number === 1 ? `one ${what}` : `${number} ${what}s`;

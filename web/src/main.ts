@@ -10,6 +10,9 @@ import { explainWords } from './words.ts';
 /** How long a visitor waits for the motel before we offer to go on without it, in ms. */
 const PATIENCE = 9_000;
 
+/** Where the billboard has room for one sheet only. The style sheet asks the same. */
+const SMALL_BILLBOARD = '(max-aspect-ratio: 1/1), (max-height: 480px)';
+
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const page = document.documentElement;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,14 +109,18 @@ async function run(scenery: Scenery): Promise<void> {
   go = (stop) => walk.go(stop);
   const billboard = $('#billboard');
   const road = $('#stop-road');
-  const asides = [$('.sheet.own'), $('.sheet.limits')];
+  const asides = [$('#covered'), $('.sheet.own'), $('.sheet.limits')] as const;
   const summary = $('#slip-road .paper');
 
   const pace = new Pace();
   const fit = () => {
     // A phone has room for one thing on the billboard. The rest goes on the slip.
-    if (innerWidth < innerHeight) summary.append(...asides);
-    else billboard.append(...asides);
+    if (matchMedia(SMALL_BILLBOARD).matches) summary.append(...asides);
+    else {
+      const [covered, ...sheets] = asides;
+      $('.census .small').before(covered);
+      billboard.append(...sheets);
+    }
     scenery.resize(innerWidth, innerHeight, pace.ratio);
     walk.stay();
     placeBillboard();
@@ -164,11 +171,19 @@ async function run(scenery: Scenery): Promise<void> {
     scenery.draw(0);
   };
 
+  // A graphics card can lose everything, for example while the computer sleeps. The words stay.
+  const canvas = $<HTMLCanvasElement>('#scene');
+  canvas.addEventListener('webglcontextlost', () => page.classList.add('dark'));
+  canvas.addEventListener('webglcontextrestored', () => {
+    scenery.stage.paint();
+    sharp = false;
+    page.classList.remove('dark');
+  });
+
   const toggle = $<HTMLButtonElement>('.sound');
   toggle.addEventListener('click', () => {
     sound.on = !sound.on;
     toggle.textContent = sound.on ? 'Sound on' : 'Sound off';
-    toggle.ariaPressed = String(sound.on);
   });
 
   for (const first of ['pointerdown', 'keydown']) {

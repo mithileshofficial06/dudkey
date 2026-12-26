@@ -58,10 +58,19 @@ export class Stage {
       minFilter: THREE.LinearMipmapLinearFilter,
     });
     motel.ground.uniforms.uMirror.value = this.#mirror.texture;
+    this.paint();
+  }
+
+  /**
+   * Draws the patterns of asphalt and clouds. They exist only on the graphics card, so they have
+   * to be drawn again if it has lost everything. three.js brings back the rest.
+   */
+  paint(): void {
+    const { switches } = this.motel;
     const { noise, grit, clouds } = makePatterns(this.renderer);
-    motel.switches.uNoise.value = noise;
-    motel.switches.uGrit.value = grit;
-    motel.switches.uClouds.value = clouds;
+    switches.uNoise.value = noise;
+    switches.uGrit.value = grit;
+    switches.uClouds.value = clouds;
   }
 
   /** Teaches the graphics card everything before the curtain goes up. */

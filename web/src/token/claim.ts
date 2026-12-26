@@ -7,7 +7,7 @@ import { investigate } from '../../../src/proof.ts';
 import { must } from '../../../src/rooms.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
-import { el } from '../parts.ts';
+import { el, release } from '../parts.ts';
 import type { Job } from './locksmith.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
@@ -72,7 +72,7 @@ function button(
       again();
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
-      press.disabled = false;
+      release(press);
     }
   };
   return el('div', {}, el('p', { className: 'choices' }, words, press), place, said);

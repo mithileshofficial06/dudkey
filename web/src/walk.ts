@@ -162,7 +162,7 @@ export class Walk {
         ArrowLeft: -1,
         ArrowUp: -1,
         PageUp: -1,
-        ...(!target.matches('button, a') && { ' ': event.shiftKey ? -1 : 1 }),
+        ...(!target.matches('button, a, summary') && { ' ': event.shiftKey ? -1 : 1 }),
       };
       if (event.key === 'Home') this.go('sign');
       else if (event.key === 'End') this.go('road');

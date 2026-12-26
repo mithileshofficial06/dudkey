@@ -14,7 +14,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
-import { ATTACKS, type Attack, attempt, byNewKey, sameFor } from './attacks.ts';
+import { ATTACKS, type Attack, attempt, byNewKey, byThief, sameFor } from './attacks.ts';
 import { decideAbout } from './decide.ts';
 import { find, inWords } from './find.ts';
 import {
@@ -136,7 +136,9 @@ for (const name of NAMES) {
 type Row = Pick<Attack, 'id' | 'by' | 'what'> & { answers: Partial<Record<Name, Answer>> };
 /** The new key that seals the third token. It gets its turn as well. */
 const locksmith = Keypair.random();
-const everything = [...ATTACKS, ...byNewKey(locksmith)];
+/** Somebody with a copy of its master key adds this one, right before the old keys go off. */
+const slippedIn = Keypair.random();
+const everything = [...ATTACKS, ...byNewKey(locksmith), ...byThief(slippedIn)];
 const rows = new Map(
   everything.map(({ id, by, what }): [string, Row] => [id, { id, by, what, answers: {} }]),
 );
@@ -234,6 +236,12 @@ if (leftovers.ways.length !== 2) throw new Error('BYBOOK should have two leftove
 say('\nSEALED is sealed:');
 const tell = (step: string, what: string, answer: Answer) =>
   say(`  ${step.padEnd(5)}  ${what.padEnd(46)}${note(`SEALED: ${what}`, answer)}`);
+/** Paid by the thief, so the next transaction of the issuer is still good. */
+const strike = async () => {
+  const signer = { ed25519PublicKey: slippedIn.publicKey(), weight: 1 };
+  const add = Operation.setOptions({ source: issuerOf(rooms.SEALED.token), signer });
+  return must('thief', await net.send(guests[2]![1]!, [add], [rooms.SEALED.master]));
+};
 for await (const step of seal(net, rooms.SEALED.token, {
   keys: [rooms.SEALED.master],
   fresh: locksmith,
@@ -244,12 +252,18 @@ for await (const step of seal(net, rooms.SEALED.token, {
     case 'find':
       say(`  find   ${step.ways.length} ways to make more`);
       for (const way of step.ways) say(`         ${inWords(way)}`);
+      // The seal has looked, and has not changed anything yet. Nobody could strike later.
+      tell('thief', 'adds a key, with a copy of the master key', await strike());
       break;
     case 'swap':
       tell('swap', 'old keys off, a new one on, offers cancelled', step.answer);
       break;
     case 'clean':
-      for (const answer of step.answers) tell('clean', 'an allowance set to zero', answer);
+      for (const [at, answer] of step.answers.entries()) {
+        const isKey = step.closed[at]!.way === 'sign';
+        tell('clean', isKey ? 'the key of the thief is off' : 'an allowance set to zero', answer);
+      }
+      if (!step.closed.some(({ way }) => way === 'sign')) wrong.push('SEALED: no thief was seen');
       break;
     case 'pot':
       tell('pot', `${fromUnits(REWARD)} XLM for whoever still gets in`, step.answer);

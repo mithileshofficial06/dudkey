@@ -97,10 +97,10 @@ input {
 }
 .arrow:hover {
   padding-right: calc(var(--tip) + 1.35em);
-  background: #d65a3c;
+  background: #b54129;
 }
 .arrow:active {
-  background: #a93d26;
+  background: #98351f;
 }
 .arrow:focus-visible {
   outline: none;

@@ -94,9 +94,11 @@ neither. What it shows is whether anybody can still make more, and that is what 
 **Find** reads any token on mainnet or testnet, and says so when it cannot be sure.
 
 **Seal** works in an order that a stolen key cannot disturb. Its first transaction turns every
-old key off and one new key on, which has never been anywhere else. From here on nobody can add
-anything back. The new key ends the allowances and offers that are left, fills the pot, and
-turns itself off. The spare XLM goes home in the same transaction.
+old key off and one new key on, which has never been anywhere else. A thief may have added a key
+right before that, so the new one looks again and throws out whoever is left. Once it is alone,
+nobody can add anything back, and not before that does any money move. If the thief has made new
+units in that moment, the seal stops and says so. Otherwise it ends the allowances and offers that
+are left, fills the pot, and turns itself off. The spare XLM goes home in the same transaction.
 
 **The pot** pays the first who proves the promise false. A Stellar contract cannot read how
 many units of a classic token exist. So it asks for one of four things that it can see, and each
@@ -104,10 +106,10 @@ of them has won pots on testnet:
 
 | Proof       | What has to happen in front of the contract                           | Seen on testnet                                                                                                                                                                                                                                                          |
 | ----------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/bf4f0f36a8819083e34bb606347b559c487625b2cdc4cd7f530652958d6c6464)                                                                                                                                       |
-| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/fcf5aab05ffa7fb977534250111921bc6ca00f8e43892300942e4b44c07f05a8)                                                                                                                                      |
-| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/6138f1fa11626359bd75f8d7ef33ffc5f5452b209239b777da45a501f26dea74)                                                                                                                                           |
-| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/eb9208ce2dcd3315a572407e6c75f00473183b8ef9ab87cc507700ec32d52280), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
+| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/a5ca884c9c7b5a5a7309e5e0e54e5f50bb8c13f0316cede4a9ca4619172c3b94)                                                                                                                                       |
+| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/c4297f75071aab942fc24137c9c292284200c97705588596d49df2d5488fd82f)                                                                                                                                      |
+| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/aa7b10789b789a7d23756fb29f2a7a6bfbc8c5dd4f4003f290253955e39a9ea1)                                                                                                                                           |
+| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/56659fb008cca67b88bb7ea101aede1bf34ab6d860d1d2e2225a22991ac44598), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
 
 If nobody can show one, the money goes back after the end date. The contract has no owner, no
 upgrade and no pause.
@@ -119,11 +121,11 @@ that they have looked too, and believe it. The page, the badge and `find` keep t
 BYBOOK, a token that was locked the usual way. Each paid 50 XLM and had the units at once. 10 XLM
 went to the seller, and 40 stayed with the contract. Then an old partner came with an allowance
 and took the pot. That one proof was enough for all three: they got their 40 XLM back
-([one](https://stellar.expert/explorer/testnet/tx/3c19aad480c90c79e202c109f4f2388ca86b73e1dc21974bed9f00728ef58b08),
-[two](https://stellar.expert/explorer/testnet/tx/95d93ddba364ec3321224f2193a3219a1f94408f826086baa898c14cefb0e65b),
-[three](https://stellar.expert/explorer/testnet/tx/a615fb0fd1c3ae6e6bb35d0aebd539e7bb84738921c64368d0d165f9925e878f)). The promise of
+([one](https://stellar.expert/explorer/testnet/tx/0b50b73c592fbc4645e0da5b499f06082fb2a90fbb354d1374ada2dd475d0406),
+[two](https://stellar.expert/explorer/testnet/tx/316c2611ad0a0ac6c7cd706049a54cca6a4573647d27bb02be163eec8ad2256d),
+[three](https://stellar.expert/explorer/testnet/tx/badc35a129167d88182832ce12669afab4ce17ea1687660e32f95557cb18aa55)). The promise of
 SEALED held, so there
-[the seller got the rest](https://stellar.expert/explorer/testnet/tx/a50bd817700757f48c9c5f44c71c5d394ba5cf4455d9dd017b4519602c26ed75).
+[the seller got the rest](https://stellar.expert/explorer/testnet/tx/b5ac58cebb759a021c8ff26ba75244d4a4f56e36b3170a1125b131545c63775d).
 
 ### What it costs
 
@@ -198,12 +200,12 @@ tries everything we know on each of them, with real transactions, and keeps all 
 
 |                        | OPENED, not locked                 | BYBOOK, locked the usual way             | SEALED                                         |
 | ---------------------- | ---------------------------------- | ---------------------------------------- | ---------------------------------------------- |
-| Attacks that work      | 30 of 33                           | **4 of 33**                              | **0 of 36**                                    |
+| Attacks that work      | 30 of 33                           | **4 of 33**                              | **0 of 39**                                    |
 | The 100 XLM in the pot |                                    | taken with an old allowance              | still there                                    |
 | Bought with a warranty | refused, because its pot is broken | three buyers get 40 of their 50 XLM back | the promise held, and the seller gets the rest |
 
-Three attacks fail even on OPENED. The three more on SEALED use a copy of the last key. A fourth
-token, BACKED, was locked before it had a pot. There an exchange puts 50 XLM of its own on it, and
+Three attacks fail even on OPENED. Six more are for SEALED alone: three with a copy of the last
+key, and three with a key that a thief adds in the middle of the seal. A fourth token, BACKED, was locked before it had a pot. There an exchange puts 50 XLM of its own on it, and
 that is enough for a warranty. The run stops with an error if any answer is not the expected one.
 This is [the last run we kept](evidence/testnet-run.md). GitHub
 [repeats it every day](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)

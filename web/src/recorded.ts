@@ -8,16 +8,17 @@ import runFile from '../../evidence/testnet-run.json?url';
 import { toUnits } from '../../src/amount.ts';
 import { TESTNET, sleep } from '../../src/network.ts';
 import { ON_SALE, SUPPLY } from '../../src/rooms.ts';
-import type {
-  Bought,
-  CheckIn,
-  Entry,
-  Item,
-  Outcome,
-  RoomNumber,
-  SealStep,
-  Settled,
-  Visit,
+import {
+  type Bought,
+  type CheckIn,
+  type Entry,
+  type Item,
+  type Outcome,
+  type RoomNumber,
+  type SealStep,
+  type Settled,
+  TRIED,
+  type Visit,
 } from './visit.ts';
 
 type Name = 'BYBOOK' | 'SEALED';
@@ -39,7 +40,7 @@ interface Run {
 const NAMES: Record<RoomNumber, Name> = { '101': 'BYBOOK', '102': 'SEALED' };
 
 /** What was tried on that day with each thing on the rail. */
-const TRIED: Record<Item, string> = {
+const ATTACKS: Record<Item, string> = {
   master: 'claim-master',
   coSigner: 'claim-co-signer',
   letter: 'signed-before',
@@ -57,9 +58,14 @@ export class Recorded implements Visit {
   readonly #note: (entry: Entry) => void;
   readonly #supply: Record<RoomNumber, bigint> = { '101': SUPPLY, '102': SUPPLY };
   #taken = false;
+  /** Whether more than a million BYBOOK exist by now. */
+  #broken = false;
+  #bought = false;
 
   static async load(note: (entry: Entry) => void): Promise<Recorded> {
-    return new Recorded(await (await fetch(runFile)).json(), note);
+    const answer = await fetch(runFile);
+    if (!answer.ok) throw new Error(`The recorded run is not there: ${answer.status}`);
+    return new Recorded(await answer.json(), note);
   }
 
   private constructor(run: Run, note: (entry: Entry) => void) {
@@ -88,6 +94,9 @@ export class Recorded implements Visit {
 
   async buy(): Promise<Bought> {
     await sleep(1200);
+    // The contract on the ledger does the same.
+    if (this.#broken) throw new Error('The promise is broken, so the contract sells none');
+    this.#bought = true;
     return { link: this.#find('BYBOOK: bought'), left: 30 * 60 };
   }
 
@@ -109,19 +118,22 @@ export class Recorded implements Visit {
   async try(room: RoomNumber, item: Item): Promise<Outcome> {
     await sleep(1100);
     const name = NAMES[room];
-    const { answers } = this.#run.attacks.find(({ id }) => id === TRIED[item])!;
+    const { answers } = this.#run.attacks.find(({ id }) => id === ATTACKS[item])!;
     const { ok, said, hash } = answers[name]!;
     const made = !ok ? 0n : item === 'coin' ? toUnits(ON_SALE) : 1n;
     this.#supply[room] += made;
+    this.#broken ||= ok && room === '101';
     // On that day the partner was the one who took the pot.
     const potTaken = ok && item === 'partner' && !this.#taken;
     this.#taken ||= potTaken;
-    this.#note({ what: `${name}: ${item}`, ok, ...(hash && { link: link(hash) }) });
+    this.#note({ what: `${name}: ${TRIED[item]}`, ok, ...(hash && { link: link(hash) }) });
     return { works: ok, said, ...(hash && { link: link(hash) }), made, potTaken };
   }
 
-  async settle(room: RoomNumber): Promise<Settled> {
+  async settle(room: RoomNumber): Promise<Settled | undefined> {
     await sleep(1200);
+    // In 102 somebody else buys some.
+    if (room === '101' && !this.#bought) return undefined;
     const held = room === '102';
     return { held, link: this.#find(`${NAMES[room]}: the promise`) };
   }

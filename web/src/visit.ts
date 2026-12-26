@@ -3,6 +3,16 @@
 export type RoomNumber = '101' | '102';
 export type Item = 'master' | 'coSigner' | 'letter' | 'partner' | 'coin' | 'locksmith';
 
+/** What stands on the receipt after somebody has tried one of these. */
+export const TRIED: Record<Item, string> = {
+  master: 'master key tried',
+  coSigner: 'second signer tried',
+  letter: 'old payment sent',
+  partner: 'old partner tried',
+  coin: 'old offer tried',
+  locksmith: 'copy of the last key tried',
+};
+
 /** One transaction, for the list at the end. */
 export interface Entry {
   what: string;
@@ -46,6 +56,9 @@ export interface SealStep {
   count?: number;
   link?: string;
 }
+
+/** Asking again would not help: there is no such token. */
+export class NoToken extends Error {}
 
 export interface Visit {
   /** Set if none of this happens now: the day on which it did. */

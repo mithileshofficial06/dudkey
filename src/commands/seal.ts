@@ -8,7 +8,15 @@ import { type Findings, find, fullWeight, siblings, supplyOf, workingSigners } f
 import { lootOf } from '../market.ts';
 import type { Answer } from '../network.ts';
 import { type Done, type Plan, endOf, optionsOf } from '../plan.ts';
-import { canPay, canReceive, fillPot, ownsNothing, seal } from '../seal.ts';
+import {
+  type Leftover,
+  canPay,
+  canReceive,
+  fillPot,
+  isSwapped,
+  ownsNothing,
+  seal,
+} from '../seal.ts';
 import { issuerOf, parseAddress } from '../token.ts';
 import { address, keysFor, sure, want, whoPays, wholeNumber } from './ask.ts';
 import { testnet } from './nets.ts';
@@ -36,7 +44,7 @@ export async function sealToken(token: Asset): Promise<void> {
   // the same command goes on from there, with the same terms.
   const fresh = before?.fresh ?? Keypair.random().secret();
   const signers = workingSigners(account);
-  const resumed = signers.every(({ key }) => key === Keypair.fromSecret(fresh).publicKey());
+  const resumed = isSwapped(signers, Keypair.fromSecret(fresh).publicKey());
   const agreed = resumed ? before : undefined;
   say();
   const done: Done[] = agreed?.done ?? [];
@@ -142,8 +150,7 @@ export async function sealToken(token: Asset): Promise<void> {
     if (step.step === 'clean') {
       if (resumed) await keep(file, { ...plan, done }, true);
       for (const [at, answer] of step.answers.entries()) {
-        const offers = step.closed[at]?.way === 'offer';
-        await write(offers ? 'offers cancelled' : 'allowance ended', answer);
+        await write(CLEANED[step.closed[at]!.way], answer);
       }
     }
     if (step.step === 'pot') {
@@ -160,6 +167,13 @@ export async function sealToken(token: Asset): Promise<void> {
     if (step.step === 'check') listWays(step.findings);
   }
 }
+
+/** What the new key has ended. */
+const CLEANED: Record<Leftover['way'], string> = {
+  sign: 'keys off that somebody had just added',
+  allowance: 'allowance ended',
+  offer: 'offers cancelled',
+};
 
 const show = ({ what, transaction }: Done) =>
   say(`  ${what.padEnd(48)}${transaction ? testnet.link('tx', transaction) : ''}`);

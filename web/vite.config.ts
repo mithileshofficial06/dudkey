@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { type Plugin, defineConfig } from 'vite';
 import { MAINNET, TESTNET } from '../src/network.ts';
 
-const here = (path: string) => new URL(path, import.meta.url);
+const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 /** The last scan of mainnet, as a file that anybody can load. */
 const census: Plugin = {
@@ -59,10 +60,10 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     rolldownOptions: {
       input: {
-        motel: 'web/index.html',
-        token: 'web/token/index.html',
-        badge: 'web/badge/index.html',
-        dudkey: 'web/src/dudkey.ts',
+        motel: here('./index.html'),
+        token: here('./token/index.html'),
+        badge: here('./badge/index.html'),
+        dudkey: here('./src/dudkey.ts'),
       },
       // Others load dudkey.js by its name, and need what it exports.
       preserveEntrySignatures: 'allow-extension',

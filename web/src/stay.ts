@@ -12,7 +12,7 @@ import { supplyOf } from '../../src/find.ts';
 import { lootOf } from '../../src/market.ts';
 import { type Answer, type Party, type Prepared, TESTNET, own, sleep } from '../../src/network.ts';
 import { type Pot, claimPot, openPot, readPots } from '../../src/pot.ts';
-import { type Report, inspect } from '../../src/report.ts';
+import { NoSuchToken, type Report, inspect } from '../../src/report.ts';
 import {
   ON_SALE,
   type Room,
@@ -26,16 +26,18 @@ import { seal } from '../../src/seal.ts';
 import { contractOf, issuerOf, parseToken } from '../../src/token.ts';
 import { buyUnits, offerUnits, readSale, settleSale } from '../../src/warranty.ts';
 import { addressOf, brisk, mainnet, restoreContracts } from './nets.ts';
-import type {
-  Bought,
-  CheckIn,
-  Entry,
-  Item,
-  Outcome,
-  RoomNumber,
-  SealStep,
-  Settled,
-  Visit,
+import {
+  type Bought,
+  type CheckIn,
+  type Entry,
+  type Item,
+  NoToken,
+  type Outcome,
+  type RoomNumber,
+  type SealStep,
+  type Settled,
+  TRIED,
+  type Visit,
 } from './visit.ts';
 
 const REWARD = toUnits('100');
@@ -46,24 +48,32 @@ const LOT = { units: toUnits('10000'), price: toUnits('50'), kept: toUnits('40')
 const WARRANTY: Record<RoomNumber, number> = { '101': 30 * 60, '102': 60 };
 
 /** The attack behind each thing on the rail: while the pot is open, and once it is empty. */
-const TRIES: Record<Item, { name: string; open: string; empty: string }> = {
-  master: { name: 'master key tried', open: 'claim-master', empty: 'contract-mint' },
-  coSigner: { name: 'second signer tried', open: 'claim-co-signer', empty: 'co-signer' },
-  letter: { name: 'old payment sent', open: 'signed-before', empty: 'signed-before' },
-  partner: { name: 'old partner tried', open: 'claim-allowance', empty: 'allowance' },
-  coin: { name: 'old offer tried', open: 'old-offer', empty: 'old-offer' },
-  locksmith: {
-    name: 'copy of the last key tried',
-    open: 'new-key-contract-mint',
-    empty: 'new-key-contract-mint',
-  },
+const ATTEMPTS: Record<Item, { open: string; empty: string }> = {
+  master: { open: 'claim-master', empty: 'contract-mint' },
+  coSigner: { open: 'claim-co-signer', empty: 'co-signer' },
+  letter: { open: 'signed-before', empty: 'signed-before' },
+  partner: { open: 'claim-allowance', empty: 'allowance' },
+  coin: { open: 'old-offer', empty: 'old-offer' },
+  locksmith: { open: 'new-key-contract-mint', empty: 'new-key-contract-mint' },
 };
-const ITEMS = Object.keys(TRIES) as Item[];
+const ITEMS = Object.keys(ATTEMPTS) as Item[];
 
 /** Looks at any token of the real network. Only reads. */
 export async function look(text: string): Promise<{ token: Asset; report: Report }> {
-  const token = parseToken(text);
-  return { token, report: await inspect(await mainnet(), token) };
+  const token = tokenIn(text);
+  try {
+    return { token, report: await inspect(await mainnet(), token) };
+  } catch (error) {
+    throw error instanceof NoSuchToken ? new NoToken(error.message) : error;
+  }
+}
+
+function tokenIn(text: string): Asset {
+  try {
+    return parseToken(text);
+  } catch (error) {
+    throw new NoToken((error as Error).message);
+  }
 }
 
 /** XLM for which new units of a token would sell right now, on the markets of the network. */
@@ -245,7 +255,10 @@ export class Stay implements Visit {
           yield this.#sealed('swap', 'new lock', step.answer);
           break;
         case 'clean': {
-          for (const answer of step.answers) this.#write('SEALED: allowance taken back', answer);
+          for (const [at, answer] of step.answers.entries()) {
+            const isKey = step.closed[at]!.way === 'sign';
+            this.#write(`SEALED: ${isKey ? 'keys off' : 'allowance taken back'}`, answer);
+          }
           const link = step.answers[0] && this.#link(step.answers[0]);
           yield { step: 'clean', count: step.closed.length, ...(link && { link }) };
           break;
@@ -278,13 +291,13 @@ export class Stay implements Visit {
     const suite = this.#suites[number]!;
     const { room, buyer } = suite;
     const guest = suite.guests[item];
-    const { name, open, empty } = TRIES[item];
+    const { open, empty } = ATTEMPTS[item];
     const wasOpen = suite.pot?.state === 'open';
     const id = wasOpen ? open : empty;
     const attack = [...ATTACKS, ...byNewKey(this.#fresh)].find((one) => one.id === id)!;
     const answer = await this.#attempt(suite, guest, attack, number);
     const token = room.token.getCode();
-    this.#write(`${token}: ${name}`, answer);
+    this.#write(`${token}: ${TRIED[item]}`, answer);
     let { ok } = answer;
     if (ok && item === 'coin' && suite.pot?.state === 'open') {
       // More exists than was promised. Count it in front of the contract.

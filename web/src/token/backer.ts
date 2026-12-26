@@ -7,7 +7,7 @@ import { endOf } from '../../../src/plan.ts';
 import { canReceive, fillPot } from '../../../src/seal.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
-import { el, sorry } from '../parts.ts';
+import { el, release, sorry } from '../parts.ts';
 import { type Job, field, howMany, mayMissSome, stay, unitsIn } from './locksmith.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
@@ -47,7 +47,7 @@ export function bet({ net, token, report, again }: Job): HTMLElement {
     el('p', { className: 'choices' }, byWallet, byTap),
   );
 
-  const pay = async (find: () => Promise<Party>) => {
+  const pay = async (pressed: HTMLButtonElement, find: () => Promise<Party>) => {
     byWallet.disabled = byTap.disabled = true;
     place.replaceChildren(el('p', { className: 'small', role: 'status' }, 'One moment.'));
     try {
@@ -72,17 +72,18 @@ export function bet({ net, token, report, again }: Job): HTMLElement {
     } catch (error) {
       place.replaceChildren(el('ul', { className: 'log' }, sorry(error, '')));
       byWallet.disabled = byTap.disabled = false;
+      release(pressed);
     }
   };
   form.onsubmit = (event) => {
     event.preventDefault();
-    void pay(async () => {
+    void pay(byWallet, async () => {
       const address = await wallet.connect(net);
       const what = `You pay ${pretty(toUnits(xlm.input.value))} XLM into the pot.`;
       return { address, keys: [], ask: askIn(place, net, what) };
     });
   };
   // Somebody without a wallet can try it too. The page makes an account and forgets it.
-  byTap.onclick = () => void pay(() => newcomer(net));
+  byTap.onclick = () => void pay(byTap, () => newcomer(net));
   return el('div', {}, form, place);
 }

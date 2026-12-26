@@ -27,7 +27,7 @@ import { approve, contractOf, issuerOf, transferFrom } from './token.ts';
 
 export interface Attack {
   id: string;
-  by: 'master key' | 'co-signer' | 'old partner' | 'anybody' | 'new key';
+  by: 'master key' | 'co-signer' | 'old partner' | 'anybody' | 'new key' | 'slipped in';
   what: string;
   /** What to send. `pots` is how many pots the token has. */
   act(net: Net, room: Room, me: Party, pots: number): Action;
@@ -417,12 +417,20 @@ export const ATTACKS: Attack[] = [
 ];
 
 /** What the new key of the seal can still do after the lock. */
-export function byNewKey(fresh: Keypair): Attack[] {
-  return ['payment', 'add-signer', 'contract-mint'].map((id) => {
+export const byNewKey = (fresh: Keypair): Attack[] =>
+  withKey(fresh, 'new key', 'new-key', ['payment', 'add-signer', 'contract-mint']);
+
+/** What a key can still do that a thief has added with the master key, right before the swap. */
+export const byThief = (added: Keypair): Attack[] =>
+  withKey(added, 'slipped in', 'thief', ['payment', 'contract-mint', 'claim-master']);
+
+/** Some of the attacks with the master key, tried with another one. */
+function withKey(key: Keypair, by: Attack['by'], prefix: string, ids: string[]): Attack[] {
+  return ids.map((id) => {
     const attack = ATTACKS.find((one) => one.id === id)!;
     const act: Attack['act'] = (net, room, me, pots) =>
-      attack.act(net, { ...room, master: fresh }, me, pots);
-    return { ...attack, id: `new-key-${id}`, by: 'new key', act };
+      attack.act(net, { ...room, master: key }, me, pots);
+    return { ...attack, id: `${prefix}-${id}`, by, act };
   });
 }
 

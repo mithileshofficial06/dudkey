@@ -207,7 +207,7 @@ main {
   padding-top: 0.24em;
   text-align: right;
   font:
-    400 0.68em / 1.25 'Dudkey Engraved Wide',
+    400 0.7em / 1.25 'Dudkey Engraved Wide',
     'Dudkey Engraved',
     sans-serif;
   text-transform: uppercase;
@@ -276,7 +276,7 @@ main {
   display: flex;
   gap: 0.55em;
   align-items: baseline;
-  color: #7a6d55;
+  color: #5b5140;
 }
 .ticks li::before {
   content: '';
@@ -411,7 +411,9 @@ main {
   clip-path: inset(50%);
 }
 .plain {
-  padding: 0;
+  /* Room for a finger, without moving anything. */
+  padding: 0.35em 0;
+  margin-block: -0.35em;
   border: 0;
   background: none;
   font: inherit;
@@ -582,6 +584,12 @@ button.thing {
   line-height: 1.24;
   color: var(--deep);
 }
+/* A finger needs more room than the word takes. */
+.rail > div > a::after {
+  content: '';
+  position: absolute;
+  inset: -0.55em -1em -0.45em;
+}
 .rail > .works > a {
   color: #fff6e4;
 }
@@ -695,7 +703,7 @@ button.thing:focus-visible .name {
   text-overflow: ellipsis;
 }
 #look input::placeholder {
-  color: #7d705a;
+  color: #675b47;
   opacity: 1;
 }
 #look input:focus-visible {
@@ -716,6 +724,7 @@ button.thing:focus-visible .name {
     400 1.12em / 1.1 'League Gothic',
     sans-serif;
   letter-spacing: 0.04em;
+  min-height: 26px;
   cursor: pointer;
 }
 .examples button:hover,
@@ -728,7 +737,7 @@ button.thing:focus-visible .name {
 /* ---- The road ---- */
 
 #proved .row.open dd {
-  color: #6d614c;
+  color: #5b5140;
 }
 #slip-road .rows {
   flex: none;
@@ -896,7 +905,7 @@ button.thing:focus-visible .name {
   font:
     400 1.04em / 1 'League Gothic',
     sans-serif;
-  color: #6d614c;
+  color: #574c39;
   background: #d8c9a4;
 }
 [aria-current] > .marks .now {
@@ -1039,7 +1048,7 @@ html:not(.arriving) .curtain {
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
   :root {
     --slip: 46vw;
-    --slip-high: calc(100vh - 4.6em);
+    --slip-high: calc(100vh - 5.4em);
     --foot: 6px;
   }
   .signs {
@@ -1072,15 +1081,17 @@ html:not(.arriving) .curtain {
     --foot: 0px;
     --rail: clamp(84px, 16svh, 190px);
     --sky: 50vw;
+    /* The floor plan and the button beside it take the whole width of a small phone. */
+    --plate: min(var(--text) * 0.72, 2.85vw);
     /* Where the floor plan ends. */
-    --plan: calc(var(--text) * 3.24 + 4px);
+    --plan: calc(var(--plate) * 5.4 + 4px);
   }
   /* A real token has more to tell than ours. */
   #stop-103 {
     --slip-high: clamp(17.5em, 52svh, 28em);
   }
   .plate {
-    font-size: 0.6em;
+    font-size: var(--plate);
     left: 10px;
   }
   .plan a {
@@ -1110,7 +1121,7 @@ html:not(.arriving) .curtain {
     font-size: 10.43vw;
   }
   .slip {
-    --margin: 5.2em;
+    --margin: 5.9em;
     filter: drop-shadow(0 -6px 12px rgb(6 12 13 / 0.4));
   }
   .paper {
@@ -1136,7 +1147,7 @@ html:not(.arriving) .curtain {
     padding: 0.32em 0;
   }
   .rows dt {
-    font-size: 0.56em;
+    font-size: 0.64em;
     letter-spacing: 0;
     padding-top: 0.5em;
   }
@@ -1168,6 +1179,11 @@ html:not(.arriving) .curtain {
   .bell {
     width: 60%;
   }
+}
+
+/* ---- Little room on the billboard: one sheet stays, the others go on the slip ---- */
+
+@media (max-aspect-ratio: 1/1), (max-height: 480px) {
   .billboard {
     display: block;
     padding: 0.55em 1em 0.3em;
@@ -1196,6 +1212,56 @@ html:not(.arriving) .curtain {
   .paper > .sheet h3 {
     font-size: 1.7em;
     color: var(--coral-ink);
+  }
+  #slip-road #covered {
+    margin: 1.1em 0 0 calc(var(--margin) + 0.75em);
+    font-size: 0.94em;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .plate {
+    font-size: 0.84em;
+  }
+  .billboard {
+    font-size: calc(var(--board-w) / 32);
+  }
+}
+
+/* ---- While the graphics card has lost the picture: the words can still be read ---- */
+
+.dark .hung {
+  inset: 8vh var(--edge) auto calc(var(--edge) * 1.7 + var(--slip));
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  text-wrap: balance;
+  font:
+    400 9vh / 1.04 'League Gothic',
+    sans-serif;
+  text-align: center;
+  text-transform: uppercase;
+}
+.dark .billboard {
+  background: var(--paper);
+}
+@media (max-aspect-ratio: 1/1) {
+  .dark .hung {
+    inset: var(--plan) 10px auto;
+    font-size: 10.43vw;
+  }
+}
+
+/* ---- Fingers ---- */
+
+@media (pointer: coarse) {
+  /* Safari enlarges the whole page for a field with smaller letters. */
+  #look input {
+    font-size: max(16px, 1em);
+  }
+  .examples button {
+    padding-inline: 0.38em;
+    min-height: 32px;
   }
 }
 
