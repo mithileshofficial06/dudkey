@@ -26,7 +26,7 @@ import {
 } from '../../../src/warranty.ts';
 import { bar } from '../bars.ts';
 import { TEST, newcomer } from '../nets.ts';
-import { $, away, copied, el, waiting } from '../parts.ts';
+import { $, away, copied, el, hold, rewrite, waiting } from '../parts.ts';
 import { receiptAt } from '../places.ts';
 import * as drawer from '../token/drawer.ts';
 import { paint, say, show } from '../token/photo.ts';
@@ -106,7 +106,8 @@ function tell(deal: Deal): void {
   document.title = `${headline[stand]} Dudkey`;
   const taken = pot.state === 'broken';
   show({ ajar: taken || report.ways.length > 0, money: pot.state === 'open', neon: neon(taken) });
-  register.replaceChildren(
+  rewrite(
+    register,
     ...(stand === 'for sale' ? [] : [standRow(deal, stand)]),
     dealRow(sale, token),
     ...(stand === 'for sale' ? [buyRow(deal)] : []),
@@ -237,7 +238,7 @@ function buyRow(deal: Deal): HTMLElement {
     'Buy with free test money',
   );
   const buy = async (find: () => Promise<Party>) => {
-    byWallet.disabled = byTap.disabled = true;
+    const free = hold(byWallet, byTap);
     said.textContent = 'One moment.';
     try {
       if (against.length > 0 && !known.checked) throw new Error('Tick the box first');
@@ -252,7 +253,7 @@ function buyRow(deal: Deal): HTMLElement {
       await open(number);
     } catch (error) {
       said.textContent = `${(error as Error).message}. Nothing was paid.`;
-      byWallet.disabled = byTap.disabled = false;
+      free();
     }
   };
   byWallet.onclick = () =>
@@ -406,7 +407,8 @@ async function over(number: number): Promise<void> {
     : 'Either there never was one with this number, or it ended more than a week ago, and the ' +
       'network keeps no longer list than that. We do not guess what became of it. If you have the ' +
       'number of a transaction, its receipt still says who got how much.';
-  register.replaceChildren(
+  rewrite(
+    register,
     row('The deal', el('p', {}, words)),
     ...(last ? [storyRow(story)] : []),
     searchRow('Another'),
@@ -419,7 +421,8 @@ function failed(error: unknown, again: () => void): void {
   say('Nobody could look.');
   const button = el('button', { className: 'arrow', type: 'button' }, 'Look again');
   button.onclick = again;
-  register.replaceChildren(
+  rewrite(
+    register,
     row('Sorry', lead(`${(error as Error).message}.`), el('p', { className: 'choices' }, button)),
     searchRow('Another'),
   );
@@ -435,13 +438,13 @@ function act(
   const said = el('p', { className: 'small', role: 'status' });
   const press = el('button', { className: 'arrow quiet', type: 'button' }, name);
   press.onclick = async () => {
-    press.disabled = true;
+    const free = hold(press);
     said.textContent = 'One moment.';
     try {
       await task(place);
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
-      press.disabled = false;
+      free();
     }
   };
   return el('div', {}, el('p', { className: 'choices' }, words, press), place, said);

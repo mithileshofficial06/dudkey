@@ -7,7 +7,8 @@ import { type Pot, stands } from '../../../src/pot.ts';
 import { NoSuchToken, type Report, byContract, inspect } from '../../../src/report.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { addressOf, asked, netOf } from '../nets.ts';
-import { $, away, el, waiting } from '../parts.ts';
+import { $, away, el, rewrite, waiting } from '../parts.ts';
+import { REPO } from '../places.ts';
 import { bet } from './backer.ts';
 import { actionFor } from './claim.ts';
 import { decisionRow } from './decision.ts';
@@ -19,7 +20,6 @@ import { sellerFor } from './seller.ts';
 import { shareRow } from './share.ts';
 
 const register = $('#register');
-const REPO = 'https://github.com/mithileshofficial06/dudkey';
 
 const { text, network, spenders, ...wish } = asked();
 let { days } = wish;
@@ -60,7 +60,8 @@ function nothing(words: string, error: unknown, again?: () => void): void {
   say(words);
   const button = el('button', { className: 'arrow', type: 'button' }, 'Look again');
   if (again) button.onclick = again;
-  register.replaceChildren(
+  rewrite(
+    register,
     row(
       'Sorry',
       el('p', { className: 'lead' }, `${(error as Error).message}.`),
@@ -112,7 +113,8 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
     share = next;
   };
   const seller = sellerFor(job);
-  register.replaceChildren(
+  rewrite(
+    register,
     tokenRow(net, report),
     supplyRow(report),
     keysRow(net, report, lookFor, suspects),

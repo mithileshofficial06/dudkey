@@ -8,7 +8,7 @@ import type { Party } from '../../../src/network.ts';
 import { DAY } from '../../../src/plan.ts';
 import { type Report, inspect } from '../../../src/report.ts';
 import { offerUnits, potFor, timeInWords, whyNot } from '../../../src/warranty.ts';
-import { el, sorry } from '../parts.ts';
+import { el, hold, sorry } from '../parts.ts';
 import { saleAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { type Job, field, unitsIn } from './locksmith.ts';
@@ -77,7 +77,7 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
   );
 
   const sell = async (find: (what: string) => Promise<Party>) => {
-    byWallet.disabled = byPage.disabled = true;
+    const free = hold(byWallet, byPage);
     place.replaceChildren(el('p', { className: 'small', role: 'status' }, 'One moment.'));
     try {
       if (!report.complete && !risk.checked) {
@@ -104,7 +104,7 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
       location.href = saleAt(Number(answer.value));
     } catch (error) {
       place.replaceChildren(el('ul', { className: 'log' }, sorry(error, 'Nothing was sold.')));
-      byWallet.disabled = byPage.disabled = false;
+      free();
     }
   };
   form.onsubmit = (event) => {

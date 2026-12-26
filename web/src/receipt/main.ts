@@ -138,6 +138,7 @@ function tell(net: Net, receipt: Receipt & { gone?: boolean }): void {
         ', which is not ours',
       ),
       copied('The transaction', transaction),
+      copied('Everybody who is in here, with the whole address', everybody(receipt)),
     ),
     row(
       'Take it along',
@@ -176,6 +177,18 @@ function moved(net: Net, receipt: Receipt, { amount, asset, from, to }: Move): H
       '.',
     ),
   );
+}
+
+/** The short addresses are for reading. These are for taking along, also where nothing can hover. */
+function everybody(receipt: Receipt): string {
+  const { moves, fee, contract } = receipt;
+  const all = [contract?.address, ...moves.flatMap(({ from, to }) => [from, to]), fee.payer];
+  return [...new Set(all.filter((id) => id !== undefined))]
+    .map((id) => {
+      const role = roleOf(receipt, id);
+      return role ? `${role}: ${id}` : id;
+    })
+    .join('\n');
 }
 
 /** Who it is, if we know that, with the address behind it. */

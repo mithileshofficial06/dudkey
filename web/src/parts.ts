@@ -32,14 +32,39 @@ export const waiting = (what: string) =>
 
 export function sorry(error: unknown, hint: string): HTMLElement {
   const said = el('span', { className: 'duds' }, `${(error as Error).message}. `);
-  return el('li', { className: 'none' }, el('span', {}, said, hint));
+  return el('li', { className: 'none' }, el('span', { role: 'alert' }, said, hint));
+}
+
+/**
+ * Turns buttons off until the function that it returns is called. A button that is off loses the
+ * focus, and whoever has pressed it with a key would have to start at the top of the page again.
+ */
+export function hold(...buttons: HTMLButtonElement[]): () => void {
+  const pressed = buttons.find((button) => button === document.activeElement);
+  for (const button of buttons) button.disabled = true;
+  return () => {
+    for (const button of buttons) button.disabled = false;
+    if (nobodyHasFocus()) pressed?.focus({ preventScroll: true });
+  };
+}
+
+const nobodyHasFocus = () => [document.body, null].includes(document.activeElement as HTMLElement);
+
+/**
+ * Writes a sheet anew. What somebody has just pressed goes away with the old one. Then they go on at
+ * the headline, which says what has become of it. As long as nobody has pressed anything, it stays.
+ */
+export function rewrite(sheet: HTMLElement, ...rows: HTMLElement[]): void {
+  sheet.replaceChildren(...rows);
+  if (!nobodyHasFocus() || !navigator.userActivation?.hasBeenActive) return;
+  $('#headline').focus({ preventScroll: true });
 }
 
 /** Text to take along, with a button that copies it. */
 export function copied(label: string, text: string): HTMLElement {
   const box = el('textarea', { readOnly: true, rows: 3, value: text, spellcheck: false });
   box.onfocus = () => box.select();
-  const button = el('button', { className: 'plain', type: 'button' }, 'Copy');
+  const button = el('button', { className: 'plain', type: 'button', ariaLive: 'polite' }, 'Copy');
   button.onclick = async () => {
     box.focus({ preventScroll: true });
     await navigator.clipboard?.writeText(text).then(

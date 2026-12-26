@@ -263,6 +263,16 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
       }));
   }
 
+  test('leaves the keyboard where it was when it says no', () =>
+    visit('no', LAPTOP, async (page) => {
+      await page.goto(new URL('token/', address).href);
+      await page.getByLabel('What to call it').fill('TRY ME');
+      const make = page.getByRole('button', { name: 'Make it' });
+      await make.press('Space');
+      await page.getByRole('alert').getByText('A name has up to 12 letters and digits').waitFor();
+      assert.ok(await make.evaluate((button) => button === document.activeElement));
+    }));
+
   test('is no yes and no no for the listing desk of somebody else', () =>
     visit('desk', LAPTOP, async (page) => {
       await useOurs(page);
@@ -426,6 +436,17 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       await page.goto(new URL('token/', address).href);
       await click('Make it');
       await headline.getByText('More TRYME can be made').waitFor();
+      await page.getByLabel('XLM behind the promise').fill('120');
+      const deed = await page.locator('.deed').innerText();
+      assert.match(deed, /nobody makes more TRYME, not even you/i);
+      assert.match(deed, /120 XLM of the issuer goes into a pot until/);
+
+      // A no in front of the keyboard leaves the keyboard where it was.
+      const lock = page.getByRole('button', { name: 'Lock it for good' });
+      await lock.press('Enter');
+      await page.getByRole('alert').getByText('Type TRYME to go on').waitFor();
+      assert.ok(await lock.evaluate((button) => button === document.activeElement));
+
       await page.getByLabel('Type TRYME to go on').fill('TRYME');
       await click('Lock it for good');
       const locked = headline.getByText('We found no key to TRYME').waitFor();
@@ -444,6 +465,8 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
         one.getByRole('button', { name: 'Buy with free test money' }).click();
       await buy(other);
       await other.locator('#headline').getByText('40 XLM wait.').waitFor();
+      // The button is gone. A keyboard goes on at what has become of it.
+      assert.equal(await other.evaluate(() => document.activeElement?.id), 'headline');
       // This page still offers it. Whoever takes that offer must hear that it is gone.
       await buy(page);
       await page.getByText('Somebody has bought it already. Nothing was paid.').waitFor();
@@ -463,13 +486,14 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
         all.map((one) => ({
           what: one.firstElementChild!.textContent,
           refused: one.lastElementChild!.textContent === 'refused',
-          hash: hashIn(one.querySelector('a')?.href ?? ''),
+          link: one.querySelector('a')?.href ?? '',
         })),
       );
       assert.notEqual(lines.length, 0, 'a visit without transactions');
       const issuers = new Map<string, string>();
-      for (const { what, refused, hash } of lines) {
-        if (!hash) continue; // The network refused it before it got to the ledger.
+      for (const { what, refused, link } of lines) {
+        if (!link) continue; // The network refused it before it got to the ledger.
+        const hash = hashIn(link);
         const answer = await fetch(`${TESTNET.horizon}/transactions/${hash}`);
         const { successful, source_account: source } = await answer.json();
         assert.equal(successful, !refused, `${what}: ${hash}`);

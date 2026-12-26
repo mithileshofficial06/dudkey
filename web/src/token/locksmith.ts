@@ -15,10 +15,11 @@ import {
   ownsNothing,
   seal,
 } from '../../../src/seal.ts';
+import { shorten } from '../../../src/shorten.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer, restorePot } from '../nets.ts';
-import { el, line, sorry, waiting } from '../parts.ts';
-import { receiptAt } from '../places.ts';
+import { away, el, hold, line, sorry, waiting } from '../parts.ts';
+import { REPO, receiptAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { day } from './register.ts';
 import { askIn } from './signing.ts';
@@ -127,7 +128,42 @@ export function order(job: Job): HTMLElement {
   const byWallet = el('input', { type: 'radio', name: 'who' });
   // Nobody can sign before we know what else this locks.
   const button = el('button', { className: 'arrow', type: 'submit', disabled: true }, 'One moment');
-  const others = el('p', { className: 'small', role: 'status' }, 'Looking for other tokens.');
+  const others = el('li', { role: 'status' }, 'Looking for other tokens of this issuer.');
+  const deed = el('ul');
+  /** Says what this will do, with what stands in the form right now. */
+  const draw = () => {
+    const to = refund.input.value.trim();
+    const home = StrKey.isValidEd25519PublicKey(to) ? shorten(to) : 'the account above';
+    let pot = 'The money for the pot';
+    let until = 'the day above';
+    try {
+      pot = `${pretty(toUnits(xlm.input.value))} XLM`;
+      until = day(endOf(stay(days.input), report.time));
+    } catch {
+      // Somebody is still typing. The form says what is wrong once they want to go on.
+    }
+    deed.replaceChildren(
+      el(
+        'li',
+        {},
+        `Every key of ${issuer} is off, for good. Nobody makes more ${code}, not even you.`,
+      ),
+      others,
+      el(
+        'li',
+        {},
+        `${pot} of the issuer goes into a pot until ${until}. Whoever can still make more ${code} `,
+        `takes it. If nobody does, it goes to ${home}.`,
+      ),
+      el(
+        'li',
+        {},
+        `All its other XLM goes to ${home} at once. The network wants 1 XLM to stay with an account, `,
+        'and nobody can ever use that again.',
+      ),
+      el('li', {}, 'The fees are about 0.15 XLM.'),
+    );
+  };
   const place = el('div', { className: 'place' });
   const form = el(
     'form',
@@ -143,11 +179,9 @@ export function order(job: Job): HTMLElement {
     el(
       'p',
       { className: 'small' },
-      `This is testnet, and the issuer is ${issuer}. The fees are about 0.15 XLM. `,
       'Until it is done, the new key lies in this browser only. If it stops half way, come back ',
       'to this page. Whoever clears the data of this page before that can never finish it.',
     ),
-    others,
     ...(report.complete
       ? []
       : [
@@ -193,9 +227,18 @@ export function order(job: Job): HTMLElement {
           ),
         ]
       : []),
+    el('div', { className: 'deed' }, el('p', {}, 'This is what gets signed, on testnet:'), deed),
+    el(
+      'p',
+      { className: 'small' },
+      `Will you need more ${code} one day? Then do not lock it. `,
+      away(`${REPO}#what-was-there-before-and-when-to-take-that`, 'What others do in that case'),
+    ),
     sure.label,
     button,
   );
+  form.oninput = draw;
+  draw();
   const lookAround = async () => {
     try {
       const codes = await siblings(net, token);
@@ -258,14 +301,14 @@ export function order(job: Job): HTMLElement {
   };
   form.onsubmit = async (event) => {
     event.preventDefault();
-    button.disabled = true;
+    const free = hold(button);
     place.replaceChildren();
     try {
       await drawer.alone(net, token, begin);
     } catch (error) {
       place.replaceChildren(el('ul', { className: 'log' }, sorry(error, '')));
     } finally {
-      button.disabled = false;
+      free();
     }
   };
   return el('div', {}, form, place);
@@ -284,8 +327,8 @@ async function work(
     log.lastElementChild!.before(line(what, { ok: true, ...(hash && { link: receiptAt(hash) }) }));
   before.hidden = true;
   before.after(log);
-  const hold = (event: Event) => event.preventDefault();
-  addEventListener('beforeunload', hold);
+  const warn = (event: Event) => event.preventDefault();
+  addEventListener('beforeunload', warn);
   try {
     await restorePot(
       net,
@@ -328,7 +371,7 @@ async function work(
     log.lastElementChild!.replaceWith(sorry(error, ''));
     log.after(el('p', { className: 'choices' }, button));
   } finally {
-    removeEventListener('beforeunload', hold);
+    removeEventListener('beforeunload', warn);
   }
 }
 
@@ -341,7 +384,7 @@ function tap({ net, token }: Job, missing: bigint, then: () => void): HTMLElemen
   );
   const button = el('button', { className: 'arrow', type: 'button' }, 'Add free test money');
   button.onclick = async () => {
-    button.disabled = true;
+    const free = hold(button);
     try {
       const giver = await newcomer(net);
       const amount = fromUnits(missing + SPARE);
@@ -350,7 +393,7 @@ function tap({ net, token }: Job, missing: bigint, then: () => void): HTMLElemen
       then();
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
-      button.disabled = false;
+      free();
     }
   };
   return el('div', {}, said, el('p', { className: 'choices' }, button));

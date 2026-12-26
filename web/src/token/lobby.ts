@@ -5,7 +5,7 @@ import { furnish } from '../../../src/rooms.ts';
 import { issuerOf, parseToken } from '../../../src/token.ts';
 import { lastCount } from '../census.ts';
 import { TEST, addressOf, newcomer } from '../nets.ts';
-import { el, line, sorry, waiting } from '../parts.ts';
+import { el, hold, line, sorry, waiting } from '../parts.ts';
 import { receiptAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { row } from './register.ts';
@@ -79,7 +79,7 @@ export function makeRow(): HTMLElement {
   );
   form.onsubmit = async (event) => {
     event.preventDefault();
-    button.disabled = true;
+    const free = hold(button);
     log.replaceChildren(waiting('Filling a purse from the testnet tap'));
     try {
       const code = input.value.trim();
@@ -98,7 +98,7 @@ export function makeRow(): HTMLElement {
       location.search = addressOf(token, 'testnet');
     } catch (error) {
       log.lastElementChild!.replaceWith(sorry(error, ''));
-      button.disabled = false;
+      free();
     }
   };
   return row('Try it', form);

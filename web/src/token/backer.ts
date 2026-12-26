@@ -9,7 +9,7 @@ import { inspect } from '../../../src/report.ts';
 import { canReceive, fillPot } from '../../../src/seal.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
-import { el, sorry } from '../parts.ts';
+import { el, hold, sorry } from '../parts.ts';
 import { type Job, field, howMany, mayMissSome, stay, unitsIn } from './locksmith.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
@@ -57,7 +57,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
   );
 
   const pay = async (find: () => Promise<Party>) => {
-    byWallet.disabled = byTap.disabled = true;
+    const free = hold(byWallet, byTap);
     place.replaceChildren(el('p', { className: 'small', role: 'status' }, 'One moment.'));
     try {
       if (!report.complete && !risk.checked) {
@@ -86,7 +86,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
       again();
     } catch (error) {
       place.replaceChildren(el('ul', { className: 'log' }, sorry(error, '')));
-      byWallet.disabled = byTap.disabled = false;
+      free();
     }
   };
   form.onsubmit = (event) => {

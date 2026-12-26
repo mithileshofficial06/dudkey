@@ -17,3 +17,5 @@ export const saleAt = (number: number) => at(`sale/?${number}`);
 /** `name` is CODE:ISSUER. */
 export const tokenAt = (name: string, network: string) =>
   at(`token/?${name.replace(':', '-')}&${network}`);
+
+export const REPO = 'https://github.com/mithileshofficial06/dudkey';

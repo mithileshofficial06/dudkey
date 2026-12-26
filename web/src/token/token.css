@@ -506,6 +506,27 @@ textarea:focus-visible {
 .terms > * + * {
   margin-top: 0.8em;
 }
+/* Whoever picks their own colours sees none of ours, so the parts need a line around them. */
+@media (forced-colors: active) {
+  .bar li {
+    border: 1px solid;
+  }
+}
+
+/* What somebody is about to sign, set apart like the text of a contract. */
+.deed {
+  border: 1px solid var(--rule);
+  padding: 0.7em 0.9em 0.8em;
+  overflow-wrap: anywhere;
+}
+.deed ul {
+  margin: 0.4em 0 0;
+  font-size: 0.9em;
+  line-height: 1.45;
+}
+.deed li + li {
+  margin-top: 0.35em;
+}
 .pair {
   display: grid;
   grid-template-columns: 1fr 1fr;

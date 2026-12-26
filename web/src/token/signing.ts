@@ -4,7 +4,7 @@ import type { Transaction } from '@stellar/stellar-sdk';
 import type { Net } from '../../../src/network.ts';
 import { Signatures } from '../../../src/signatures.ts';
 import { shorten } from '../../../src/shorten.ts';
-import { copied, el } from '../parts.ts';
+import { copied, el, hold } from '../parts.ts';
 import * as wallet from './wallet.ts';
 
 /** The panel appears in `place` each time somebody has to sign, and goes away afterwards. */
@@ -50,7 +50,7 @@ function collect(place: HTMLElement, net: Net, round: Signatures, what: string):
 
     const byWallet = el('button', { className: 'arrow', type: 'button' }, 'Sign with Varial');
     byWallet.onclick = async () => {
-      byWallet.disabled = true;
+      const free = hold(byWallet);
       said.textContent = 'Look at your wallet.';
       try {
         const address = await wallet.connect(net);
@@ -64,7 +64,7 @@ function collect(place: HTMLElement, net: Net, round: Signatures, what: string):
       } catch (error) {
         said.textContent = `${(error as Error).message}.`;
       }
-      byWallet.disabled = false;
+      free();
     };
 
     const elsewhere = el('button', { className: 'plain', type: 'button' }, 'Sign it elsewhere');

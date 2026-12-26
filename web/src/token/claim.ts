@@ -8,7 +8,7 @@ import { investigate } from '../../../src/proof.ts';
 import { must } from '../../../src/rooms.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
-import { el } from '../parts.ts';
+import { el, hold } from '../parts.ts';
 import type { Job } from './locksmith.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
@@ -81,14 +81,14 @@ function button(
   const place = el('div', { className: 'place' });
   const press = el('button', { className: 'arrow quiet', type: 'button' }, name);
   press.onclick = async () => {
-    press.disabled = true;
+    const free = hold(press);
     said.textContent = 'One moment.';
     try {
       must('Refused', await act(place));
       again();
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
-      press.disabled = false;
+      free();
     }
   };
   return el('div', {}, el('p', { className: 'choices' }, words, press), place, said);

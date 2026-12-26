@@ -9,7 +9,7 @@ import { type Pot, mostFor, potContract, stands } from '../../../src/pot.ts';
 import type { Report } from '../../../src/report.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
-import { away, el, rounded } from '../parts.ts';
+import { away, el, hold, rounded } from '../parts.ts';
 import * as icons from './icons.ts';
 
 type Child = string | Node;
@@ -230,13 +230,13 @@ function doubt(since: number, ask: (spender: string) => Promise<void>): HTMLElem
   );
   form.onsubmit = async (event) => {
     event.preventDefault();
-    button.disabled = true;
+    const free = hold(button);
     said.textContent = 'One moment.';
     try {
       await ask(parseAddress(input.value));
     } catch (error) {
       said.textContent = `${(error as Error).message}.`;
-      button.disabled = false;
+      free();
     }
   };
   return form;
