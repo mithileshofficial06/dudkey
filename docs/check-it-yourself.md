@@ -113,6 +113,19 @@ and stops if the result is another one. That says that the code is right.
 [The daily demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml) says that testnet
 works today. They are two different things, so they are two runs.
 
+**One revision through all of it, from an empty folder.** On 26 December 2026 GitHub's computers took
+[`35f6dfb`](https://github.com/mithileshofficial06/dudkey/commit/35f6dfb), with Node 24.22.3 and Rust 1.100.1. Both runs went
+through on the first try:
+
+| Run                                                                            | What went through                                                                                                                                                           | How long  |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| [CI](https://github.com/mithileshofficial06/dudkey/actions/runs/51963085045)   | `npm ci`, `npm run check`, 287 tests, 53 tests of the contracts, both contracts built and compared with testnet, 13 visitors without a network                              | 6 minutes |
+| [Demo](https://github.com/mithileshofficial06/dudkey/actions/runs/51963166277) | `npm run demo`, and every transaction of it read back from the network. Then six visits to the published page in fresh browsers, two of them with the stand-in for a wallet | 5 minutes |
+
+The transactions of that run are attached to it, and GitHub wants an account from whoever downloads
+them. Those of [the recorded run](../evidence/testnet-run.md) are open to everybody.
+[What has changed since `35f6dfb`](https://github.com/mithileshofficial06/dudkey/compare/35f6dfb...main).
+
 ## 5. What is missing
 
 - Nobody has audited the contracts. `seal` refuses mainnet until somebody has.
