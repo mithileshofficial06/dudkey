@@ -1,7 +1,7 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
 import { pretty } from '../../../src/amount.ts';
-import { promiseInWords, takenFor } from '../../../src/census.ts';
+import { called, promiseInWords, takenFor } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.ts';
 import type { Net } from '../../../src/network.ts';
@@ -30,11 +30,12 @@ export const day = (time: number) =>
     year: 'numeric',
   });
 
-const codeOf = ({ token }: Report) => token.split(':')[0]!;
+const codeOf = ({ token }: Report) => called(token);
 const small = (...children: Child[]) => el('p', { className: 'small' }, ...children);
 
 export function tokenRow(net: Net, report: Report): HTMLElement {
-  const issuer = issuerOf(parseToken(report.token));
+  const token = parseToken(report.token);
+  const [code, issuer] = [token.getCode(), issuerOf(token)];
   // Both ends of an address can be imitated, and a phone shows no title.
   const link = away(net.link('asset', report.token.replace(':', '-')), issuer);
   link.className = 'whole';
@@ -42,7 +43,7 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
   return row(
     'Token',
     stamp(report),
-    el('p', { className: 'code' }, codeOf(report)),
+    el('p', { className: 'code' }, code),
     small(`Made on ${report.network} by `, link),
     ...(other ? [careful(`This is not the ${other}.`)] : []),
     // New money must not look like a clean start.
@@ -50,7 +51,7 @@ export function tokenRow(net: Net, report: Report): HTMLElement {
       ? [careful('Its issuer has broken a promise before. Look at what was taken from its pots.')]
       : []),
     small(
-      `Anybody can call a token ${codeOf(report)}, so compare who made it, to the last letter. `,
+      `Anybody can call a token ${code}, so compare who made it, to the last letter. `,
       'This page says who can make more of it, not what it is worth.',
     ),
   );
@@ -179,7 +180,7 @@ function describe(net: Net, report: Report, way: Way, ledger: number): HTMLEleme
         way.who.startsWith('C') ? 'What it allows is up to its own code.' : 'It is an account.',
       );
     case 'offer': {
-      const price = `${way.price.replace(/\.?0+$/, '')} ${way.wants.split(':')[0]}`;
+      const price = `${way.price.replace(/\.?0+$/, '')} ${called(way.wants)}`;
       return item(
         icons.coin(),
         [`${rounded(way.amount)} more are for sale`],

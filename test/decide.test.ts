@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
+import { called } from '../src/census.ts';
 import { decide, decideAbout } from '../src/decide.ts';
 import { DAY } from '../src/plan.ts';
 import type { Pot } from '../src/pot.ts';
@@ -174,5 +175,11 @@ suite('the answer for whoever has to decide', () => {
       assert.deepEqual(against({ token }), ['name: This is not the XLM of the network itself']);
     }
     assert.deepEqual(against({ token: 'yXLM:GISSUER' }), []);
+    // Next to an amount the name alone would lie.
+    assert.deepEqual(['XLM', 'XLM:GISSUER', 'yXLM:GISSUER'].map(called), [
+      'XLM',
+      'fake XLM',
+      'yXLM',
+    ]);
   });
 });

@@ -1,6 +1,7 @@
 /** The page of one token: who can still make more of it, and how much money says that nobody can. */
 
 import type { Asset } from '@stellar/stellar-sdk';
+import { called } from '../../../src/census.ts';
 import { countsToday, inPots } from '../../../src/money.ts';
 import type { Net } from '../../../src/network.ts';
 import { type Pot, stands } from '../../../src/pot.ts';
@@ -129,7 +130,7 @@ async function read(net: Net, token: Asset, suspects: string[]): Promise<void> {
 
 function headlineOf(report: Report): string {
   const { token, verdict, ways, supply, trustlines } = report;
-  const code = token.split(':')[0]!;
+  const code = called(token);
   if (supply === 0n && trustlines === 0) return `Nobody has any ${code} yet.`;
   const good = countsToday(report);
   const pays = (who: string, pots: Pot[]) =>

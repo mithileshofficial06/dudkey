@@ -2,13 +2,12 @@
 
 import recordFile from '../../../evidence/receipts.json?url';
 import { pretty, toUnits } from '../../../src/amount.ts';
-import { momentAt } from '../../../src/census.ts';
+import { called, momentAt } from '../../../src/census.ts';
 import type { Net } from '../../../src/network.ts';
 import {
   type Move,
   NoSuchTransaction,
   type Receipt,
-  called,
   inWords,
   isPool,
   mayLackMoves,

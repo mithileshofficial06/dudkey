@@ -73,6 +73,10 @@ export function namesakeOf(
 /** Anybody can call a token like the money of the network, and that one is on no list of tokens. */
 export const isFakeXlm = (token: string): boolean => /^x[li1]m:/i.test(token);
 
+/** The name of a token, next to an amount. "100 XLM" must be a hundred real ones. */
+export const called = (token: string): string =>
+  `${isFakeXlm(token) ? 'fake ' : ''}${token.split(':')[0]}`;
+
 /** What people may take a token for, because of its name. Nothing, if it is the best known one. */
 export function takenFor(token: string, namesake: Namesake | undefined): string | undefined {
   if (isFakeXlm(token)) return 'XLM of the network itself';

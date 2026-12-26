@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough, toUnits } from '../../src/amount.ts';
-import { promiseInWords, takenFor } from '../../src/census.ts';
+import { called, promiseInWords, takenFor } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
 import { shorten } from '../../src/shorten.ts';
@@ -805,7 +805,7 @@ function shortly(way: Way): [name: string, about: string] {
     case 'offer':
       return [
         'An open offer',
-        `${rounded(way.amount)} more for ${Number(way.price)} ${way.wants.split(':')[0]} each`,
+        `${rounded(way.amount)} more for ${Number(way.price)} ${called(way.wants)} each`,
       ];
     case 'allowance':
       return ['An allowance', `${shorten(way.spender)} may make ${rounded(way.amount)}`];

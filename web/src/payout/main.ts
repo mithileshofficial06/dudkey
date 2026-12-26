@@ -10,7 +10,7 @@ import { type Bought, type Payout, payoutOf } from '../../../src/payout.ts';
 import type { Receipt } from '../../../src/receipt.ts';
 import { bar } from '../bars.ts';
 import { $, away, el } from '../parts.ts';
-import { motelAt, receiptAt, tokenAt } from '../places.ts';
+import { REPO, motelAt, receiptAt, tokenAt } from '../places.ts';
 import { paint, say, show } from '../token/photo.ts';
 import { row } from '../token/register.ts';
 
@@ -119,10 +119,7 @@ function tell(broken: Payout, kept: Payout): void {
         {},
         'All of this was test money, and we played every part ourselves: the team, the buyers and ',
         `the partner. The amounts are what the network has booked on ${day}, without the fees. `,
-        away(
-          'https://github.com/mithileshofficial06/dudkey/blob/main/evidence/testnet-run.md',
-          'Everything that was tried that day',
-        ),
+        away(`${REPO}/blob/main/evidence/testnet-run.md`, 'Everything that was tried that day'),
         '.',
       ),
       small(

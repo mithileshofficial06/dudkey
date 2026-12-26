@@ -2,6 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../amount.ts';
+import { called } from '../census.ts';
 import { type Judged, type Need, explain, judgeAll, mainFlaw } from '../money.ts';
 import type { Answer, Net } from '../network.ts';
 import { DAY } from '../plan.ts';
@@ -101,7 +102,7 @@ export async function stillGood(net: Net, token: Asset, number: number, need: Ne
 export async function buySome(number: number): Promise<void> {
   const { sale, token } = await saleWith(number);
   if (sale.buyer) throw new Error('Somebody has bought it already.');
-  const code = token.getCode();
+  const code = called(token.toString());
   const report = await inspect(testnet, token, flags.spender.map(parseAddress));
   const { ways, pots, supply, time } = report;
   const pot = pots[sale.pot]!;

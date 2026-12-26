@@ -10,7 +10,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from './amount.ts';
-import { spendersAt } from './census.ts';
+import { called, spendersAt } from './census.ts';
 import {
   type NamedAsset,
   type Offer,
@@ -58,7 +58,7 @@ export function inWords(way: Way): string {
     case 'admin':
       return `its contract obeys ${way.who}`;
     case 'offer': {
-      const wants = way.wants.split(':')[0];
+      const wants = called(way.wants);
       const price = way.price.replace(/\.?0+$/, '');
       return `an open offer makes ${pretty(way.amount)} more for ${price} ${wants} each`;
     }

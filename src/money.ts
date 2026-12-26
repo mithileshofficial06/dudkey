@@ -4,7 +4,7 @@
  */
 
 import { pretty } from './amount.ts';
-import { dayAt } from './census.ts';
+import { called, dayAt } from './census.ts';
 import { type Pot, mostFor, stands } from './pot.ts';
 import type { Report } from './report.ts';
 
@@ -86,7 +86,7 @@ export function explain(
   { number, pot, flaw }: Judged & { flaw: Flaw },
   { token, supply }: Pick<Report, 'token' | 'supply'>,
 ): string {
-  const code = token.split(':')[0]!;
+  const code = called(token);
   const xlm = `${pretty(pot.xlm)} XLM`;
   const has = `Pot ${number} has ${xlm}, but`;
   switch (flaw) {

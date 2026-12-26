@@ -6,7 +6,7 @@
 
 import { type Asset, Keypair } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
-import { dayAt, momentAt } from '../../../src/census.ts';
+import { called, dayAt, momentAt } from '../../../src/census.ts';
 import { inWords as wayInWords } from '../../../src/find.ts';
 import { explain, judgeAll } from '../../../src/money.ts';
 import type { Answer, Party } from '../../../src/network.ts';
@@ -34,6 +34,7 @@ import { askIn } from '../token/signing.ts';
 import * as wallet from '../token/wallet.ts';
 
 const net = TEST;
+const codeOf = (token: Asset) => called(token.toString());
 const register = $('#register');
 const small = (...words: (string | Node)[]) => el('p', { className: 'small' }, ...words);
 const lead = (...words: (string | Node)[]) => el('p', { className: 'lead' }, ...words);
@@ -69,7 +70,7 @@ async function open(number: number): Promise<void> {
     const sale = await readSale(net, number);
     if (!sale) return await over(number);
     const token = parseToken(String(await net.read(sale.token, 'name')));
-    paint(token.getCode());
+    paint(codeOf(token));
     register.replaceChildren(
       dealRow(sale, token),
       row('The token', el('ol', { className: 'log' }, waiting('Looking for ways to make more'))),
@@ -96,7 +97,7 @@ function tell(deal: Deal): void {
   const stand = standOf(sale, pot, report.time);
   const kept = `${pretty(sale.kept)} XLM`;
   const headline: Record<Stand, string> = {
-    'for sale': `${pretty(sale.units)} ${token.getCode()} for ${pretty(sale.price)} XLM.`,
+    'for sale': `${pretty(sale.units)} ${codeOf(token)} for ${pretty(sale.price)} XLM.`,
     waiting: `${kept} wait.`,
     broken: `${kept} belong to the buyer.`,
     over: `${kept} belong to the seller.`,
@@ -112,7 +113,7 @@ function tell(deal: Deal): void {
     ...(stand === 'for sale' ? [buyRow(deal)] : []),
     potRow(deal),
     tokenRow(net, report),
-    ...(story.length > 0 ? [storyRow(story, token.getCode())] : []),
+    ...(story.length > 0 ? [storyRow(story, codeOf(token))] : []),
     ...(stand === 'for sale' ? [backRow(deal)] : []),
     row(
       'Send it',
@@ -131,9 +132,9 @@ const neon = (taken: boolean) => (taken ? 'vacancy' : 'no vacancy');
 
 /** Changes the page only if something has happened. */
 async function lookAgain({ number, sale, pot }: Deal): Promise<void> {
-  const [now, pots] = await Promise.all([net.now(), readSale(net, number)]).catch(() => []);
+  const [now, still] = await Promise.all([net.now(), readSale(net, number)]).catch(() => []);
   if (!now) return;
-  if (!pots || now.time >= sale.until) return open(number);
+  if (!still || now.time >= sale.until) return open(number);
   const token = parseToken(String(await net.read(sale.token, 'name')));
   const report = await inspect(net, token).catch(() => undefined);
   if (report && report.pots[sale.pot]!.state !== pot.state) void open(number);
@@ -142,7 +143,7 @@ async function lookAgain({ number, sale, pot }: Deal): Promise<void> {
 // ---- The terms ----
 
 function dealRow(sale: Sale, token: Asset): HTMLElement {
-  const code = token.getCode();
+  const code = codeOf(token);
   const { units, price, kept, time, seller, buyer } = sale;
   const now = price - kept;
   const who = buyer ? 'The buyer' : 'You';
@@ -177,8 +178,8 @@ function dealRow(sale: Sale, token: Asset): HTMLElement {
   );
 }
 
-function potRow({ sale, report, pot }: Deal): HTMLElement {
-  const code = report.token.split(':')[0]!;
+function potRow({ sale, token, report, pot }: Deal): HTMLElement {
+  const code = codeOf(token);
   const { flaw } = judgeAll(report)[sale.pot]!;
   return row(
     'Behind it',
@@ -200,9 +201,9 @@ function potRow({ sale, report, pot }: Deal): HTMLElement {
 // ---- Buying ----
 
 /** What a careful buyer should know first. Nothing, if there is nothing against it. */
-function risks({ sale, report, pot }: Deal): string[] {
+function risks({ sale, token, report, pot }: Deal): string[] {
   const { ways, complete, allowancesSince, supply } = report;
-  const code = report.token.split(':')[0]!;
+  const code = codeOf(token);
   const since = allowancesSince.toLocaleString('en');
   return [
     ...ways.map((way) => `More ${code} can be made: ${wayInWords(way)}`),
@@ -277,7 +278,7 @@ function buyRow(deal: Deal): HTMLElement {
         ]
       : [
           small(
-            `We found no way to make more ${token.getCode()}. Nobody can buy this after `,
+            `We found no way to make more ${codeOf(token)}. Nobody can buy this after `,
             `${dayAt(pot.ends - sale.time)}, because the pot has to outlast the warranty.`,
           ),
         ]),
@@ -300,11 +301,7 @@ function backRow({ number, sale, token }: Deal): HTMLElement {
       async (place) => {
         const address = own?.publicKey() ?? (await wallet.connect(net));
         if (address !== sale.seller) throw new Error('This wallet is not the seller');
-        const ask = askIn(
-          place,
-          net,
-          `You get your ${pretty(sale.units)} ${token.getCode()} back.`,
-        );
+        const ask = askIn(place, net, `You get your ${pretty(sale.units)} ${codeOf(token)} back.`);
         const seller = own ? { address, keys: [own] } : { address, keys: [], ask };
         must(await net.call(seller, withdrawUnits(net, number)));
         await open(number);
