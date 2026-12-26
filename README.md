@@ -457,6 +457,9 @@ The last one it leaves to the buyer.
 - The warranty pays for a promise that somebody has proved false in time, and only what stayed
   back. The seller takes a risk with it: somebody who has a key could buy first and break the pot
   afterwards. Before anybody sells with it for real money, a lawyer has to look at it.
+- All sales with a warranty get their numbers from one counter. If several are offered in the same
+  five seconds, one goes through. The others pay a fee and have to be signed once more. A busy market
+  needs a contract that counts for each seller.
 - One claim has room for 199 holders. If a token has many more, the proof `holders` only shows a
   large excess. It cannot add up what lies in the network's own pools and claimable balances.
 - `seal` locks an account, and with it every token of that account. It says which ones.
@@ -538,8 +541,9 @@ a keyboard and without 3D. Two look at who got paid and open the receipts. Two m
 one of whom cannot wait and the other goes on without the motel. Another two go back, or load the page
 again halfway, and for one the graphics card forgets the motel. Every day somebody goes through the
 published page on testnet, and somebody else signs with a wallet: they lock a token, put money on it,
-sell, buy and win a pot. A third one loses the page after each step of a lock, and has to find what is
-done without paying twice. Then we ask the ledger whether it says the same as the page.
+sell, buy and win a pot. While they still look at one of these, we let another seller be faster, and the
+page has to say why it asks once more. A third one loses the page after each step of a lock, and has to
+find what is done without paying twice. Then we ask the ledger whether it says the same as the page.
 Every week, machines play random histories against the contracts, plant mistakes in them to see
 whether a test notices, and look for known bugs. Here is
 [what was tried, and what came of it](SECURITY.md#what-was-tried).
