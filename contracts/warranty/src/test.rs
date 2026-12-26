@@ -293,6 +293,46 @@ fn one_proof_pays_every_buyer_back() {
 }
 
 #[test]
+fn one_proof_counts_for_the_sales_of_its_pot_that_still_have_time() {
+    let town = Town::new();
+    // An exchange has put money on the same token too, in a pot of its own.
+    let other = town.promise(&town.account(0).0, MOST, XLM, NOW + 100 * DAY);
+    let sell = |pot: u32, days: u64| {
+        let time = days * DAY;
+        let terms = Terms { time, ..TERMS };
+        let sale = town.warranty.offer(&town.holder, &town.token, &pot, &terms);
+        let buyer = town.account(0).0;
+        town.warranty.buy(&sale, &buyer, &MOST);
+        (sale, buyer)
+    };
+    let (short, first) = sell(0, 1);
+    let long = [sell(0, 5), sell(0, 6)];
+    let (elsewhere, last) = sell(other, 5);
+
+    town.go_to(NOW + DAY);
+    assert!(town.show_a_key(0));
+
+    // The time of the first one was over, at that very second. The seller gets the rest.
+    assert!(town.warranty.settle(&short));
+    assert_eq!(town.has(&first), (100, 99_950));
+    for (sale, buyer) in &long {
+        assert!(!town.warranty.settle(sale));
+        assert_eq!(town.has(buyer), (100, 99_990));
+    }
+    // Nobody has shown anything to the other pot, so this buyer still waits, and then gets nothing.
+    assert_eq!(
+        stopped(town.warranty.try_settle(&elsewhere)),
+        no(Error::TooEarly)
+    );
+    town.go_to(NOW + 5 * DAY);
+    assert!(town.warranty.settle(&elsewhere));
+    assert_eq!(town.has(&last), (100, 99_950));
+    // Four times 10 XLM at once, and twice the other 40.
+    assert_eq!(town.has(&town.holder), (600, 120));
+    assert_eq!(town.has(&town.warranty.address), (0, 0));
+}
+
+#[test]
 fn a_thief_who_sells_new_units_loses_what_stayed_here_if_anybody_looks() {
     let town = Town::new();
     let (thief, buyer) = (Address::generate(&town.env), town.account(0).0);

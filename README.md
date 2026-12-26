@@ -134,7 +134,9 @@ went to the seller, and 40 stayed with the contract. Then an old partner came wi
 and took the pot. That one proof was enough for all three: they got their 40 XLM back
 ([one](https://mithileshofficial06.github.io/dudkey/receipt/?3f32bb040f03730362db5d8f572b9a45746db2a3a1cd9f6922b402cd152d0169),
 [two](https://mithileshofficial06.github.io/dudkey/receipt/?6732668d8926b90c003307fdd8552fb8e3e0a5407089ce539c43cab16ff3ab08),
-[three](https://mithileshofficial06.github.io/dudkey/receipt/?ce8b0fd12b150faf91bf1926d7c587b3be341d92d6b7822dabbfe286a8512a15)). The promise of
+[three](https://mithileshofficial06.github.io/dudkey/receipt/?ce8b0fd12b150faf91bf1926d7c587b3be341d92d6b7822dabbfe286a8512a15)). A
+buyer whose time is over before the proof gets nothing back, and neither does one whose sale relies on
+[another pot](contracts/warranty/src/test.rs). The promise of
 SEALED held, so there
 [the seller got the rest](https://mithileshofficial06.github.io/dudkey/receipt/?49e43ad65e1582125d6ea7f3114255654fa988cddfdee61ebc6c6ac1836cc6bd).
 
@@ -527,7 +529,7 @@ whether a test notices, and look for known bugs. Here is
 | Where                                                          | What                                                               |
 | -------------------------------------------------------------- | ------------------------------------------------------------------ |
 | [contracts/pot](contracts/pot/src/lib.rs)                      | The pot, in Rust, with 28 tests                                    |
-| [contracts/warranty](contracts/warranty/src/lib.rs)            | A contract that relies on it, with 24 tests                        |
+| [contracts/warranty](contracts/warranty/src/lib.rs)            | A contract that relies on it, with 25 tests                        |
 | [fuzz](fuzz)                                                   | Random histories for both                                          |
 | [src/find.ts](src/find.ts), [src/seal.ts](src/seal.ts)         | The scanner and the seal                                           |
 | [src/attacks.ts](src/attacks.ts), [src/demo.ts](src/demo.ts)   | Every attack, and the run that tries them all                      |
