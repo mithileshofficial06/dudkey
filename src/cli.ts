@@ -8,6 +8,7 @@ import { makeToken } from './commands/new.ts';
 import { HELP, flags, positionals } from './commands/options.ts';
 import { backToken, sealToken } from './commands/seal.ts';
 import { buySome, sellSome, settle } from './commands/sell.ts';
+import { Unheard } from './network.ts';
 import { parseToken } from './token.ts';
 
 type Command = (about: string) => Promise<void>;
@@ -49,5 +50,8 @@ try {
   }
 } catch (error) {
   console.error((error as Error).message);
+  if (error instanceof Unheard) {
+    console.error(`Look before you try again: npm run dudkey receipt ${error.hash}`);
+  }
   process.exitCode = 1;
 }

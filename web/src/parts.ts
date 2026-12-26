@@ -1,6 +1,7 @@
 /** Small pieces that the pages are made of. */
 
 import { pretty } from '../../src/amount.ts';
+import { receiptAt } from './places.ts';
 
 type Child = string | Node;
 
@@ -38,10 +39,20 @@ export function reading(what: string): HTMLElement {
   return item;
 }
 
-export function sorry(error: unknown, hint: string): HTMLElement {
-  const said = el('span', { className: 'duds' }, `${(error as Error).message}. `);
-  return el('li', { className: 'none' }, el('span', { role: 'alert' }, said, hint));
+/**
+ * What went wrong, and `hint`: what that means for whoever reads it. An error with a hash comes from
+ * something that was sent, see `Unheard` in src/network.ts. Then nobody knows what it means.
+ */
+export function trouble(error: unknown, hint = ''): Child[] {
+  const { message, hash } = error as Error & { hash?: string };
+  const said = el('span', { className: 'duds' }, `${message}. `);
+  if (!hash) return [said, hint];
+  return [said, 'Look at ', away(receiptAt(hash), 'its receipt'), ' before you try again.'];
 }
+
+/** The same as a line in a log. */
+export const sorry = (error: unknown, hint = ''): HTMLElement =>
+  el('li', { className: 'none' }, el('span', { role: 'alert' }, ...trouble(error, hint)));
 
 /**
  * Turns buttons off until the function that it returns is called. A button that is off loses the

@@ -661,7 +661,7 @@ export class Story {
     // Anybody can use a name again, and most people only look at the name.
     const other = takenFor(report.token, namesake);
     const careful = other ? `Careful, this is not the ${other}. ` : '';
-    const says = promised ? ` ${promiseInWords(promised, supply)}` : '';
+    const says = promised ? ` ${promiseInWords(promised, report)}` : '';
     const how = ways.length === 1 ? 'one way' : `${ways.length} ways`;
     const told: Told =
       ways.length > 0

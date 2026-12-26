@@ -128,6 +128,8 @@ const SECONDS_TO_SIGN = 60 * 60;
 const SECONDS_TO_SEND_AGAIN = 25;
 /** How long we look for one that the network refuses by now. It may have arrived before. */
 const SECONDS_TO_SHOW_UP = 20;
+/** How long nobody may answer after we have sent something, before we stop asking. */
+const SECONDS_OF_SILENCE = 60;
 /** How often a call may find that others were faster. Only one of them gets through per ledger. */
 const OVERTAKEN = 10;
 /** How long a signature inside a contract call stays valid. */
@@ -411,6 +413,7 @@ export class Net {
   ): Promise<Answer> {
     for (const key of [...keys, ...others]) transaction.sign(key);
     await ask?.(transaction);
+    const hash = toHex(transaction.hash());
     // It cannot land any more once its time is over.
     let deadline = Number(transaction.timeBounds!.maxTime) * 1000;
     let missing = 'the transaction was dropped';
@@ -418,7 +421,7 @@ export class Net {
     let lost = ask !== undefined;
     for (;;) {
       let asked = 0;
-      const sent = await this.ask(async (server) => {
+      const sending = this.ask(async (server) => {
         // While one server is still thinking, another one can already see what it did.
         if (asked++ > 0) lost = true;
         const answer = await server
@@ -431,6 +434,9 @@ export class Net {
         // A server that lags behind can take it all the same. Only its refusal does not count.
         return isTaken(answer) ? { ...answer, latestLedger: undefined } : answer;
       });
+      const sent = await sending.catch((error: unknown) => {
+        throw lost ? new Unheard(hash, error) : error;
+      });
       if (isTaken(sent)) break;
       if (sent.status === 'ERROR') {
         const said = word(sent.errorResult?.result);
@@ -440,21 +446,30 @@ export class Net {
         deadline = Date.now();
         break;
       }
-      if (Date.now() > deadline) return { ok: false, said: 'the network is busy' };
+      if (Date.now() > deadline) {
+        if (!lost) return { ok: false, said: 'the network is busy' };
+        missing = 'the network is busy';
+        break;
+      }
       await sleep(1500);
     }
-    const hash = toHex(transaction.hash());
     let sentAt = Date.now();
+    const patient = sentAt + SECONDS_OF_SILENCE * 1000;
     for (;;) {
-      const found = await this.#fate(hash);
-      if (found.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+      const found = await this.#fate(hash).catch((error: unknown) => {
+        // The line may be back in a moment, and what is on its way does not need us.
+        if (Date.now() > patient) throw new Unheard(hash, error);
+        return undefined;
+      });
+      if (found?.status === rpc.Api.GetTransactionStatus.SUCCESS) {
         const value = found.returnValue && scValToNative(found.returnValue);
         return { ok: true, hash, said: 'success', value };
       }
-      if (found.status === rpc.Api.GetTransactionStatus.FAILED) {
+      if (found?.status === rpc.Api.GetTransactionStatus.FAILED) {
         return { ok: false, hash, said: whyFailed(found) };
       }
-      if (Date.now() > deadline + 10_000) return { ok: false, said: missing };
+      // Only a network that answers can say that it is not there.
+      if (found && Date.now() > deadline + 10_000) return { ok: false, said: missing };
       if (Date.now() > sentAt + SECONDS_TO_SEND_AGAIN * 1000) {
         sentAt = Date.now();
         // Sending it twice does no harm, and what matters is what the ledger says.
@@ -528,6 +543,19 @@ export function accountKey(address: string): xdr.LedgerKey {
 
 /** The network would not carry out the call. */
 export class Refused extends Error {}
+
+/**
+ * Something was sent, and nobody has answered since. It may be on the ledger, or still get there.
+ * So whoever hears this must not say that nothing has happened.
+ */
+export class Unheard extends Error {
+  readonly hash: string;
+
+  constructor(hash: string, cause: unknown) {
+    super('It was sent, but the network gave no answer, so it may have gone through', { cause });
+    this.hash = hash;
+  }
+}
 
 export function invoke(contract: string, name: string, ...args: xdr.ScVal[]): xdr.Operation {
   return Operation.invokeContractFunction({ contract, function: name, args });

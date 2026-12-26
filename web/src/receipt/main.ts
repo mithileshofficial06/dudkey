@@ -17,7 +17,7 @@ import {
 } from '../../../src/receipt.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { TEST, mainnet } from '../nets.ts';
-import { $, away, copied, el, reading } from '../parts.ts';
+import { $, away, copied, el, reading, rewrite } from '../parts.ts';
 import { tokenAt } from '../places.ts';
 import { type Look, paint, say, show } from '../token/photo.ts';
 import { row } from '../token/register.ts';
@@ -51,9 +51,26 @@ async function open(): Promise<void> {
     });
     tell(net, await read);
   } catch (error) {
-    say(error instanceof NoSuchTransaction ? 'No such receipt.' : 'Nobody could look.');
-    register.replaceChildren(
-      row('Sorry', el('p', { className: 'lead' }, `${(error as Error).message}.`)),
+    const unknown = error instanceof NoSuchTransaction;
+    say(unknown ? 'No such receipt.' : 'Nobody could look.');
+    const again = el('button', { className: 'arrow', type: 'button' }, 'Look again');
+    again.onclick = () => void open();
+    rewrite(
+      register,
+      row(
+        'Sorry',
+        el('p', { className: 'lead' }, `${(error as Error).message}.`),
+        ...(unknown
+          ? [
+              el(
+                'p',
+                {},
+                'If it was sent only now, it may still arrive. That takes seconds, or a minute.',
+              ),
+            ]
+          : []),
+        el('p', { className: 'choices' }, again),
+      ),
       searchRow('Another'),
     );
   }

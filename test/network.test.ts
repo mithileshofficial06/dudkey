@@ -13,7 +13,7 @@ import {
   xdr,
 } from '@stellar/stellar-sdk';
 import { sameFor } from '../src/attacks.ts';
-import { Net, type Party, TESTNET, invoke, own, sleep, val } from '../src/network.ts';
+import { Net, type Party, TESTNET, Unheard, invoke, own, sleep, val } from '../src/network.ts';
 
 /** What the testnet's server says when everybody asks at once. */
 const FULL = { code: -32004, message: 'preflight queue full; retry later' };
@@ -318,6 +318,39 @@ suite('when the answer to a transaction gets lost', () => {
   test('one that never arrived counts as refused', async (t) => {
     const answer = await send(t, [new TypeError('fetch failed'), refused], NOT_FOUND);
     assert.deepEqual(answer, { ok: false, said: 'tx_bad_seq' });
+  });
+
+  test('nobody hears that nothing has happened if nobody can know', async (t) => {
+    const lost = () => new TypeError('fetch failed');
+    // It never got an answer. One of the tries may have arrived.
+    const silent = send(t, Array.from({ length: 20 }, lost), SUCCESS);
+    await assert.rejects(silent, (error) => {
+      assert.ok(error instanceof Unheard);
+      assert.match(error.message, /may have gone through/);
+      return /^[0-9a-f]{64}$/.test(error.hash);
+    });
+    t.mock.reset();
+    // It was taken, and then the line went dead for good.
+    const cut = () => {
+      throw lost();
+    };
+    await assert.rejects(send(t, [{ status: 'PENDING' }], cut), Unheard);
+    t.mock.reset();
+    // Nothing was sent, so there is nothing to look for.
+    const net = Object.assign(new Net(TESTNET), { pause: 1 });
+    t.mock.method(rpc.Server.prototype, 'getLedgerEntries', cut);
+    const never = net.send(own(Keypair.random()), [Operation.bumpSequence({ bumpTo: '0' })]);
+    await assert.rejects(never, (error) => !(error instanceof Unheard));
+  });
+
+  test('a line that comes back within a minute is no trouble', async (t) => {
+    let looks = 0;
+    const fate = () => {
+      if (looks++ < 4) throw new TypeError('fetch failed');
+      return SUCCESS;
+    };
+    // Each look takes eleven seconds here, and one question asks up to eight times.
+    assert.ok((await send(t, [{ status: 'PENDING' }], fate)).ok);
   });
 
   test('one that was sent where it was signed is found', async (t) => {
