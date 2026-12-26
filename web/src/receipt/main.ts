@@ -8,8 +8,10 @@ import {
   type Move,
   NoSuchTransaction,
   type Receipt,
+  called,
   inWords,
   isPool,
+  mayLackMoves,
   parseHash,
   readReceipt,
   roleOf,
@@ -77,7 +79,7 @@ function tell(net: Net, receipt: Receipt & { gone?: boolean }): void {
     ` ledger of ${network}`,
   );
   const about = [
-    ...(token ? [el('a', { href: tokenAt(token, network) }, token.split(':')[0]!)] : []),
+    ...(token ? [el('a', { href: tokenAt(token, network) }, called(token))] : []),
     ...(receipt.pot === undefined ? [] : [`pot ${receipt.pot}`]),
     ...(receipt.sale === undefined ? [] : [`sale ${receipt.sale}`]),
   ].flatMap((part, at) => (at === 0 ? [part] : [', ', part]));
@@ -106,7 +108,19 @@ function tell(net: Net, receipt: Receipt & { gone?: boolean }): void {
       'Who got what',
       ...(moves.length > 0
         ? moves.map((move) => moved(net, receipt, move))
-        : [el('p', { className: 'lead' }, 'Nobody got anything.')]),
+        : mayLackMoves(receipt)
+          ? []
+          : [el('p', { className: 'lead' }, 'Nobody got anything.')]),
+      ...(mayLackMoves(receipt)
+        ? [
+            el(
+              'p',
+              {},
+              moves.length > 0 ? 'More may have moved' : 'Something may have moved',
+              ' that we do not read. The link to stellar.expert below shows it.',
+            ),
+          ]
+        : []),
       small(
         `The fee is not in here. It was ${fee.xlm} XLM, paid by `,
         address(net, receipt, fee.payer),
@@ -163,12 +177,22 @@ function answered({ contract, held }: Receipt): string[] {
 }
 
 function moved(net: Net, receipt: Receipt, { amount, asset, from, to }: Move): HTMLElement {
-  const [code, issuer] = asset.split(':');
+  const [, issuer] = asset.split(':');
   const made = from === undefined || from === issuer;
   return el(
     'div',
     { className: 'pot' },
-    el('p', { className: 'amount' }, `${pretty(toUnits(amount))} `, el('span', {}, code!)),
+    el('p', { className: 'amount' }, `${pretty(toUnits(amount))} `, el('span', {}, called(asset))),
+    // Two tokens can have the same name. Of the one that this is about the page says enough above.
+    ...(issuer && asset !== receipt.token
+      ? [
+          small(
+            'This is the one that was made by ',
+            el('a', { href: tokenAt(asset, receipt.network) }, shorten(issuer)),
+            '.',
+          ),
+        ]
+      : []),
     small(
       ...(made ? ['New, made'] : ['From ', address(net, receipt, from)]),
       ...(to === undefined || to === issuer
@@ -202,8 +226,9 @@ function address(net: Net, receipt: Receipt, id: string): HTMLElement {
 
 /** The motel shows how things stood after this. */
 function lookOf({ ok, contract, held }: Receipt): Look {
-  const broken = ok && (contract?.call === 'claim' || held === false);
-  const empty = broken || contract?.call === 'refund';
+  const call = contract?.kind === 'pot' ? contract.call : undefined;
+  const broken = ok && (call === 'claim' || held === false);
+  const empty = broken || (ok && call === 'refund');
   return { ajar: broken, money: !empty, neon: broken ? 'vacancy' : 'no vacancy' };
 }
 

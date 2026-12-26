@@ -8,7 +8,7 @@ import { supplyOf } from '../find.ts';
 import { lootOf } from '../market.ts';
 import { explain, judgeAll, mainFlaw, noMoney } from '../money.ts';
 import { readPots } from '../pot.ts';
-import { inWords, parseHash, readReceipt, roleOf } from '../receipt.ts';
+import { called, inWords, mayLackMoves, parseHash, readReceipt, roleOf } from '../receipt.ts';
 import { type Report, inspect, toJson } from '../report.ts';
 import { parseAddress } from '../token.ts';
 import { wholeNumber } from './ask.ts';
@@ -99,9 +99,10 @@ export async function showReceipt(text: string): Promise<void> {
     return `${role ? `${role}, ` : ''}${address ?? 'nobody'}`;
   };
   for (const { amount, asset, from, to } of receipt.moves) {
-    say(`  ${pretty(toUnits(amount))} ${asset.split(':')[0]}`);
+    say(`  ${pretty(toUnits(amount))} ${called(asset)}`);
     say(`    from ${who(from)}\n    to   ${who(to)}`);
   }
+  if (mayLackMoves(receipt)) say('  More may have moved that we do not read.');
   const { fee, ledger, time, transaction } = receipt;
   say(`\nThe fee is not in here. It was ${fee.xlm} XLM.`);
   say(`${momentAt(Date.parse(time) / 1000)}, ledger ${ledger} of ${net.network.name}:`);

@@ -7,12 +7,13 @@
  * answered is on the other servers for about a week. After that a receipt leaves it out.
  */
 
-import { rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
+import { StrKey, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
-import { dayAt, momentAt } from './census.ts';
+import { dayAt, isFakeXlm, momentAt } from './census.ts';
 import { type NamedAsset, type Page, getJson, pagesOf } from './horizon.ts';
-import { type Net, type Network, whyFailed } from './network.ts';
+import { type Net, type Network, whyFailed, xlmContract } from './network.ts';
 import type { Proof } from './pot.ts';
+import { contractOf, parseToken } from './token.ts';
 import { timeInWords, whyNot } from './warranty.ts';
 
 export interface Move {
@@ -40,8 +41,8 @@ export interface Receipt {
   operations: string[];
   /** Who got how much from whom, as the network has booked it. The fee is not in here. */
   moves: Move[];
-  /** The contract that was asked, and `kind`, if it is one of ours. */
-  contract?: { address: string; call: string; kind?: 'pot' | 'warranty' };
+  /** The contract that was asked. `token` is one that the network itself has for each token. */
+  contract?: { address: string; call: string; kind?: 'pot' | 'warranty' | 'token' };
   /** The token that it is about, as CODE:ISSUER. */
   token?: string;
   /** The number of the pot. */
@@ -88,8 +89,17 @@ interface Step extends NamedAsset {
   account?: string;
   funder?: string;
   starting_balance?: string;
+  function?: string;
   parameters?: { type: string; value: string }[];
   asset_balance_changes?: (NamedAsset & { from?: string; to?: string; amount: string })[];
+  liquidity_pool_id?: string;
+  reserves_deposited?: Reserve[];
+  reserves_received?: Reserve[];
+}
+
+interface Reserve {
+  asset: string;
+  amount: string;
 }
 
 /** One side of a trade with somebody, or one with a pool of the network, as that pool sees it. */
@@ -142,23 +152,47 @@ export async function readReceipt(net: Net, hash: string): Promise<Receipt> {
     time: created_at,
     ok: successful,
     fee: { xlm: fromUnits(BigInt(fee_charged)), payer: fee_account },
-    operations: steps.map(({ type }) => type),
+    operations: steps.map(nameOfStep),
     moves,
   };
-  const call = steps.find(({ parameters }) => parameters?.length)?.parameters;
+  // A new contract has parameters too, but those are for the contract itself.
+  const call = steps.find((step) => /InvokeContract$/.test(step.function ?? ''))?.parameters;
   if (!call) return { ...receipt, ...noted };
   const [address, name_, ...rest] = call.map(({ value }) =>
     scValToNative(xdr.ScVal.fromXDR(value, 'base64')),
   ) as [string, string, ...unknown[]];
   const { pot, warranty } = net.network;
   const kind = address === pot ? 'pot' : address === warranty ? 'warranty' : undefined;
-  receipt.contract = { address, call: name_, ...(kind && { kind }) };
-  if (!kind) return { ...receipt, ...noted };
+  if (!kind) {
+    const token = await tokenWith(net, address);
+    receipt.contract = { address, call: name_, ...(token && { kind: 'token' }) };
+    return { ...receipt, ...(token && token !== 'native' && { token }), ...noted };
+  }
+  receipt.contract = { address, call: name_, kind };
   const facts = { ...factsOf(name_, rest), ...noted };
   const { token = moves.find(({ asset }) => asset !== 'XLM')?.asset, ...others } = facts;
   // Only its contract is written down in most cases. That one knows the name.
   const known = token?.startsWith('C') ? String(await net.read(token, 'name')) : token;
   return { ...receipt, ...(known && { token: known }), ...others };
+}
+
+/** Putting a contract on the network goes by the same name as calling one. */
+const nameOfStep = ({ type, function: what = '' }: Step) =>
+  /UploadContract/.test(what)
+    ? 'upload_contract'
+    : /CreateContract/.test(what)
+      ? 'create_contract'
+      : type;
+
+/** The token that has this contract from the network. Anybody can write one that only says so. */
+async function tokenWith(net: Net, address: string): Promise<string | undefined> {
+  if (address === xlmContract(net)) return 'native';
+  try {
+    const token = String(await net.read(address, 'name'));
+    return contractOf(net, parseToken(token)) === address ? token : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 type Facts = Partial<
@@ -197,8 +231,11 @@ async function notesOf(net: Net, hash: string): Promise<Facts> {
   }
   if (found?.status !== rpc.Api.GetTransactionStatus.SUCCESS) return {};
   const facts: Facts = {};
-  for (const { body } of found.events.contractEventsXdr.flat()) {
-    if (body.type !== 'v0') continue;
+  const { pot, warranty } = net.network;
+  const ours = [pot, warranty].map((address) => address && hexOf(address));
+  for (const { body, contractId } of found.events.contractEventsXdr.flat()) {
+    // Other contracts can use the same words.
+    if (body.type !== 'v0' || !ours.includes(String(contractId))) continue;
     const [event, token, number] = body.v0.topics.map((topic) => scValToNative(topic));
     const said = scValToNative(body.v0.data) as Record<string, unknown>;
     if (event === 'opened') Object.assign(facts, { token, pot: number });
@@ -210,15 +247,47 @@ async function notesOf(net: Net, hash: string): Promise<Facts> {
   return facts;
 }
 
+const hexOf = (contract: string) =>
+  [...StrKey.decodeContract(contract)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
 const TRADES = /^path_payment|_offer$/;
 
 const nameOf = ({ asset_type, asset_code, asset_issuer }: NamedAsset) =>
   asset_type === 'native' ? 'XLM' : `${asset_code}:${asset_issuer}`;
 
+/** What may move something without saying here how much of it. */
+const SILENT = /claimable_balance|account_merge|inflation/;
+
+/** Whether more may have moved than the receipt has. Contracts of others can have tokens inside. */
+export const mayLackMoves = ({ ok, operations, contract }: Receipt): boolean =>
+  ok &&
+  (operations.some((name) => SILENT.test(name)) || (contract !== undefined && !contract.kind));
+
+/** What an amount is called. The name of the network's own money is free for anybody to take. */
+export const called = (asset: string): string =>
+  isFakeXlm(asset) ? `fake ${asset.split(':')[0]}` : asset.split(':')[0]!;
+
 function movesOf(step: Step, trades: Trade[]): Move[] {
   if (step.type === 'create_account') {
     const { starting_balance: amount, funder: from, account: to } = step;
     return [{ amount: tidy(amount!), asset: 'XLM', from: from!, to: to! }];
+  }
+  if (step.type === 'clawback') {
+    return [
+      { amount: tidy(step.amount!), asset: nameOf(step), from: step.from!, to: step.asset_issuer! },
+    ];
+  }
+  const {
+    source_account: who,
+    liquidity_pool_id: pool,
+    reserves_deposited,
+    reserves_received,
+  } = step;
+  if (pool && reserves_deposited) {
+    return reserves_deposited.map((part) => ({ ...plain(part), from: who, to: pool }));
+  }
+  if (pool && reserves_received) {
+    return reserves_received.map((part) => ({ ...plain(part), from: pool, to: who }));
   }
   // Horizon lists a trade between two accounts twice, once for each of them.
   const own = trades.filter(
@@ -258,17 +327,19 @@ function sidesOf(trade: Trade): Move[] {
     ];
   }
   if (trade.type === 'liquidity_pool_trade') {
-    const side = ({ asset, amount }: { asset: string; amount: string }) => ({
-      amount: tidy(amount),
-      asset: asset === 'native' ? 'XLM' : asset,
-    });
     return [
-      { ...side(bought!), from: account, to: pool!.id },
-      { ...side(sold!), from: pool!.id, to: account },
+      { ...plain(bought!), from: account, to: pool!.id },
+      { ...plain(sold!), from: pool!.id, to: account },
     ];
   }
   return [];
 }
+
+/** Pools have their own way to say what is in them. */
+const plain = ({ asset, amount }: Reserve) => ({
+  amount: tidy(amount),
+  asset: asset === 'native' ? 'XLM' : asset,
+});
 
 /** 40.0000000 is 40. */
 const tidy = (amount: string) => fromUnits(toUnits(amount));
@@ -286,7 +357,7 @@ const SHOWN: Record<Proof['by'], string> = {
 /** A headline, and what it means. */
 export function inWords(receipt: Receipt): { title: string; words: string } {
   const { ok, contract, moves, token, held, wait, until, most } = receipt;
-  const code = token?.split(':')[0] ?? 'the token';
+  const code = token ? called(token) : 'the token';
   const total = (asset: 'XLM' | 'units') =>
     moves
       .filter((move) => (move.asset === 'XLM') === (asset === 'XLM'))
@@ -345,7 +416,7 @@ const isNew = ({ asset, from }: Move) =>
   asset !== 'XLM' && (from === undefined || asset.endsWith(`:${from}`));
 
 /** How many units more there were afterwards. */
-export const newUnits = ({ moves }: Receipt): bigint =>
+export const newUnits = ({ moves }: Pick<Receipt, 'moves'>): bigint =>
   moves.filter(isNew).reduce((sum, { amount }) => sum + toUnits(amount), 0n);
 
 /** What accounts do without a contract of ours, such as the lock itself. */
@@ -355,21 +426,55 @@ const DOES: Record<string, string> = {
   create_account: 'opened an account',
   account_merge: 'closed an account',
   change_trust: 'got an account ready for a token',
+  clawback: 'took some of a token away from somebody',
+  create_claimable_balance: 'left something for somebody to pick up',
+  claim_claimable_balance: 'picked something up',
+  liquidity_pool_deposit: 'put something into a trading pool',
+  liquidity_pool_withdraw: 'took something out of a trading pool',
   manage_sell_offer: 'changed an offer',
   manage_buy_offer: 'changed an offer',
   create_passive_sell_offer: 'made an offer',
   path_payment_strict_send: 'traded on the market of the network',
   path_payment_strict_receive: 'traded on the market of the network',
+  set_trust_line_flags: 'changed what somebody may do with a token',
+  manage_data: 'wrote a note into an account',
+  upload_contract: 'left the code of a contract on the network',
+  create_contract: 'put a contract on the network',
+  extend_footprint_ttl: 'paid for the network to keep something for longer',
+  restore_footprint: 'brought back what the network had put away',
 };
 
-function other({ operations, moves, contract }: Receipt): { title: string; words: string } {
-  const made = moves.find(isNew);
-  const title = made
-    ? `${pretty(toUnits(made.amount))} new ${made.asset.split(':')[0]}.`
-    : 'None of our contracts took part.';
-  const done = new Set(
-    operations.map((name) => (contract ? `called "${contract.call}" of a contract` : DOES[name])),
-  );
+/** What the contract does that the network has for a token. */
+const ASKED: Record<string, string> = {
+  approve: 'lets somebody else spend what one has',
+  burn: 'takes some off the ledger',
+  clawback: 'takes some away from somebody',
+  mint: 'makes new ones',
+  set_admin: 'changes whom this contract obeys',
+  set_authorized: 'changes whether somebody may use the token',
+  transfer: 'pays somebody',
+  transfer_from: 'pays with what somebody else has left to one',
+};
+
+function other(receipt: Receipt): { title: string; words: string } {
+  const { operations, moves, contract, token } = receipt;
+  const { asset } = moves.find(isNew) ?? {};
+  const title = asset
+    ? `${pretty(newUnits({ moves: moves.filter((move) => move.asset === asset) }))} new ${called(asset)}.`
+    : contract && !contract.kind
+      ? 'A call of a contract that is not ours.'
+      : operations.includes('create_contract')
+        ? 'A new contract.'
+        : operations.includes('upload_contract')
+          ? 'Code for a contract.'
+          : 'None of our contracts took part.';
+  if (contract) {
+    const { call, kind } = contract;
+    const whose = kind ? `the contract of ${token ? called(token) : 'XLM'}` : 'it';
+    const means = kind && ASKED[call] ? `, which ${ASKED[call]}` : '';
+    return { title, words: `This transaction called "${call}" of ${whose}${means}.` };
+  }
+  const done = new Set(operations.map((name) => DOES[name]));
   const [last = 'did something that we have no words for', ...rest] = [...done]
     .filter((words) => words !== undefined)
     .reverse();

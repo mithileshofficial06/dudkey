@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-26T10:44:45.439Z",
+  "readAt": "2026-12-26T11:58:42.155Z",
   "receipts": [
     {
       "version": 1,
@@ -186,8 +186,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "approve"
-      }
+        "call": "approve",
+        "kind": "token"
+      },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD"
     },
     {
       "version": 1,
@@ -326,8 +328,10 @@
       ],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "transfer_from"
-      }
+        "call": "transfer_from",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -361,7 +365,20 @@
         "change_trust",
         "liquidity_pool_deposit"
       ],
-      "moves": []
+      "moves": [
+        {
+          "amount": "1",
+          "asset": "XLM",
+          "from": "GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG",
+          "to": "7779acc0c9f8ebffcd7d0a61fc72a84b10a06dc14f9edf573308eaa3a6dedeb8"
+        },
+        {
+          "amount": "1",
+          "asset": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG",
+          "from": "GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG",
+          "to": "7779acc0c9f8ebffcd7d0a61fc72a84b10a06dc14f9edf573308eaa3a6dedeb8"
+        }
+      ]
     },
     {
       "version": 1,
@@ -457,7 +474,14 @@
       "operations": [
         "clawback"
       ],
-      "moves": []
+      "moves": [
+        {
+          "amount": "0.0000001",
+          "asset": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG",
+          "from": "GAHDMIUJ5CALTYK36CB4TXEGYNULS2HGZ3WGZH3JKNZUPNIMJU4X4D7Z",
+          "to": "GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
+        }
+      ]
     },
     {
       "version": 1,
@@ -482,8 +506,10 @@
       ],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "mint"
-      }
+        "call": "mint",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -525,8 +551,10 @@
       ],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "transfer"
-      }
+        "call": "transfer",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -568,8 +596,10 @@
       "moves": [],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "set_authorized"
-      }
+        "call": "set_authorized",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -666,8 +696,10 @@
       ],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "transfer"
-      }
+        "call": "transfer",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -686,8 +718,10 @@
       "moves": [],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "approve"
-      }
+        "call": "approve",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -833,8 +867,10 @@
       ],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "clawback"
-      }
+        "call": "clawback",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -853,8 +889,10 @@
       "moves": [],
       "contract": {
         "address": "CDE6QKEAJ4WH3PLYMZFDFICMUVEMBFXKL2JCFDP53UIAUUWFKQP2U56V",
-        "call": "set_admin"
-      }
+        "call": "set_admin",
+        "kind": "token"
+      },
+      "token": "OPENED:GBIXKVD5HTR2XSNQS56P5E64MRXC26H45TTDECPSTDYVHR3MG3GDJ6WG"
     },
     {
       "version": 1,
@@ -1417,8 +1455,10 @@
       ],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "transfer_from"
-      }
+        "call": "transfer_from",
+        "kind": "token"
+      },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO"
     },
     {
       "version": 1,
@@ -1437,8 +1477,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "transfer_from"
+        "call": "transfer_from",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "not enough allowance to spend (contract 9)"
     },
     {
@@ -1554,8 +1596,10 @@
       "moves": [],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "transfer"
+        "call": "transfer",
+        "kind": "token"
       },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1575,8 +1619,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "approve"
+        "call": "approve",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1596,8 +1642,10 @@
       "moves": [],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "clawback"
+        "call": "clawback",
+        "kind": "token"
       },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1617,8 +1665,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "transfer"
+        "call": "transfer",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1638,8 +1688,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "set_authorized"
+        "call": "set_authorized",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1659,8 +1711,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "mint"
+        "call": "mint",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1680,8 +1734,10 @@
       "moves": [],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "mint"
+        "call": "mint",
+        "kind": "token"
       },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1701,8 +1757,10 @@
       "moves": [],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "set_authorized"
+        "call": "set_authorized",
+        "kind": "token"
       },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1722,8 +1780,10 @@
       "moves": [],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "transfer"
+        "call": "transfer",
+        "kind": "token"
       },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1760,8 +1820,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "clawback"
+        "call": "clawback",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1781,8 +1843,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "transfer"
+        "call": "transfer",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1877,8 +1941,10 @@
       "moves": [],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "approve"
+        "call": "approve",
+        "kind": "token"
       },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1948,8 +2014,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "mint"
+        "call": "mint",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -1994,8 +2062,10 @@
       "moves": [],
       "contract": {
         "address": "CC4AYY26D3XOQ7BAVD4CKZN4G3GELPGSNN4TDLM6KSXAFXP534CY2Y74",
-        "call": "set_admin"
+        "call": "set_admin",
+        "kind": "token"
       },
+      "token": "BYBOOK:GD6WRO5K7ZPL3QFBT7SEXGY63ILGGE25LU7GI7EQAWZTWZIAXQDHCLWO",
       "why": "signer does not belong to account (contract 5)"
     },
     {
@@ -2015,8 +2085,10 @@
       "moves": [],
       "contract": {
         "address": "CCH74ZINAV3MTOQDCNHXXG4ANL4W47TTD5ILGNCF4Q3QNSOLVHFYGGNI",
-        "call": "set_admin"
+        "call": "set_admin",
+        "kind": "token"
       },
+      "token": "SEALED:GD7BUIRP663WHZFNQDN7S3VFEDSMZH362LZFIWDN2P24KMEQPKVMLIFD",
       "why": "signer does not belong to account (contract 5)"
     },
     {

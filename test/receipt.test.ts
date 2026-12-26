@@ -1,11 +1,20 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
+import { Address, Asset, Keypair, StrKey, nativeToScVal, xdr } from '@stellar/stellar-sdk';
 import evidence from '../evidence/receipts.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
 import { pretty, toUnits } from '../src/amount.ts';
+import { type Net, TESTNET } from '../src/network.ts';
 import { payoutOf } from '../src/payout.ts';
 import type { Pot } from '../src/pot.ts';
-import { type Receipt, inWords, newUnits, parseHash } from '../src/receipt.ts';
+import {
+  type Receipt,
+  inWords,
+  mayLackMoves,
+  newUnits,
+  parseHash,
+  readReceipt,
+} from '../src/receipt.ts';
 import { ON_SALE } from '../src/rooms.ts';
 import { standOf } from '../src/story.ts';
 import type { Sale } from '../src/warranty.ts';
@@ -83,6 +92,133 @@ suite('the receipts of the recorded run', () => {
     assert.equal(title(run.steps[0]!.hash), '100 XLM went into a pot.');
     const refused = receipts.find(({ ok }) => !ok)!;
     assert.deepEqual([title(refused.transaction), refused.moves], ['Refused.', []]);
+  });
+});
+
+suite('a transaction without a contract of ours', () => {
+  const ISSUER = Keypair.random().publicKey();
+  const units = { asset_type: 'credit_alphanum4', asset_code: 'ROOM', asset_issuer: ISSUER };
+  /** What contracts have noted about it. */
+  let events: object[] = [];
+  /** What we say about a transaction that does this, if Horizon tells it like that. */
+  const read = async (...steps: object[]): Promise<Receipt> => {
+    const real = globalThis.fetch;
+    const known = { hash: 'ab', successful: true, ledger: 7, created_at: '2026-12-26T00:00:00Z' };
+    const records = steps.map((step) => ({ id: '1', source_account: ISSUER, ...step }));
+    globalThis.fetch = async (url) =>
+      Response.json(
+        String(url).includes('/operations')
+          ? { _embedded: { records } }
+          : { ...known, fee_account: ISSUER, fee_charged: '100' },
+      );
+    const net = {
+      network: TESTNET,
+      ask: async () => ({ status: 'SUCCESS', events: { contractEventsXdr: [events] } }),
+      read: async () => `ROOM:${ISSUER}`,
+    };
+    try {
+      return await readReceipt(net as unknown as Net, 'ab');
+    } finally {
+      globalThis.fetch = real;
+    }
+  };
+
+  test('says that units are gone after their issuer took them back', async () => {
+    const back = { type: 'clawback', ...units, amount: '5.0000000', from: 'GHOLDER' };
+    const { moves } = await read(back);
+    const asset = `ROOM:${ISSUER}`;
+    assert.deepEqual(moves, [{ amount: '5', asset, from: 'GHOLDER', to: ISSUER }]);
+  });
+
+  test('knows what goes into a pool, and what comes out', async () => {
+    const parts = [
+      { asset: 'native', amount: '3.0000000' },
+      { asset: `ROOM:${ISSUER}`, amount: '4.0000000' },
+    ];
+    const pool = { liquidity_pool_id: 'c0'.repeat(32) };
+    const into = await read({ type: 'liquidity_pool_deposit', ...pool, reserves_deposited: parts });
+    const out = await read({ type: 'liquidity_pool_withdraw', ...pool, reserves_received: parts });
+    assert.deepEqual(
+      into.moves.map(({ amount, asset, to }) => [amount, asset, to]),
+      [
+        ['3', 'XLM', pool.liquidity_pool_id],
+        ['4', `ROOM:${ISSUER}`, pool.liquidity_pool_id],
+      ],
+    );
+    assert.ok(out.moves.every(({ from, to }) => from === pool.liquidity_pool_id && to === ISSUER));
+    // The issuer has put in units that were not there before.
+    assert.equal(newUnits(into), toUnits('4'));
+    assert.equal(mayLackMoves(into), false);
+  });
+
+  test('does not say that nobody got anything if it cannot know', async () => {
+    for (const type of ['account_merge', 'create_claimable_balance', 'claim_claimable_balance']) {
+      const receipt = await read({ type });
+      assert.deepEqual([receipt.moves, mayLackMoves(receipt)], [[], true], type);
+    }
+    assert.equal(mayLackMoves(await read({ type: 'set_options' })), false);
+  });
+
+  test('does not take a token called XLM for the money of the network', async () => {
+    const paid = { type: 'payment', ...units, amount: '1000.0000000', from: ISSUER, to: 'GFOOL' };
+    assert.equal(inWords(await read({ ...paid, asset_code: 'XLM' })).title, '1,000 new fake XLM.');
+    assert.equal(inWords(await read(paid)).title, '1,000 new ROOM.');
+  });
+
+  test('counts everything new, and not only what the first one got', async () => {
+    const paid = { type: 'payment', ...units, amount: '1000.0000000', from: ISSUER };
+    const other = { ...paid, asset_code: 'DOOR', to: 'GC' };
+    const { title } = inWords(await read({ ...paid, to: 'GA' }, { ...paid, to: 'GB' }, other));
+    assert.equal(title, '2,000 new ROOM.');
+  });
+
+  const call = (contract: string, name: string) => ({
+    type: 'invoke_host_function',
+    function: 'HostFunctionTypeHostFunctionTypeInvokeContract',
+    parameters: [Address.fromString(contract).toScVal(), xdr.ScVal.scvSymbol(name)].map(
+      (value) => ({ value: value.toXDR('base64'), type: '' }),
+    ),
+  });
+
+  test('knows the contract that the network has for a token', async () => {
+    const own = new Asset('ROOM', ISSUER).contractId(TESTNET.passphrase);
+    const receipt = await read(call(own, 'approve'));
+    assert.equal(receipt.token, `ROOM:${ISSUER}`);
+    assert.equal(receipt.contract?.kind, 'token');
+    assert.equal(mayLackMoves(receipt), false);
+    assert.match(inWords(receipt).words, /"approve" of the contract of ROOM, which lets somebody/);
+  });
+
+  test('does not believe a contract that only says it is one', async () => {
+    const theirs = Asset.native().contractId('another network');
+    const receipt = await read(call(theirs, 'claim'));
+    assert.deepEqual([receipt.token, receipt.contract?.kind], [undefined, undefined]);
+    assert.equal(mayLackMoves(receipt), true);
+    assert.equal(inWords(receipt).title, 'A call of a contract that is not ours.');
+  });
+
+  test('does not believe what other contracts note in our words', async () => {
+    const theirs = Asset.native().contractId('another network');
+    const opened = (contract: string) => {
+      const token = Address.fromString(contract).toScVal();
+      const topics = [xdr.ScVal.scvSymbol('opened'), token, xdr.ScVal.scvU32(5)];
+      const contractId = Buffer.from(StrKey.decodeContract(contract)).toString('hex');
+      return { contractId, body: { type: 'v0', v0: { topics, data: nativeToScVal({}) } } };
+    };
+    events = [opened(theirs)];
+    assert.equal((await read(call(theirs, 'open'))).pot, undefined);
+    // Another contract may ask ours. Then it is ours that notes it.
+    events = [opened(theirs), opened(TESTNET.pot!)];
+    assert.equal((await read(call(theirs, 'open'))).pot, 5);
+    events = [];
+  });
+
+  test('does not take a new contract for a call', async () => {
+    const { parameters } = call(TESTNET.pot!, 'claim');
+    const created = 'HostFunctionTypeHostFunctionTypeCreateContractV2';
+    const receipt = await read({ type: 'invoke_host_function', function: created, parameters });
+    assert.equal(receipt.contract, undefined);
+    assert.equal(inWords(receipt).title, 'A new contract.');
   });
 });
 
