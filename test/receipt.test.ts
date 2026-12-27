@@ -96,6 +96,16 @@ suite('the receipts of the recorded run', () => {
     assert.throws(() => raceOf(receipts, 'SEALED'), /no proof about SEALED/);
   });
 
+  test('do not mix up two tokens with the same name', () => {
+    const told = payoutOf(receipts, 'BYBOOK');
+    // The README links to transactions of older runs too, and each run has a BYBOOK of its own.
+    const older = receipts
+      .filter(({ token, contract }) => token === told.token && contract?.call === 'claim')
+      .map((receipt) => ({ ...receipt, token: 'BYBOOK:GOLDER', transaction: 'an older one' }));
+    assert.notEqual(older.length, 0);
+    assert.deepEqual(payoutOf([...older, ...receipts], 'BYBOOK'), told);
+  });
+
   test('do not count a payment that nobody can show', () => {
     const settled = ({ contract, sale }: Receipt) => contract?.call === 'settle' && sale;
     const without = receipts.filter((receipt) => !settled(receipt));

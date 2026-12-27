@@ -9,7 +9,7 @@ import { DAY } from '../../../src/plan.ts';
 import { type Report, inspect } from '../../../src/report.ts';
 import { offerUnits, potFor, timeInWords, whyNot } from '../../../src/warranty.ts';
 import { el, hold, sorry } from '../parts.ts';
-import { saleAt } from '../places.ts';
+import { goTo, saleAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { FORGOTTEN, type Job, field, unitsIn } from './locksmith.ts';
 import { askIn } from './signing.ts';
@@ -120,7 +120,7 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
       const offer = offerUnits(net, token, { seller: seller.address, pot, ...terms });
       const answer = await net.call(seller, offer);
       if (!answer.ok) throw new Error(whyNot(answer));
-      location.href = saleAt(Number(answer.value));
+      goTo(saleAt(Number(answer.value)));
     } catch (error) {
       place.replaceChildren(el('ul', { className: 'log' }, sorry(error, 'Nothing was sold.')));
       free();

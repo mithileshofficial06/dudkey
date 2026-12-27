@@ -8,11 +8,13 @@ has to judge anything: the contracts look and pay. It runs on Stellar's test net
 
 | Start here                                                                                                                                                                                                                                                                      |                                                                                                      |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [Watch the film](https://mithileshofficial06.github.io/dudkey/film.mp4), two and a half minutes                                                                                                                                                                                 | A visit from the first key to the last, live on testnet, with captions. Waiting is played faster     |
 | [See who got paid](https://mithileshofficial06.github.io/dudkey/payout/), ten seconds                                                                                                                                                                                           | A recorded run. Three buyers got 120 of their 150 XLM back, and 100 went to whoever had the proof    |
 | [Do it yourself](https://mithileshofficial06.github.io/dudkey/), five minutes                                                                                                                                                                                                   | Break into a token that was locked the usual way, then lock one for good. Live on testnet, no wallet |
 | [Look up any token](https://mithileshofficial06.github.io/dudkey/token/)                                                                                                                                                                                                        | Who can still make more of it, on mainnet and testnet                                                |
 | [Paste a whole list](https://mithileshofficial06.github.io/dudkey/list/)                                                                                                                                                                                                        | Which of your tokens can still grow, and the next time what has changed                              |
-| [One payout](https://mithileshofficial06.github.io/dudkey/receipt/?3f32bb040f03730362db5d8f572b9a45746db2a3a1cd9f6922b402cd152d0169), and [one refusal](https://mithileshofficial06.github.io/dudkey/receipt/?e6ffafc12820d6bf7208d3ff3e644029710a66cd23245cf89e2589600a172e31) | Receipts say in plain words who got how much from whom, and link to the ledger                       |
+| [One payout](https://mithileshofficial06.github.io/dudkey/receipt/?560cd6ece307a7c44c3d7ed2560d291bf1fd94e0b741b495a0eed772aa7cc62a), and [one refusal](https://mithileshofficial06.github.io/dudkey/receipt/?4d0481e812a4072ea2d4174bc8893f5bd38105b3ae9e8c62f344d0bcdb22cb35) | Receipts say in plain words who got how much from whom, and link to the ledger                       |
+| [The tokens in your wallet](https://mithileshofficial06.github.io/dudkey/wallet/)                                                                                                                                                                                               | 116 tokens that wallets call verified, looked at on mainnet. More can be made of 91                  |
 | `npm ci && npm run demo`                                                                                                                                                                                                                                                        | All of it from the command line, with every attack we know. [How to run](#how-to-run)                |
 | [Check it yourself](docs/check-it-yourself.md)                                                                                                                                                                                                                                  | One page of things to try, what should happen, and what is live, recorded or made up                 |
 
@@ -136,9 +138,11 @@ Its issuer is locked and still sells what is left of them, and with every offer 
 **Find** reads any token on mainnet or testnet, and says so when it cannot be sure.
 
 **Seal** works in an order that a stolen key cannot disturb. Its first transaction turns every
-old key off and one new key on, which has never been anywhere else. From here on nobody can add
-anything back. The new key ends the allowances and offers that are left, fills the pot, and
-turns itself off. The spare XLM goes home in the same transaction.
+old key off and one new key on, which has never been anywhere else. A thief may have added a key
+right before that, so the new one looks again and throws out whoever is left. Once it is alone,
+nobody can add anything back, and not before that does any money move. If the thief has made new
+units in that moment, the seal stops and says so. Otherwise it ends the allowances and offers that
+are left, fills the pot, and turns itself off. The spare XLM goes home in the same transaction.
 
 **The pot** pays the first who proves the promise false. A Stellar contract cannot read how
 many units of a classic token exist. So it asks for one of four things that it can see, and each
@@ -146,10 +150,10 @@ of them has won pots on testnet:
 
 | Proof       | What has to happen in front of the contract                           | Seen on testnet                                                                                                                                                                                                                                                          |
 | ----------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/f668ced745a4e7f22a6ead5afde3cc5ddc17a6e936c2d9bad0e2ae23a82ab965)                                                                                                                                       |
-| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/f70fc546361bc26591cb37c018e3557494a138c41708e52a28d422cfe8767ccc)                                                                                                                                      |
-| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/afcc17df7e5670cd644f636be64f42dab54fd9edf8081afcaadc8cd2a013a90e)                                                                                                                                           |
-| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/fe2b3e713cc16c6923fceb3e6a54c56cf698b074a5438aa9e7cea906737eb949), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
+| `issuer`    | Somebody signs for the issuer, and one new unit arrives at an address | [with the master key](https://stellar.expert/explorer/testnet/tx/384246f753fcca0f9d170768a061764412f83e314eb316486d0ed81b8114caf3)                                                                                                                                       |
+| `allowance` | Somebody spends from the issuer, and one new unit arrives             | [after the usual lock](https://stellar.expert/explorer/testnet/tx/6aeb238863cfe85e9b5c93e5d25f630dbfe9a503592d3a6abfe700fd1ea0bdc1)                                                                                                                                      |
+| `admin`     | The token's contract names an admin other than the issuer             | [without any key](https://stellar.expert/explorer/testnet/tx/cecd4ba7b9c96600e64348f8a4df19af7da17be33bdcfe626948dd740dc79784)                                                                                                                                           |
+| `holders`   | The balances of the listed holders add up to more than was promised   | [after the usual lock](https://stellar.expert/explorer/testnet/tx/2ba04bb7a9023a7f28969ab200fd04c2032b9e101d67569c0a2645d14523abd8), and [with 199 holders](https://stellar.expert/explorer/testnet/tx/1e151089e95d357f056376c21409fe23c916c2f764e0c2b71e4bb78d050934a5) |
 
 If nobody can show one, the money goes back after the end date. The contract has no owner, no
 upgrade and no pause.
@@ -161,11 +165,11 @@ that they have looked too, and believe it. The page, the badge and `find` keep t
 BYBOOK, a token that was locked the usual way. Each paid 50 XLM and had the units at once. 10 XLM
 went to the seller, and 40 stayed with the contract. Then an old partner came with an allowance
 and took the pot. That one proof was enough for all three: they got their 40 XLM back
-([one](https://mithileshofficial06.github.io/dudkey/receipt/?3f32bb040f03730362db5d8f572b9a45746db2a3a1cd9f6922b402cd152d0169),
-[two](https://mithileshofficial06.github.io/dudkey/receipt/?6732668d8926b90c003307fdd8552fb8e3e0a5407089ce539c43cab16ff3ab08),
-[three](https://mithileshofficial06.github.io/dudkey/receipt/?ce8b0fd12b150faf91bf1926d7c587b3be341d92d6b7822dabbfe286a8512a15)). The promise of
+([one](https://mithileshofficial06.github.io/dudkey/receipt/?560cd6ece307a7c44c3d7ed2560d291bf1fd94e0b741b495a0eed772aa7cc62a),
+[two](https://mithileshofficial06.github.io/dudkey/receipt/?6ae63e8b2d9fac63b7fa85a073a1a874fcbbc52c5587603c07faacf5b4fb64b7),
+[three](https://mithileshofficial06.github.io/dudkey/receipt/?c70314369dd76e99629a7c247d2bd10b13df479357e7a79c7f3426eed2836b2c)). The promise of
 SEALED held, so there
-[the seller got the rest](https://mithileshofficial06.github.io/dudkey/receipt/?49e43ad65e1582125d6ea7f3114255654fa988cddfdee61ebc6c6ac1836cc6bd).
+[the seller got the rest](https://mithileshofficial06.github.io/dudkey/receipt/?3ae0d707b82ba59f5d837ef231034384c3bf99d73f2b05c18c4ad47ee253c5ba).
 
 A proof counts for each sale that relies on that pot and still has time. We tried that with four
 sales of another token and [one proof](https://mithileshofficial06.github.io/dudkey/receipt/?ca4ec7aaebfe75492195fe0fde7fddb061fcd9a991f4f0d0edc5498e8bf83130):
@@ -283,6 +287,49 @@ somebody has shown it false.
 These are the people we have in mind. Nobody uses it yet. And until somebody has audited it, the
 pots are on testnet, where money is worth nothing.
 
+### The tokens in a wallet
+
+**A wallet calls a token verified if it is on a list. Whether more of it can be made is not on the
+list.** A new Varial wallet starts with
+[four of them](https://github.com/stellar/freighter/blob/5a67fd84b55d79dbef43d8d4649eca59b5a9fd0a/%40shared/constants/soroban/asset-list.ts),
+those of Stellar, Soroswap, StellarExpert and LOBSTR. On 26 December 2026 we looked at
+[all 116 classic tokens](https://mithileshofficial06.github.io/dudkey/wallet/) on these lists:
+
+|                                                                   | Tokens |
+| ----------------------------------------------------------------- | ------ |
+| Their issuer has a key                                            | 85     |
+| Their issuer is locked, and a contract can make more all the same | 6      |
+| We found no way to make more                                      | 25     |
+
+Most of the 91 are no fault. A dollar has to grow with the money in the bank. But whoever holds one
+cannot see which kind it is. The four lists have 217 entries, and one of them has a note. The
+standard has a field for such notes, and [one command](#for-a-wallet-or-a-list) fills it.
+
+### Does anybody pay to be believed?
+
+On Stellar, teams can buy a lock for 5 dollars ([above](#dudkey)). On other chains they lock up the money
+that trades against their token. On 27 December 2026 29 services for that held 177 million dollars
+([DefiLlama](https://api.llama.fi/protocols), category Token Locker), and none of them was on Stellar.
+That is another promise: it says that the market stays, and not that the number does. It shows that
+teams pay for a lock that buyers can check. **Whether they also put money behind it, nobody has shown.**
+
+### From here to the first user
+
+1. **Whoever shows or locks tokens, now.** This part needs no audit, because it only reads. A tool like
+   StellarMint needs one line on the page of each token. The four lists need one command. Varial would
+   also have to show the note, which it does not do today.
+2. **An audit.** The [Audit Bank](https://stellar.gitbook.io/scf-handbook/supporting-programs/audit-bank/official-rules)
+   of the Stellar Community Fund pays for one if the fund has backed a project before. The team adds
+   5 %, and gets that back if it repairs what matters within 20 business days. So the way goes through a
+   grant. The two contracts are small: 382 and 334 lines without their tests.
+3. **The teams that have kept their word.** That is the 136 tokens of 95 issuers above. Their names are
+   in [the count](data/mainnet-census.json).
+4. **One platform** that shows the same token with a warranty and without one, and counts who buys.
+
+**What would show that we are wrong:** if no tool and no list wants to show the answer, if none of the first
+twenty teams that we ask puts its own money on its promise, or if a warranty does not sell more. Then
+Dudkey is a good scanner, and not a market.
+
 ## How to run
 
 All you need is Node 22.18 or newer. CI tries 22.18, 24 and 26. The run makes its own accounts and gets
@@ -300,13 +347,13 @@ tries everything we know on each of them, with real transactions, and keeps all 
 
 |                        | OPENED, not locked                 | BYBOOK, locked the usual way             | SEALED                                         |
 | ---------------------- | ---------------------------------- | ---------------------------------------- | ---------------------------------------------- |
-| Attacks that work      | 30 of 33                           | **4 of 33**                              | **0 of 36**                                    |
+| Attacks that work      | 30 of 33                           | **4 of 33**                              | **0 of 39**                                    |
 | The 100 XLM in the pot |                                    | taken with an old allowance              | still there                                    |
 | Bought with a warranty | refused, because its pot is broken | three buyers get 40 of their 50 XLM back | the promise held, and the seller gets the rest |
 
-Three attacks fail even on OPENED. The three more on SEALED use a copy of the last key. A fourth
-token, BACKED, was locked before it had a pot. There an exchange puts 50 XLM of its own on it, and
-that is enough for a warranty. The run stops with an error if any answer is not the expected one.
+Three attacks fail even on OPENED. Six more are for SEALED alone: three with a copy of the last
+key, and three with a key that a thief adds in the middle of the seal. A fourth token, BACKED, was
+locked before it had a pot. There an exchange puts 50 XLM of its own on it, and that is enough for a warranty. The run stops with an error if any answer is not the expected one.
 This is [the last run we kept](evidence/testnet-run.md). GitHub
 [repeats it every day](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml)
 on a clean computer.
@@ -340,6 +387,7 @@ issuer signs once, in a wallet. The same from the command line:
 npm run dudkey find CODE:ISSUER     # who can still make more, mainnet or testnet
 npm run dudkey decide CODE:ISSUER   # yes or no, for whoever lists a token or lends against it
 npm run dudkey watch FILE           # the same for a whole list, and what has changed since
+npm run dudkey notes ADDRESS        # what to write next to each token of a list for wallets
 npm run dudkey new                  # a test token with leftovers, to try the rest on
 npm run dudkey seal CODE:ISSUER     # lock it for good, with money behind it
 npm run dudkey back CODE:ISSUER     # put your own money on one that is locked already
@@ -447,6 +495,41 @@ toUnits('1000'); // 10000000000n
 toJson({ xlm: 10000000000n }); // {"xlm": "1000"}
 ```
 
+### For a wallet or a list
+
+**Take the file.** It has all tokens of the four lists above, with a sentence about each. Any page may
+load it, and it is made anew at least once a week:
+
+```js
+const file = 'https://mithileshofficial06.github.io/dudkey/lists.json';
+const { readAt, tokens } = await (await fetch(file)).json();
+const note = tokens.find(({ token }) => token === 'CODE:ISSUER')?.note;
+// We found no way to make more. Dudkey, 26 Dec 2026
+```
+
+Whoever takes the file trusts us. `check` above reads the ledger itself, in about a second for a token,
+and knows every other token too.
+
+**Keep your own list.** Wallets share lists in one form
+([SEP-42](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0042.md)), and each token
+has a field `comment` for "alerts, messages, or other additional information". This writes the answer
+there and leaves the rest as it is:
+
+```sh
+npm run --silent dudkey -- notes https://lobstr.co/api/v1/sep/assets/curated.json --json > with-notes.json
+```
+
+What the list says itself stays in front, and is never cut short. A token without an answer gets no
+note, and the command ends with 1. Without `--json` it prints a table. `notes` also takes a file.
+
+**Take the final ones.** [final.json](https://mithileshofficial06.github.io/dudkey/final.json) is a list
+in the same form, with those tokens of the four lists of which we found no way to make more. A test
+holds it against [the official schema](test/recorded/sep-0042.schema.json). It has no other tokens,
+because a wallet calls everything on a list verified, and some locked tokens borrow the name of a
+well-known one.
+
+### For a platform
+
 **Decide with it.** An exchange has a list of tokens and one question for each. `decide` answers
 it with yes or no, and says why. This is what it said about AQUA on 26 December 2026:
 
@@ -515,6 +598,7 @@ The last one it leaves to the buyer.
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Seal, pot, claims, refund, warranty | Work on testnet, [the pot](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA) is `CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA` and [the warranty](https://stellar.expert/explorer/testnet/contract/CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW) is `CDK2QT36BHU7CWP554D77P4GOVBVVY3W56EYQZNQJOC5UWUBTW5LWGLW` |
 | Scanner, lists, pages, badges       | Work for mainnet and testnet                                                                                                                                                                                                                                                                                                                                                                    |
+| Notes for the lists of wallets      | Work for mainnet. We have not asked anybody yet whether they take them                                                                                                                                                                                                                                                                                                                          |
 | Warranty on the page                | From the offer to the payout. A sale has a link, and whoever opens it can buy, see how it stands, and have it paid out                                                                                                                                                                                                                                                                          |
 | Signing with a wallet               | Locking, backing, buying and putting up for sale: [done by hand](#signed-by-hand) with Varial. Winning a pot: so far only [tested](test/page/wallet.test.ts) with a stand-in that answers like Varial                                                                                                                                                                                           |
 | Signing elsewhere                   | The page takes a transaction that one or several people have signed in other places                                                                                                                                                                                                                                                                                                             |
@@ -660,10 +744,12 @@ whether a test notices, and look for known bugs. Here is
 | [web](web)                                                     | The page. It uses the same code in `src/`, and draws with three.js                                     |
 | [web/scene](web/scene)                                         | The motel, modelled and lit in Blender by script                                                       |
 | [scripts/census.ts](scripts/census.ts)                         | The count of the whole ledger                                                                          |
+| [src/watch.ts](src/watch.ts), [src/lists.ts](src/lists.ts)     | Many tokens at once: your own list, and those that wallets share                                       |
 | [examples](examples/listing-desk)                              | A site of somebody else that uses `dudkey.js`                                                          |
 | [evidence](evidence)                                           | The last run that we kept, with a receipt for each transaction                                         |
 | [test](test)                                                   | Tests that need no network                                                                             |
 | [test/page](test/page/visit.test.ts)                           | The visitors that go through the page in a real browser, [one with a wallet](test/page/wallet.test.ts) |
+|                                                                |
 
 MIT licence. The typefaces are League Gothic and Routed Gothic, both under the SIL Open Font
 License. In the second one we have drawn the 0 and the 1 again, so that nobody takes them for an O

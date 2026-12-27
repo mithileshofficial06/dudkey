@@ -12,10 +12,12 @@ import { type Receipt, readReceipt } from '../../../src/receipt.ts';
 import type { Report } from '../../../src/report.ts';
 import { must } from '../../../src/rooms.ts';
 import {
+  type Leftover,
   LockedAlready,
   type SealOptions,
   type Step,
   canReceive,
+  isSwapped,
   missingXlm,
   ownsNothing,
   seal,
@@ -55,19 +57,25 @@ export function interrupted({ net, token, report }: Job): Plan | undefined {
   const sign = report.ways.find((way) => way.way === 'sign');
   if (!plan || !sign) return undefined;
   const fresh = Keypair.fromSecret(plan.fresh).publicKey();
-  return sign.signers.every(({ key }) => key === fresh) ? plan : undefined;
+  return isSwapped(sign.signers, fresh) ? plan : undefined;
 }
 
 const SWAPPED = 'Old keys off, one new key on';
-const CANCELLED = 'Offers cancelled';
-const TAKEN_BACK = 'Allowance taken back';
+/** What the new key has ended. */
+const CLEANED: Record<Leftover['way'], string> = {
+  sign: 'Keys off that somebody had just added',
+  allowance: 'Allowance taken back',
+  offer: 'Offers cancelled',
+};
 const LOCKED = 'The new key turned itself off';
 const inPot = (units: bigint) => `${pretty(units)} XLM in the pot`;
 /** The same words for a step that we have only heard of from the network. */
 function wordsFor({ contract, operations, moves }: Receipt): string {
-  if (contract?.call === 'approve') return TAKEN_BACK;
+  if (contract?.call === 'approve') return CLEANED.allowance;
   if (contract?.kind === 'pot') return inPot(toUnits(moves[0]!.amount));
-  return operations.includes('manage_sell_offer') ? CANCELLED : LOCKED;
+  if (operations.includes('manage_sell_offer')) return CLEANED.offer;
+  // To lock, it takes only itself off. To throw somebody out, it also makes sure of the old key.
+  return operations.filter((one) => one === 'set_options').length > 1 ? CLEANED.sign : LOCKED;
 }
 
 const entry = ({ what, hash }: drawer.Done) => line(what, { ok: true, link: receiptAt(hash) });
@@ -121,6 +129,8 @@ export function finish(job: Job, plan: Plan): HTMLElement {
   // Somebody may have made some more in the last moments before the old keys went off.
   const unsure = plan.most ? BigInt(plan.most) < report.supply : mayMissSome(report);
   const most = howMany(token, report.supply);
+  // The seal can stop because somebody made more in the last moment. So the number is here again.
+  const promised = plan.most && !unsure ? BigInt(plan.most) : report.supply;
   const said = el('ul', { className: 'log' });
   const past = el('div', {});
   let { done = [] } = drawer.look(net, token);
@@ -152,6 +162,16 @@ export function finish(job: Job, plan: Plan): HTMLElement {
           ]),
     ),
     past,
+    ...(unsure
+      ? []
+      : [
+          el(
+            'p',
+            {},
+            `The promise is: never more than ${pretty(promised)} ${token.getCode()}. If you did not `,
+            'expect that many, somebody else has made some. Look who has them first.',
+          ),
+        ]),
     ...(unsure
       ? [el('p', {}, 'Look at the number again. If it is too low, you lose the pot.'), most.label]
       : []),
@@ -449,8 +469,7 @@ async function work(
       }
       if (step.step === 'clean') {
         step.answers.forEach((answer, at) => {
-          const offer = step.closed[at]?.way === 'offer';
-          write(offer ? CANCELLED : TAKEN_BACK, answer);
+          write(CLEANED[step.closed[at]!.way], answer);
         });
         next('Putting the money in the pot');
       }

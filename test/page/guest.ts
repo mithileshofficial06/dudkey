@@ -25,7 +25,14 @@ export interface Guest {
   /** Prevents that somebody gets by with a mouse who has none. */
   by: 'mouse' | 'touch' | 'keyboard';
   options: BrowserContextOptions;
-  /** Without 3D the page is one long read. */
+  /** The browser cannot draw in 3D. */
+  no3D?: boolean;
+  /**
+   * Their browser keeps a page as they left it, like most do. For the others it is a new one each
+   * time, because `page.goBack` never ends with a page that was kept.
+   */
+  comesBack?: boolean;
+  /** Without a motel the page is one long read. */
   flat?: boolean;
   /** What becomes of the files of the motel on a bad line. */
   line?: (route: Route) => Promise<void>;
@@ -43,7 +50,7 @@ export const PHONE: Guest = {
     deviceScaleFactor: 2,
   },
 };
-export const KEYBOARD: Guest = { by: 'keyboard', options: LAPTOP.options, flat: true };
+export const KEYBOARD: Guest = { by: 'keyboard', options: LAPTOP.options, no3D: true, flat: true };
 
 let server: PreviewServer | undefined;
 export let address = process.env.PAGE ?? '';
@@ -73,8 +80,9 @@ export async function visit(name: string, guest: Guest, stay: (page: Page) => Pr
   try {
     browser = await chromium.launch({
       channel: process.env.CHANNEL ?? 'chrome',
+      ...(guest.comesBack && { ignoreDefaultArgs: ['--disable-back-forward-cache'] }),
       // Computers without a graphics card draw the motel with their processor.
-      args: guest === KEYBOARD ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader'],
+      args: guest.no3D ? ['--disable-3d-apis'] : ['--enable-unsafe-swiftshader'],
     });
     context = await browser.newContext(guest.options);
     // For all of its tabs, also those that a test opens later.
@@ -110,4 +118,41 @@ export async function visit(name: string, guest: Guest, stay: (page: Page) => Pr
   } finally {
     await browser?.close();
   }
+}
+
+/** Smaller than this, and a finger hits the one beside it. Links in the middle of a text may be. */
+const FINGER = 24;
+
+/** What somebody can press on a page, and is too small for that. Words in a sentence do not count. */
+export const tooSmall = (page: Page): Promise<string[]> =>
+  page
+    .locator(
+      'button:not(.word), summary, label:has([type=radio], [type=checkbox]), .choices a, .leaks a, .board a, .log a, ' +
+        '.plan a, .letterhead a',
+    )
+    .filter({ visible: true })
+    .evaluateAll(
+      (all, least) =>
+        all.flatMap((one) => {
+          const { width, height } = one.getBoundingClientRect();
+          const words = one.textContent!.replace(/\s+/g, ' ').trim();
+          const size = `${Math.round(width)}x${Math.round(height)}`;
+          return Math.min(width, height) < least - 0.5 ? [`${words}: ${size}`] : [];
+        }),
+      FINGER,
+    );
+
+/** Presses a button the way this guest can. */
+export async function press(page: Page, { by }: Guest, slip: string, words: string): Promise<void> {
+  const button = page.locator(slip).locator('button, a').getByText(words, { exact: true });
+  if (by === 'mouse') return button.click();
+  if (by === 'touch') return button.tap();
+  await button.waitFor();
+  for (let tabs = 0; tabs < 60; tabs++) {
+    if (await button.evaluate((one) => one === document.activeElement)) {
+      return page.keyboard.press('Enter');
+    }
+    await page.keyboard.press('Tab');
+  }
+  assert.fail(`The key Tab does not lead to "${words}"`);
 }

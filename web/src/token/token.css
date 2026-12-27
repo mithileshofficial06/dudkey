@@ -277,7 +277,7 @@ html {
 .taken {
   text-decoration: line-through;
   text-decoration-thickness: 0.06em;
-  color: #6f624c;
+  color: #675b47;
 }
 .pot + .pot {
   margin-top: 1em;
@@ -423,11 +423,11 @@ html {
 .keys .small {
   margin-top: 0.15em;
 }
-.row ul:not(.keys, .leaks, .log, .rules, .bar) li {
+.row ul:not(.keys, .leaks, .log, .rules, .bar, .board) li {
   padding-left: 1.1em;
   text-indent: -1.1em;
 }
-.row ul:not(.keys, .leaks, .log, .rules, .bar) li::before {
+.row ul:not(.keys, .leaks, .log, .rules, .bar, .board) li::before {
   content: '';
   display: inline-block;
   width: 0.5em;
@@ -503,7 +503,7 @@ textarea {
   text-overflow: ellipsis;
 }
 ::placeholder {
-  color: #8d7f68;
+  color: #675b47;
   opacity: 1;
 }
 textarea {
@@ -596,6 +596,17 @@ fieldset label {
   font-size: 1em;
   color: var(--ink);
 }
+/* Nothing that one can press is smaller than 24 pixels. */
+fieldset label,
+.risk {
+  min-height: 24px;
+}
+summary,
+.plain,
+.leaks a {
+  padding-block: 0.2em;
+  min-height: 24px;
+}
 .days {
   display: flex;
   flex-wrap: wrap;
@@ -646,7 +657,7 @@ input[type='radio']:checked {
   gap: 0.6em 1.2em;
 }
 .plain {
-  padding: 0;
+  padding-inline: 0;
   border: 0;
   background: none;
   color: var(--link);
@@ -725,6 +736,64 @@ label + .choices {
 }
 .leaks a {
   overflow-wrap: anywhere;
+}
+
+/* The board behind the desk, with a hook for each token. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.2em, 1fr));
+  gap: 0.6em 0.2em;
+}
+.board a {
+  display: block;
+  text-align: center;
+  font-size: 0.8em;
+  line-height: 1.2;
+  letter-spacing: 0;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.board a:hover {
+  text-decoration: underline;
+}
+.board svg {
+  display: block;
+  height: 4em;
+  margin: 0 auto 0.3em;
+  fill: var(--ink);
+}
+.board .hook {
+  height: 1.6em;
+  stroke: var(--ink);
+  stroke-width: 4;
+  fill: none;
+}
+.board a:hover svg:not(.hook) {
+  fill: var(--red);
+}
+
+/* ---- Fingers ---- */
+
+@media (pointer: coarse) {
+  /* Safari enlarges the whole page for a field with smaller letters. */
+  input[type='text'],
+  input:not([type]),
+  textarea {
+    font-size: max(16px, 1.16em);
+  }
+  /* Room for a finger. */
+  .leaks a {
+    padding: 0.3em 0;
+  }
+  .plain,
+  summary,
+  fieldset label,
+  .risk {
+    padding-block: 0.6em;
+  }
+  fieldset label {
+    margin-top: 0;
+  }
 }
 
 /* ---- Narrow pages: the room above, the sheet below. A phone on its side has no height for that ---- */

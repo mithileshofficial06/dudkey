@@ -1,9 +1,11 @@
 /** What we say in public has to match what is in the files. */
 
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { suite, test } from 'node:test';
 import census from '../data/mainnet-census.json' with { type: 'json' };
+import final from '../data/final-list.json' with { type: 'json' };
+import lists from '../data/lists.json' with { type: 'json' };
 import testnet from '../deployments/testnet.json' with { type: 'json' };
 import crowd from '../evidence/holders.json' with { type: 'json' };
 import race from '../evidence/deadlines.json' with { type: 'json' };
@@ -13,6 +15,8 @@ import wallets from '../evidence/wallets.json' with { type: 'json' };
 import { pretty, toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
 import { dayAt, dayOf, isPassed, summary, thousands as count } from '../src/census.ts';
+import type { Verdict } from '../src/report.ts';
+import { faultsOf } from './schema.ts';
 
 const PAGE = 'https://mithileshofficial06.github.io/dudkey/';
 const file = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -164,6 +168,56 @@ suite('the census', () => {
       `more already of ${broken!.length} of them, which ${issuers(broken!)} issuers have made`,
       `The other ${kept!.length}, of ${issuers(kept!)} issuers, have kept their word so far`,
     );
+  });
+});
+
+suite('the lists of wallets', () => {
+  const { tokens } = lists;
+  const of = (...verdicts: Verdict[]) =>
+    tokens.filter(({ verdict }) => verdicts.includes(verdict as Verdict));
+  const growing = of('open', 'leaking').length;
+  const sum = (key: 'entries' | 'notes') => lists.lists.reduce((all, one) => all + one[key], 0);
+
+  test('are told right in the README and in the guide', () => {
+    const names = lists.lists.map(({ by }) => by).join(', ');
+    for (const claim of [
+      `${tokens.length} tokens that wallets call verified, looked at on mainnet. More can be made of ${growing}`,
+      `On ${dayOf(lists.readAt)} we looked at`,
+      `all ${tokens.length} classic tokens`,
+      `Their issuer has a key | ${of('open').length} |`,
+      `Their issuer is locked, and a contract can make more all the same | ${of('leaking').length} |`,
+      `We found no way to make more | ${of('locked', 'sealed', 'backed').length} |`,
+      `Most of the ${growing} are no fault`,
+      `The four lists have ${sum('entries')} entries, and one of them has a note`,
+      `those of ${names.replace(/, (\w+)$/, ' and $1')}`,
+    ]) {
+      assert.ok(readme.includes(claim), claim);
+    }
+    assert.ok(guide.includes(`where more can be made: ${growing} of ${tokens.length}`));
+    // Every token is in the table of the README, and only contracts can make more of the six.
+    assert.equal(growing + of('locked', 'sealed', 'backed').length, tokens.length);
+    assert.ok(of('leaking').every(({ note }) => note.includes('but a contract can make more')));
+    assert.equal(sum('notes'), 1);
+  });
+
+  test('give a list of the final ones, from the same day', () => {
+    assert.deepEqual(faultsOf(final), []);
+    assert.deepEqual(
+      final.assets.map(({ code, issuer }) => `${code}:${issuer}`).sort(),
+      of('locked', 'sealed', 'backed')
+        .map(({ token }) => token)
+        .sort(),
+    );
+    assert.ok(final.description.includes(lists.readAt.slice(0, 10)));
+  });
+});
+
+suite('the contracts', () => {
+  test('are as small as the README says', () => {
+    const [pot, warranty] = ['pot', 'warranty'].map(
+      (name) => file(`../contracts/${name}/src/lib.rs`).trimEnd().split('\n').length,
+    );
+    assert.ok(readme.includes(`${pot} and ${warranty} lines without their tests`));
   });
 });
 
@@ -323,5 +377,27 @@ suite('what was tried on the contracts', () => {
       );
     }
     assert.ok(security.includes(`points at ${lines('../.github/scanner.txt', /^[a-z]/)} places`));
+  });
+});
+
+suite('the links to our own site', () => {
+  const here = (path: string) => existsSync(new URL(`../${path}`, import.meta.url));
+  /** The build makes these under that name, from files that are somewhere else. */
+  const made = file('../web/vite.config.ts');
+  const isThere = (path: string) => {
+    if (path === '' || path.endsWith('/'))
+      return (
+        here(`web/${path}index.html`) || (path === 'example/' && here('examples/listing-desk'))
+      );
+    return here(`web/public/${path}`) || made.includes(`'${path}'`);
+  };
+
+  test('lead to something', () => {
+    for (const where of ['README.md', 'docs/check-it-yourself.md', 'docs/comparison.md']) {
+      const links = file(`../${where}`).split(PAGE).slice(1);
+      const paths = links.map((rest) => rest.match(/^[\w./-]*/)![0].replace(/\.$/, ''));
+      assert.ok(paths.length > 0, `${where} has no link to our site`);
+      for (const path of paths) assert.ok(isThere(path), `${where} leads to ${PAGE}${path}`);
+    }
   });
 });

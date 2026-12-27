@@ -24,7 +24,17 @@ import { storyOf } from '../../src/story.ts';
 import { parseToken } from '../../src/token.ts';
 import { readSale } from '../../src/warranty.ts';
 import { STEPS, type StepId } from '../../web/src/steps.ts';
-import { type Guest, KEYBOARD, LAPTOP, LIVE, PHONE, address, visit } from './guest.ts';
+import {
+  type Guest,
+  KEYBOARD,
+  LAPTOP,
+  LIVE,
+  PHONE,
+  address,
+  press,
+  tooSmall,
+  visit,
+} from './guest.ts';
 
 const PUBLISHED = 'https://mithileshofficial06.github.io/dudkey/';
 /** What the page has to say after each step. */
@@ -37,21 +47,6 @@ const SAYS: Record<StepId, RegExp> = {
   'try-again': /Six tries, no way in\. The 100 XLM are still there/,
   look: /to make more NLT/,
 };
-
-/** Presses a button the way this guest can. */
-async function press(page: Page, { by }: Guest, slip: string, words: string): Promise<void> {
-  const button = page.locator(slip).locator('button, a').getByText(words, { exact: true });
-  if (by === 'mouse') return button.click();
-  if (by === 'touch') return button.tap();
-  await button.waitFor();
-  for (let tabs = 0; tabs < 60; tabs++) {
-    if (await button.evaluate((one) => one === document.activeElement)) {
-      return page.keyboard.press('Enter');
-    }
-    await page.keyboard.press('Tab');
-  }
-  assert.fail(`The key Tab does not lead to "${words}"`);
-}
 
 /** Goes through all steps. Gives every link that the slips show as a proof. */
 async function walk(page: Page, guest: Guest): Promise<string[]> {
@@ -354,8 +349,21 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       await says('Turn it down');
     }));
 
+  test('whoever comes back finds a page that works', () =>
+    visit('kept', { ...LAPTOP, comesBack: true }, async (page) => {
+      await page.goto(new URL('token/', address).href);
+      const make = page.getByRole('button', { name: 'Make it' });
+      await make.click();
+      await page.locator('#headline').getByText('More TRYME can be made').waitFor();
+      await page.evaluate(() => setTimeout(() => history.back()));
+      await page.locator('#headline').getByText('Who has a key to your token?').waitFor();
+      await page.waitForTimeout(1000);
+      assert.ok(await make.isEnabled(), 'the page is still as it was when they left');
+      await page.getByText('One moment.').waitFor({ state: 'detached' });
+    }));
+
   test('somebody sells with a warranty, and only one can buy', () =>
-    visit('sale', LAPTOP, async (page) => {
+    visit('sale', { ...LAPTOP, comesBack: true }, async (page) => {
       const headline = page.locator('#headline');
       const click = (name: string) => page.getByRole('button', { name, exact: true }).click();
       await page.goto(new URL('token/', address).href);
@@ -382,11 +390,13 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       // What was done is still there, with a receipt for each step.
       const done = page.locator('.row', { hasText: 'TRYME is locked for good.' });
       assert.ok((await done.getByRole('link', { name: 'proof' }).count()) >= 3);
+      assert.deepEqual(await tooSmall(page), [], 'the page of the token');
       await page.getByText('10 minutes').click();
       await click('Sell from the account that has all TRYME');
       await headline.getByText('100 TRYME for 50 XLM.').waitFor();
 
       const number = Number(hashIn(page.url()));
+      assert.deepEqual(await tooSmall(page), [], 'the page of the sale');
       const other = await page.context().newPage();
       await other.goto(page.url());
       const buy = (one: Page) =>
@@ -398,6 +408,13 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       // This page still offers it. Whoever takes that offer must hear that it is gone.
       await buy(page);
       await page.getByText('Somebody has bought it already. Nothing was paid.').waitFor();
+      // The page of the token can sell some more, although it was busy when it went to the sale.
+      await page.evaluate(() => setTimeout(() => history.back()));
+      await headline.getByText('We found no key to TRYME').waitFor();
+      const again = page.getByRole('button', { name: 'Sell from the account that has all TRYME' });
+      await page.waitForTimeout(1000);
+      await again.waitFor();
+      assert.ok(await again.isEnabled(), 'the page is still as it was when they left');
 
       const net = new Net(TESTNET);
       const sale = (await readSale(net, number))!;

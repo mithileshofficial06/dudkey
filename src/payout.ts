@@ -51,9 +51,16 @@ export interface Race {
   sales: Timed[];
 }
 
-/** What was asked of our contracts about a token with that name, and went through. */
+/**
+ * What was asked of our contracts about the token with that name that people have bought, and went
+ * through. Others can have the same name.
+ */
 function callsAbout(receipts: Receipt[], code: string) {
-  const about = receipts.filter(({ ok, token }) => ok && token?.startsWith(`${code}:`));
+  const did = receipts.filter(({ ok }) => ok);
+  const isPurchase = ({ token, contract }: Receipt) =>
+    contract?.call === 'buy' && token?.startsWith(`${code}:`);
+  const name = did.find(isPurchase)?.token;
+  const about = did.filter(({ token }) => name !== undefined && token === name);
   return (call: string) => about.filter(({ contract }) => contract?.call === call);
 }
 

@@ -6,7 +6,7 @@ import { issuerOf, parseToken } from '../../../src/token.ts';
 import { lastCount } from '../census.ts';
 import { TEST, addressOf, newcomer } from '../nets.ts';
 import { el, hold, line, sorry, waiting } from '../parts.ts';
-import { receiptAt } from '../places.ts';
+import { goTo, receiptAt, walletAt } from '../places.ts';
 import * as drawer from './drawer.ts';
 import { row } from './register.ts';
 
@@ -62,7 +62,9 @@ export const listRow = (): HTMLElement =>
       'p',
       {},
       el('a', { href: '../list/' }, 'Paste a whole list'),
-      ', and see which of them can still grow. The next time it says what has changed.',
+      ', and see which of them can still grow. The next time it says what has changed. Or look at ',
+      el('a', { href: walletAt() }, 'the ones that wallets call verified'),
+      '.',
     ),
   );
 
@@ -107,7 +109,7 @@ export function makeRow(): HTMLElement {
       );
       const keys = { master: master.secret(), holder: holder.secret() };
       drawer.put(TEST, token, { ...keys, home: payer.address });
-      location.search = addressOf(token, 'testnet');
+      goTo(addressOf(token, 'testnet'));
     } catch (error) {
       log.lastElementChild!.replaceWith(sorry(error, ''));
       free();

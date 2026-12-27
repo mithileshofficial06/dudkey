@@ -5,6 +5,7 @@ import type { Asset } from '@stellar/stellar-sdk';
 import { claimPots, refundPots } from './commands/claim.ts';
 import { decideToken, showPots, showReceipt, showWays } from './commands/look.ts';
 import { makeToken } from './commands/new.ts';
+import { writeNotes } from './commands/notes.ts';
 import { HELP, flags, positionals } from './commands/options.ts';
 import { backToken, sealToken } from './commands/seal.ts';
 import { buySome, sellSome, settle } from './commands/sell.ts';
@@ -29,6 +30,7 @@ const ofSale =
 const COMMANDS: Record<string, Command> = {
   find: ofToken(showWays),
   decide: ofToken(decideToken),
+  notes: writeNotes,
   seal: ofToken(sealToken),
   back: ofToken(backToken),
   pot: ofToken(showPots),

@@ -16,6 +16,7 @@ import {
   CHECK_IN,
   type Entry,
   type Item,
+  NoToken,
   type Outcome,
   type RoomNumber,
   SEAL,
@@ -224,13 +225,22 @@ export class Story {
     if (stop === 'office') void this.#early();
   }
 
+  /** The visit of this guest. It begins when somebody first asks for it. */
+  async #stay(): Promise<Visit> {
+    if (this.#visit) return this.#visit;
+    const { Stay } = await network();
+    const stay: Visit = new Stay((entry) => {
+      // An answer can come so late that the guest is on another visit by then.
+      if (stay === this.#visit) this.#register(entry);
+    });
+    return (this.#visit ??= stay);
+  }
+
   /** Nothing is said if this fails. The bell tries it again. */
   async #early(): Promise<void> {
     if (this.#visit || this.#recorded) return;
     try {
-      const { Stay } = await network();
-      this.#visit ??= new Stay((entry) => this.#register(entry));
-      await this.#visit.getReady();
+      await (await this.#stay()).getReady();
     } catch {
       // It is ready to be tried again.
     }
@@ -254,11 +264,7 @@ export class Story {
     const patience = setTimeout(() => work.offer(other), 60_000);
     let visit: Visit | undefined;
     try {
-      if (!this.#visit) {
-        const { Stay } = await network();
-        this.#visit ??= new Stay((entry) => this.#register(entry));
-      }
-      visit = this.#visit!;
+      visit = await this.#stay();
       let last: string | undefined;
       await visit.checkIn((part, link) => {
         if (visit !== this.#visit) return;
@@ -285,8 +291,19 @@ export class Story {
 
   /** The same walk with the transactions of another day. */
   async replay(): Promise<void> {
-    const { Recorded } = await import('./recorded.ts');
-    const visit = await Recorded.load((entry) => this.#register(entry));
+    let visit: Visit & { readonly day: string };
+    try {
+      const { Recorded } = await import('./recorded.ts');
+      visit = await Recorded.load((entry) => this.#register(entry));
+    } catch (cause) {
+      const error = new Error('The recorded run did not arrive', { cause });
+      this.#visit = undefined;
+      this.#guide.fail('check-in', error, 'This computer may not be online.', [
+        ['Ring again', () => void this.#checkIn()],
+        ['Ask for the run again', () => void this.replay()],
+      ]);
+      return;
+    }
     $('#register').replaceChildren();
     this.#entries = 0;
     this.#visit = visit;
@@ -629,13 +646,17 @@ export class Story {
       guide.done('look', told);
     } catch (error) {
       if (turn !== this.#looked) return;
-      const silent = /no answer/.test((error as Error).message);
-      const hint = silent
-        ? 'It may be too busy, or this computer is not online. Nothing is wrong with the token.'
-        : 'Copy both from any explorer, or pick one of the examples.';
+      const another: Choice = ['Try another', () => this.#another()];
+      if (error instanceof NoToken) {
+        // Asking for the same once more would not help.
+        const hint = 'Copy both from any explorer, or pick one of the examples.';
+        guide.fail('look', error, hint, [another]);
+        return;
+      }
+      const hint =
+        'It may be too busy, or this computer is not online. Nothing is wrong with the token.';
       const again: Choice = ['Try again', () => void this.#look(text)];
-      const other: Choice = ['Try another', () => guide.reset('look')];
-      guide.fail('look', error, hint, silent ? [again, other] : [other]);
+      guide.fail('look', error, hint, [again, another]);
     }
   }
 
@@ -677,15 +698,7 @@ export class Story {
             stamp: 'No\u00a0key found',
           };
     told.proofs = [[`Everything about ${code}`, pageOf(token)]];
-    told.other = [
-      'Look at another',
-      () => {
-        this.#looked++; // What is still on its way belongs to the token before.
-        this.#clear();
-        this.#guide.reset('look');
-        $('#token').focus({ preventScroll: true });
-      },
-    ];
+    told.other = ['Look at another', () => this.#another()];
     this.#guide.done('look', told);
     this.#summary.set('103', [
       ways.length > 0 ? `${code}: ${how} to make more.` : `${code}: no key found.`,
@@ -693,6 +706,14 @@ export class Story {
     ]);
     this.#conclude();
     return told;
+  }
+
+  /** The field again, for the next token. */
+  #another(): void {
+    this.#looked++; // What is still on its way belongs to the token before.
+    this.#clear();
+    this.#guide.reset('look');
+    $('#token').focus({ preventScroll: true });
   }
 
   #clear(): void {

@@ -9,7 +9,7 @@
 
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
-import { Asset, Keypair, Networks, TransactionBuilder } from '@stellar/stellar-sdk';
+import { Asset, Keypair, Networks, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
 import type { BrowserContext, Locator, Page, Route } from 'playwright-core';
 import { toUnits } from '../../src/amount.ts';
 import { type Page as HorizonPage, getJson } from '../../src/horizon.ts';
@@ -308,6 +308,18 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       };
 
       const token = await readyToLock(page, 'HALFWAY');
+      // Somebody with an old key lets in another one of their own, while the wallet still looks at
+      // the transaction. So the old keys go off, and the new one is not alone.
+      const stranger = Keypair.random().publicKey();
+      const signer = { ed25519PublicKey: stranger, weight: 1 };
+      wallet.meanwhile = async () => {
+        const thief = Keypair.random();
+        await net.fund(thief.publicKey());
+        // They pay for it themselves. So the transaction in the wallet stays good.
+        const payer = { address: thief.publicKey(), keys: [thief, wallet.key] };
+        const letIn = Operation.setOptions({ source: issuerOf(token), signer });
+        must('A stranger', await net.send(payer, [letIn]));
+      };
       let sent = await sentBy(net, issuerOf(token));
       /** Comes back once the ledger has the last one, and has to find it although it never heard. */
       const back = async (receipts: RegExp[]) => {
@@ -318,13 +330,18 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
         await has(page, receipts);
       };
       const goOn = () => on(page).button('Finish it').click();
-      const [swap, clean, pot] = [/Old keys off/, /Allowance taken back/, /100 XLM in the pot/];
+      const swap = /Old keys off/;
+      const alone = /Keys off that somebody had just added/;
+      const clean = /Allowance taken back/;
+      const pot = /100 XLM in the pot/;
       await losePage(page, () => on(page).button('Sign with Varial').click());
       await back([swap]);
       await losePage(page, goOn);
-      await back([swap, clean]);
+      await back([swap, alone]);
       await losePage(page, goOn);
-      await back([swap, clean, pot]);
+      await back([swap, alone, clean]);
+      await losePage(page, goOn);
+      await back([swap, alone, clean, pot]);
 
       // The last step, in two tabs. The second one finds nothing left to do, and that is no fault.
       const other = await page.context().newPage();
@@ -333,7 +350,13 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await on(other).says('HALFWAY is locked for good.');
       await goOn();
       await on(page).says('HALFWAY is locked for good.');
-      for (const tab of [page, other]) await has(tab, [swap, clean, pot, /new key turned itself/]);
+      for (const tab of [page, other]) {
+        await has(tab, [swap, alone, clean, pot, /new key turned itself/]);
+      }
+      assert.equal(
+        (await net.account(issuerOf(token)))!.signers.some(({ key }) => key === stranger),
+        false,
+      );
 
       const pots = await readPots(net, token);
       assert.deepEqual([pots.length, pots[0]!.xlm], [1, toUnits('100')]);

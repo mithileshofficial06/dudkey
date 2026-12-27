@@ -179,7 +179,6 @@ async function run(scenery: Scenery): Promise<void> {
   toggle.addEventListener('click', () => {
     sound.on = !sound.on;
     toggle.textContent = sound.on ? 'Sound on' : 'Sound off';
-    toggle.ariaPressed = String(sound.on);
   });
 
   for (const first of ['pointerdown', 'keydown']) {

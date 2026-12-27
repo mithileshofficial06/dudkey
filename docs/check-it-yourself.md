@@ -11,6 +11,10 @@ and no account, except where it says so.
 
 ## 1. Does it work?
 
+**Watch it first. Recorded, two and a half minutes.**
+[The film](https://mithileshofficial06.github.io/dudkey/film.mp4) shows a visit that went to testnet on 26 December 2026.
+Where we had to wait it runs faster, and says how much. Then try the same yourself.
+
 **Look at a payout. Recorded, ten seconds.** Open
 [who got paid](https://mithileshofficial06.github.io/dudkey/payout/). Three buyers had paid 150 XLM: 30 went
 to the seller at once and 120 waited. A forgotten key still worked, so the 120 went back to the
@@ -97,13 +101,20 @@ could still grow, and the page says how. Press "Look at all of them" once more, 
 it says what has changed. `npm run dudkey watch FILE` does the same on a server
 ([how](../README.md#a-whole-list)). For the 52 tokens of StellarMint it took 68 seconds.
 
+**The tokens in a wallet. Recorded, half a minute.** Open
+[the board](https://mithileshofficial06.github.io/dudkey/wallet/). A new Varial wallet starts with four lists, and calls
+the tokens on them verified. A key hangs where more can be made: 91 of 116. Press one, and its page
+looks again, live on mainnet.
+`npm run dudkey notes https://lobstr.co/api/v1/sep/assets/curated.json` does the same for one list, in about a minute.
+
 **The need itself.** We read the whole mainnet ledger on 25 December 2026. Of 120,047 locked tokens more can
 still be made of 48. That is little, and nobody who buys one can see which.
 [The numbers](../data/mainnet-census.json), [the script](../scripts/census.ts), and
 [a new count every Sunday](https://github.com/mithileshofficial06/dudkey/actions/workflows/pages.yml).
 
 Nobody uses Dudkey yet, and we have not shown that a warranty sells more.
-[The README](../README.md#an-example-with-numbers) says how one could find out.
+[The README](../README.md#from-here-to-the-first-user) says how to find out, and what would show that we are
+wrong.
 
 ## 4. How is it built?
 
@@ -145,6 +156,7 @@ them. Those of [the recorded run](../evidence/testnet-run.md) are open to everyb
 - Nobody has won a pot with Varial itself yet. [The test](../test/page/wallet.test.ts) locks, backs, sells, buys and
   wins with a stand-in that answers like Varial. All of it but the win we have also done by hand with two wallets of our
   own: `node scripts/wallets.ts` reads that back from the network, into [evidence/wallets.json](../evidence/wallets.json).
+  Nobody has tried another wallet.
 - Testnet forgets everything a few times a year. The receipts of the recorded run stay in
   [evidence/receipts.json](../evidence/receipts.json), and the page says when it shows one from there.
 - [The limits](../README.md#limits) of the idea itself.

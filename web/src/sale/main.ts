@@ -26,7 +26,7 @@ import {
 import { bar } from '../bars.ts';
 import { TEST, newcomer } from '../nets.ts';
 import { $, away, copied, el, hold, reading, rewrite, trouble } from '../parts.ts';
-import { receiptAt } from '../places.ts';
+import { goTo, receiptAt } from '../places.ts';
 import * as drawer from '../token/drawer.ts';
 import { paint, say, show } from '../token/photo.ts';
 import { row, tokenRow } from '../token/register.ts';
@@ -364,7 +364,7 @@ function standRow({ number, sale, pot, report }: Deal, stand: Stand): HTMLElemen
       'Pay them out',
       async () => {
         const { hash } = must(await net.call(await newcomer(net), settleSale(net, number)));
-        location.href = receiptAt(hash!);
+        goTo(receiptAt(hash!));
       },
     ),
   );

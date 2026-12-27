@@ -1,0 +1,254 @@
+{
+ "name": "No key found, by Dudkey",
+ "provider": "Dudkey",
+ "description": "Tokens of well-known lists of which we found no way to make more. Read on 2026-12-26. This is about how many there are, not about what they are worth.",
+ "version": "2026.1226",
+ "network": "public",
+ "feedback": "https://github.com/mithileshofficial06/dudkey/issues",
+ "assets": [
+  {
+   "code": "AFR",
+   "issuer": "GBX6YI45VU7WNAAKA3RBFDR3I3UKNFHTJPQ5F6KOOKSGYIAM4TRQN54W",
+   "contract": "CCG27OZ5AV4WUXS6XTECWAXEY5UOMEFI2CWFA3LHZGBTLYZWTJF3MJYQ",
+   "name": "Afreum",
+   "org": "Afreum DAO",
+   "domain": "afreum.com",
+   "icon": "https://afreum.com/stellar/ST_Afreum.png",
+   "decimals": 7
+  },
+  {
+   "code": "AQUA",
+   "issuer": "GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
+   "contract": "CAUIKL3IYGMERDRUN6YSCLWVAKIFG5Q4YJHUKM4S4NJZQIA3BAS6OJPK",
+   "name": "AQUA Token",
+   "org": "Aquarius",
+   "domain": "aqua.network",
+   "icon": "https://aqua.network/assets/img/aqua-logo.png",
+   "decimals": 7
+  },
+  {
+   "code": "BRAVE",
+   "issuer": "GDREF4TAC3RFYVLHEV24CXN2VBGCEEP74BZOC3T4Q4XJ6SXJFMDPNTJL",
+   "contract": "CDRQND5ZVDRBRPVYRS5ZWZO3YCEO5PMCFVRDHEFFJLU4SRMBS2TGYHKF",
+   "name": "BRAVE Token",
+   "org": "BraveCorp",
+   "domain": "brave-token.age-shield.com",
+   "icon": "https://docs.bravepay.net/brave-token.png",
+   "decimals": 7
+  },
+  {
+   "code": "XXA",
+   "issuer": "GC4HS4CQCZULIOTGLLPGRAAMSBDLFRR6Y7HCUQG66LNQDISXKIXXADIM",
+   "contract": "CBBJTE34KZHJACB2A6OXCRTDDLX4LI7GKYYD6XYJSGMX46BLNAG752HS",
+   "name": "Ixinium",
+   "org": "Ixinium",
+   "domain": "ixinium.io",
+   "icon": "https://ixinium.io/img/main_logo.png",
+   "decimals": 7
+  },
+  {
+   "code": "SCOP",
+   "issuer": "GC6OYQJIZF3HFXCYPFCBXYXNGIBQ4TNSFUBUXQJOZWIP6F3YZK4QH3VQ",
+   "contract": "CCJVS6IVXAAXWCMFVK6QLWHZHR4RTVRSEZRQ53GOAEDN3VY2BLPVY72J",
+   "name": "Scopuly",
+   "org": "Scopuly",
+   "domain": "scopuly.com",
+   "icon": "https://scopuly.com/img/logo/icon.png",
+   "decimals": 7
+  },
+  {
+   "code": "SSLX",
+   "issuer": "GBHFGY3ZNEJWLNO4LBUKLYOCEK4V7ENEBJGPRHHX7JU47GWHBREH37UR",
+   "contract": "CBHBD77PWZ3AXPQVYVDBHDKEMVNOR26UZUZHWCB6QC7J5SETQPRUQAS4",
+   "name": "SSLX Token",
+   "org": "Cassator Corp.",
+   "domain": "sslx.sl8.online",
+   "icon": "https://sl8.online/assets/sslx-icon-e36e8c6134f6d93e6af1cd4d084a053c.png",
+   "decimals": 7
+  },
+  {
+   "code": "SHX",
+   "issuer": "GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH",
+   "contract": "CCKCKCPHYVXQD4NECBFJTFSCU2AMSJGCNG4O6K4JVRE2BLPR7WNDBQIQ",
+   "name": "Stronghold Token",
+   "org": "Stronghold",
+   "domain": "stronghold.co",
+   "icon": "https://stronghold.co/.well-known/logo.png",
+   "decimals": 7
+  },
+  {
+   "code": "VELO",
+   "issuer": "GDM4RQUQQUVSKQA7S6EM7XBZP3FCGH4Q7CL6TABQ7B2BEJ5ERARM2M5M",
+   "contract": "CAESLMGW5LYTIEJI7FJHK6SFSWRELLNVX5Q4WR4UZEALMTRWQDBKDPAG",
+   "name": "VELO token",
+   "org": "Velo Labs",
+   "icon": "https://coin-images.coingecko.com/coins/images/12538/large/Logo_200x_200.png",
+   "decimals": 7
+  },
+  {
+   "code": "ZOMB",
+   "issuer": "GBGMZVSIHG7QPMD2I7DYLNTYN3KSFEP47E32C7YCDGCWV4X5NLYVM3M7",
+   "contract": "CATNYPHNO3U72V7ZVUE6QESDWTSBORW2BE7WFM3BQABQNNZQ32F2HYNC",
+   "name": "Zombie Coin",
+   "org": "Silver Hen Tech",
+   "domain": "xlmeme.com",
+   "icon": "https://imagedelivery.net/BMsStEZme-xi9eCyEb_01g/a2b0f7e2-09ac-4a89-086e-5e928f57ab00/public",
+   "decimals": 7
+  },
+  {
+   "code": "ACT",
+   "issuer": "GAHHULDPDVGB5WS5PH7BCGLJ7ZHECDBIIMKB62UPVDUOCHNFL7HX3FS7",
+   "contract": "CAU7TR4L52CSCYOLOPXPJJ7T6EMEXTEE4XKRH2ASY23EFYEMU5WUFYP2",
+   "name": "APAY Community Token",
+   "org": "Authentic-Payment",
+   "domain": "authentic-payment.com",
+   "icon": "https://authentic-payment.com/wp-content/uploads/2025/10/ACTlogoORGnoBG-1.png",
+   "decimals": 7
+  },
+  {
+   "code": "LIBRE",
+   "issuer": "GAYCCWKECNGDRHYU3UTREBD2XLC3CUQN6FV22TKM4WCQER3IWR7TF5CY",
+   "contract": "CBEM2CAIYLM3HBOPU5HLQL7V5BUAKM3N77DYQKX4FNHTQLQUUD2ZFBOX",
+   "name": "LIBRE",
+   "org": "LibreTradingEcosystem",
+   "icon": "https://librequidity.org/LIBRE.png",
+   "decimals": 7
+  },
+  {
+   "code": "XRF",
+   "issuer": "GCHI6I3X62ND5XUMWINNNKXS2HPYZWKFQBZZYBSMHJ4MIP2XJXSZTXRF",
+   "contract": "CBLLEW7HD2RWATVSMLAGWM4G3WCHSHDJ25ALP4DI6LULV5TU35N2CIZA",
+   "name": "Reflector xRF",
+   "org": "Reflector",
+   "domain": "reflector.network",
+   "icon": "https://reflector.network/favicon-32x32.png",
+   "decimals": 7
+  },
+  {
+   "code": "YBX",
+   "issuer": "GBUYYBXWCLT2MOSSHRFCKMEDFOVSCAXNIEW424GLN666OEXHAAWBDYMX",
+   "contract": "CBRP2VD3CZLEQIQZ4JMBXGA5AC2U6JE26YU5CCIOICIZCVWPGBO2QRUB",
+   "name": "YieldBlox",
+   "org": "YieldBlox DAO",
+   "domain": "script3.io",
+   "icon": "https://uploads-ssl.webflow.com/607f603d2f412c67690368b8/60df683719cc056004ea932b_YBX%20token%20web%20bad.png",
+   "decimals": 7
+  },
+  {
+   "code": "POYE",
+   "issuer": "GCANJQJUFIWG7TXKCAJPG726KWW5CXISB2KM2MZRYLVV6AMZENZQN2ZE",
+   "contract": "CBT2U7I6J7LSEEJQQXBEOSRXNRNLH5UQPWG74Q36J3RHNQOQ5KEFCJ4Y",
+   "name": "POYE token",
+   "org": "Poye Network",
+   "domain": "poye.xyz",
+   "icon": "https://poye.xyz/logo.png",
+   "decimals": 7
+  },
+  {
+   "code": "LSP",
+   "issuer": "GAB7STHVD5BDH3EEYXPI3OM7PCS4V443PYB5FNT6CFGJVPDLMKDM24WK",
+   "contract": "CBXE6V454EUYWVQCI4TCSOG4CSNPQ2BLYOTKAKXYFHO3KNVX4CXYCY2T",
+   "name": "Lumenswap asset",
+   "org": "Lumenswap LLC dba Lumenswap",
+   "domain": "lumenswap.io",
+   "icon": "https://coin-images.coingecko.com/coins/images/18173/large/Lumenswap-200px.png",
+   "decimals": 7
+  },
+  {
+   "code": "KPOP",
+   "issuer": "GDRXHIO2G7AQMXLME46XSHH4UVYD6BTNXB6V2NNMP6X4CAKH2SK4OHIT",
+   "contract": "CC54Q7EYBMPOEK7ZX4AKG76SXD3P3LQH325OHWKPMDUYA7M3XHZLWQ2N",
+   "name": "KPOP Token",
+   "org": "KPOP ROCKS",
+   "domain": "kpop.rocks",
+   "icon": "https://kpop.rocks/images/kpop-rocks-2.jpg",
+   "decimals": 7
+  },
+  {
+   "code": "xLMNR",
+   "issuer": "GDKA6WVMFSA73BMEVKPO6WXSSWP4MPRBDJVSXLLSEVIEVH226L5RJ7NL",
+   "contract": "CCEIVLOFQHALNB2ZVQJW55OYKEL7GG52JIGLUGHLRTEAFMISNSMOM5XW",
+   "name": "Lumenaire",
+   "org": "Lumenaire",
+   "domain": "www.thelumenaire.com",
+   "icon": "https://www.thelumenaire.com/images/xLMNR.png",
+   "decimals": 7
+  },
+  {
+   "code": "XTAR",
+   "issuer": "GAORYJ3KBDGIM7FFSKVUJHJ5NEFWIRDIAGGBJBJS7TY6ECZS53257IG4",
+   "contract": "CDCKFBZYF2AQCSM3JOF2ZM27O3Y6AJAI4OTCQKAFNZ3FHBYUTFOKICIY",
+   "name": "Dogstar",
+   "org": "Dogstar",
+   "domain": "dogstarcoin.com",
+   "icon": "https://www.dogstarcoin.com/assets/img/dogstarcoin-logo.png",
+   "decimals": 7
+  },
+  {
+   "code": "STROOPY",
+   "issuer": "GBZ3SMMNNSOLVV6LGNDBDWRVD2N56VUZZ6LVB6VGOOJGSMWI7ISLOJEC",
+   "contract": "CDDL6HGNYGVRCQB37DDFTIFYMGTX36AQMCXI6U3NOAO2BBZDNGKMGQSY",
+   "name": "STROOPY",
+   "org": "Silver Hen Tech",
+   "domain": "xlmeme.com",
+   "icon": "https://imagedelivery.net/BMsStEZme-xi9eCyEb_01g/bfb4bba0-00d6-434b-ea8a-89d733dcd000/public",
+   "decimals": 7
+  },
+  {
+   "code": "UAF",
+   "issuer": "GDT5EUZMXIABSKZAQA4HNTWYOJI2D64DATP6KNVTV4WDZJ3K7FZDRC5E",
+   "contract": "CABRSN5TS2CMUTNTI6IDYREPJSNBPMZHEGKXHVGFIQ5TJYQ2ZA6SCJ3D",
+   "name": "UAF token",
+   "org": "Cassator Corp.",
+   "domain": "uaf.sl8.online",
+   "icon": "https://meta.stellar.expert/ybeolkriluug5rgdupjxelszw2lmx4dqlawafwyunyl2qlcmckuq",
+   "decimals": 7
+  },
+  {
+   "code": "AFRX",
+   "issuer": "GBDTAQDRSX3QOEAQQKYWRGOTFE5FHQTLIH5YAF2HGUY3PBKRXWDKBLHN",
+   "contract": "CD2M4CE2QGE4BQGFL3KY5EZNQFQUMK7BGG5NG2JI7T77M6XDPBDQXMFP",
+   "name": "AFREUM X",
+   "org": "afreum.com",
+   "domain": "afreum.com",
+   "icon": "https://afreum.com/stellar/ST_Afreum_AFRX.png",
+   "decimals": 7
+  },
+  {
+   "code": "DOGE",
+   "issuer": "GCYXTCIAFUF6S2AHY54BBAS3OVZXFPF24MD3WZCUUXCNMYKOX4ULMF5J",
+   "contract": "CCNPQMG5XI6N76VVFJRXLDBNGSXLMQJYYBI73M5EQJ67UKU736TDZ2XY",
+   "name": "DOGE token",
+   "org": "Unknown",
+   "decimals": 7
+  },
+  {
+   "code": "WXT",
+   "issuer": "GASBLVHS5FOABSDNW5SPPH3QRJYXY5JHA2AOA2QHH2FJLZBRXSG4SWXT",
+   "contract": "CANBKHJ6QH45HLE5UT45HNEQTEWORC5THHXNDG26W5UJDDCM4G2INAKP",
+   "name": "Wirex Token",
+   "org": "wxt.wirexapp.com",
+   "domain": "wxt.wirexapp.com",
+   "icon": "https://img.wirexapp.com/image/upload/v1558606019/wirexapp/WXT.png",
+   "decimals": 7
+  },
+  {
+   "code": "FRED",
+   "issuer": "GCA73U2PZFWAXJSNVMEVPNPPJCZGETWPWZC6E4DJAIWP3ZW3BAGYZLV6",
+   "contract": "CDGLDM5N34GBRCALDBKVVV4ACVS2TWZLUSMILM32FPIMPHLUUIIRTCNF",
+   "name": "FRED Energy",
+   "org": "fredenergy.org",
+   "domain": "fredenergy.org",
+   "icon": "https://fredenergy.org/fred-logo-xlm.png",
+   "decimals": 2
+  },
+  {
+   "code": "NUNA",
+   "issuer": "GCX2ENOVSSOOH6G4HIOBMPCBFXHDVDGA546NK3ZFX3NP3QS25BKZBWOW",
+   "contract": "CAPIOPSODD5QP4SJNIS4ASUWML4LH7ZEKTAPBJYZSMKXCATEKDZFKLHK",
+   "name": "NUNA token",
+   "org": "Unknown",
+   "decimals": 7
+  }
+ ]
+}
