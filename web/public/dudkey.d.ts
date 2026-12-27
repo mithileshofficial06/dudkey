@@ -42,7 +42,7 @@ export interface Options {
 export interface Demand {
   /** For so many days from now the money has to stay. 30 if you do not say. */
   days?: number;
-  /** So much XLM has to be in pots. If you leave it out: more than waits for sellers right now. */
+  /** So much XLM has to be in pots. If you leave it out: more than new ones would sell for. */
   xlm?: bigint;
   /**
    * The most tokens that there may ever be. A pot may promise so many, and a locked issuer may still
@@ -193,7 +193,7 @@ export type RuleName =
   | 'promise'
   /** The money that you ask for is there, and stays long enough. */
   | 'money'
-  /** It is more than waits for sellers. */
+  /** It is more than new ones would sell for. */
   | 'enough'
   /** This may be a copy of a larger token. It is here only if that is so. */
   | 'name';

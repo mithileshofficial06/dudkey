@@ -425,10 +425,10 @@ Nothing has changed since the last look.
 
 3 of 4 can still grow.
 
-  no   BLND          Its contract obeys CCOQ...RGRR.
+  no   BLND          The contract CCOQ...RGRR may make more.
   no   NLT           An open offer makes 8,430,418,794.4736658 more for 1 SDEXEX each.
-  no   USDC          4 signers still count for the issuer, who needs a weight of 2. Its contract obeys CCPL...4D5W. There is one more way. An allowance from before ledger 66,082,378 may still be alive.
-  yes  AQUA          No way to make more was found. We could look everywhere.
+  no   USDC          4 signers still count for the issuer, and any 2 of them together can make more. The contract CCPL...4D5W may make more. There is one more way. An allowance from before ledger 66,100,090 may still be alive.
+  yes  AQUA          No way to make more was found. We looked everywhere.
 ```
 
 It ends with 0 if all is as it was, with 2 if there is something that you should see, and with 1 if it
@@ -546,13 +546,13 @@ it with yes or no, and says why. This is what it said about AQUA on 27 December 
 ```
 $ npm run dudkey decide AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
 
-Asked for: more XLM in pots than wait for sellers, for 30 days,
+Asked for: more XLM in pots than new ones would sell for, for 30 days,
 on a promise of at most 100,924,562,737 AQUA. Rules 4.
 
   yes  No way to make more was found.
-  yes  We could look everywhere.
+  yes  We looked everywhere.
   no   Nobody can put money on it yet. The contract for that is on testnet only.
-  no   1,552,225 XLM wait for sellers on the network's own markets right now, so a pot has to hold more.
+  no   Whoever made more could sell it for up to 920,688 XLM on the network's own markets right now, so a pot has to hold more.
 
 No. This is about how many there are, not about what they are worth.
 ```
@@ -569,7 +569,7 @@ thinks that one of them is wrong can see which. The same in any page:
 import { decide, toUnits } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';
 const { yes, rules, asked, money, pots } = await decide('CODE-ISSUER', {
   days: 90, // 30 if you do not say
-  xlm: toUnits('1000'), // or leave it out, for more than waits for sellers
+  xlm: toUnits('1000'), // or leave it out, for more than new ones would sell for
 });
 ```
 
