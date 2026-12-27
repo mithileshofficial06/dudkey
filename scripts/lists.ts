@@ -10,7 +10,15 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { mainnet } from '../src/commands/nets.ts';
-import { inspectAll, isFinal, noteOf, onlyFinal, parseList, tokensOn } from '../src/lists.ts';
+import {
+  inspectAll,
+  isFinal,
+  noteOf,
+  onlyFinal,
+  parseList,
+  siteOn,
+  tokensOn,
+} from '../src/lists.ts';
 
 /** In the order of the wallet: https://github.com/stellar/freighter, asset-list.ts */
 const LISTS = [
@@ -46,6 +54,7 @@ const day = new Date();
 const tokens = [...reports].map(([token, report]) => ({
   token,
   on: lists.filter(({ list }) => tokensOn(list).includes(token)).map(({ by }) => by),
+  site: lists.map(({ list }) => siteOn(list, token)).find((site) => site !== undefined),
   trustlines: report.trustlines,
   verdict: report.verdict,
   note: noteOf(report),

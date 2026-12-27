@@ -103,7 +103,7 @@ it says what has changed. `npm run dudkey watch FILE` does the same on a server
 
 **The tokens in a wallet. Recorded, half a minute.** Open
 [the board](https://mithileshofficial06.github.io/dudkey/wallet/). A new Varial wallet starts with four lists, and calls
-the tokens on them verified. A key hangs where more can be made: 91 of 116 on 26 December 2026. The page
+the tokens on them verified. A key hangs where more can be made: 89 of 114 on 27 December 2026. The page
 reads the lists again whenever we publish it, so its numbers can be a little different. Press one, and its page
 looks again, live on mainnet.
 `npm run dudkey notes https://lobstr.co/api/v1/sep/assets/curated.json` does the same for one list, in about a minute.

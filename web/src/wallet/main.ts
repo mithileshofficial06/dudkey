@@ -6,6 +6,7 @@
 
 import type { Verdict } from '../../../src/report.ts';
 import { called, thousands } from '../../../src/census.ts';
+import { shorten } from '../../../src/shorten.ts';
 import { dayOf } from '../../../src/time.ts';
 import { $, away, copied, el } from '../parts.ts';
 import { REPO, fileAt, listAt, tokenAt } from '../places.ts';
@@ -16,7 +17,15 @@ import { row } from '../token/register.ts';
 interface Told {
   readAt: string;
   lists: { by: string; url: string; entries: number; tokens: number }[];
-  tokens: { token: string; on: string[]; trustlines: number; verdict: Verdict; note: string }[];
+  tokens: {
+    token: string;
+    on: string[];
+    /** The website of whoever has made it, if a list names one. */
+    site?: string;
+    trustlines: number;
+    verdict: Verdict;
+    note: string;
+  }[];
 }
 type One = Told['tokens'][number];
 
@@ -43,18 +52,23 @@ try {
 /** A hook for each token, the ones that most accounts are set up for first. */
 function board(tokens: One[], bow?: Parameters<typeof hanging>[1]): HTMLElement {
   const sorted = [...tokens].sort((a, b) => b.trustlines - a.trustlines);
+  const names = sorted.map(({ token }) => called(token));
   return el(
     'ul',
     { className: 'board' },
-    ...sorted.map(({ token, on, trustlines }) => {
+    ...sorted.map(({ token, on, site, trustlines }) => {
       const [, issuer = ''] = token.split(':');
+      const name = called(token);
+      const isShared = names.filter((one) => one === name).length > 1;
       const link = el(
         'a',
         { href: tokenAt(token, 'mainnet') },
         bow ? hanging(issuer, bow) : hook(),
-        called(token),
+        name,
+        // Nobody could tell them apart by their names.
+        ...(isShared ? [el('small', {}, site ?? shorten(issuer))] : []),
       );
-      link.title = `${thousands(trustlines)} accounts are set up to hold it. On the list of ${on.join(', ')}`;
+      link.title = `${site ? `Made by ${site}. ` : ''}${thousands(trustlines)} accounts are set up to hold it. On the list of ${on.join(', ')}`;
       return el('li', {}, link);
     }),
   );
@@ -83,10 +97,14 @@ function tell({ readAt, lists, tokens }: Told): void {
         {},
         'The wallet Varial starts with those of ',
         ...together(lists.map(({ by, url }) => away(url, by))),
-        `. We looked at the ${tokens.length} classic tokens on them. Press one, and its page looks `,
-        'again, right now. Do you have others? ',
+        `. We looked at the ${tokens.length} ordinary Stellar tokens on them. Press one, and its `,
+        'page looks again, right now. Do you have others? ',
         el('a', { href: listAt([]) }, 'Paste your own list'),
         '.',
+      ),
+      small(
+        'BTC, ETH or XRP on these lists are not the coins themselves. They are tokens on Stellar that ',
+        'somebody has made. Where two have the same name, the website of their maker stands below it.',
       ),
     ),
     row(
@@ -124,7 +142,7 @@ function tell({ readAt, lists, tokens }: Told): void {
       lead('A wallet or an exchange can show this next to a token.'),
       copied('All of it is one file, and it is made anew every week', fileAt('lists.json')),
       small(
-        `The ${final.length} with an empty hook are also `,
+        `The ${final.length} without a key are also `,
         away(fileAt('final.json'), 'a list of their own'),
         ', in the form that wallets read. Varial can take it, but it only shows whether a token is ',
         'on some list, and not on which. So it needs a line of text more to say this.',

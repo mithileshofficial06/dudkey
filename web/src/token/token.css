@@ -761,6 +761,10 @@ label + .choices {
 .board a:hover {
   text-decoration: underline;
 }
+.board small {
+  display: block;
+  font-size: 0.86em;
+}
 .board svg {
   display: block;
   height: 4em;

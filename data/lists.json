@@ -1,5 +1,5 @@
 {
- "readAt": "2026-12-26T19:09:16.920Z",
+ "readAt": "2026-12-27T18:01:03.659Z",
  "lists": [
   {
    "by": "Stellar",
@@ -43,144 +43,160 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 38402,
+   "site": "afreum.com",
+   "trustlines": 38406,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "abBNB:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 668,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "abBUSD:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 43,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "abUSDC:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 403,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "abUSDT:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 88,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "acCELO:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 745,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "acUSD:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 335,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "aeDAI:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 191,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "aeETH:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 638,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "aeUSDC:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
-   "trustlines": 674,
+   "site": "allbridge.io",
+   "trustlines": 673,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "aeUSDT:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 292,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "apMATIC:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 992,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "apUSDC:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 603,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "apUSDT:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 111,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "asSOL:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
+   "site": "allbridge.io",
    "trustlines": 1369,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "asUSDC:GALLBRBQHAPW5FOVXXHYWR6J4ZDAQ35BMSNADYGBW25VOUHUYRZM4XIL",
    "on": [
     "Stellar"
    ],
-   "trustlines": 961,
+   "site": "allbridge.io",
+   "trustlines": 960,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA",
@@ -190,9 +206,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 192129,
+   "site": "aqua.network",
+   "trustlines": 192135,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "AUDD:GDC7X2MXTYSAKUUGAIQ7J7RPEIM7GXSAIWFYWWH4GLNFECQVJJLB2EEU",
@@ -200,9 +217,10 @@
     "Stellar",
     "LOBSTR"
    ],
+   "site": "audd.digital",
    "trustlines": 1568,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "BTCLN:GDPKQ2TSNJOFSEE7XSUXPWRP27H6GFGLWD7JCHNEYYWQVGFA543EVBVT",
@@ -211,9 +229,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "kbtrading.org",
    "trustlines": 8919,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "BRAVE:GDREF4TAC3RFYVLHEV24CXN2VBGCEEP74BZOC3T4Q4XJ6SXJFMDPNTJL",
@@ -221,9 +240,10 @@
     "Stellar",
     "StellarExpert"
    ],
-   "trustlines": 22497,
+   "site": "brave-token.age-shield.com",
+   "trustlines": 22499,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "CLPX:GDYSPBVZHPQTYMGSYNOHRZQNLB3ZWFVQ2F7EP7YBOLRGD42XIC3QUX5G",
@@ -232,9 +252,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "clpx.finance",
    "trustlines": 5803,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "EURx:GAVH5ZWACAY2PHPUG4FL3LHHJIYIHOFPSIUGM2KHK25CJWXHAV6QKDMN",
@@ -242,9 +263,10 @@
     "Stellar",
     "Soroswap"
    ],
+   "site": "assets.fxdao.io",
    "trustlines": 269,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "GBPx:GAVH5ZWACAY2PHPUG4FL3LHHJIYIHOFPSIUGM2KHK25CJWXHAV6QKDMN",
@@ -252,9 +274,10 @@
     "Stellar",
     "Soroswap"
    ],
-   "trustlines": 239,
+   "site": "assets.fxdao.io",
+   "trustlines": 238,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDx:GAVH5ZWACAY2PHPUG4FL3LHHJIYIHOFPSIUGM2KHK25CJWXHAV6QKDMN",
@@ -262,9 +285,10 @@
     "Stellar",
     "Soroswap"
    ],
-   "trustlines": 565,
+   "site": "assets.fxdao.io",
+   "trustlines": 567,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "CETES:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
@@ -274,36 +298,40 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 1438,
+   "site": "etherfuse.com",
+   "trustlines": 1437,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "EUROB:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
    "on": [
     "Stellar"
    ],
+   "site": "etherfuse.com",
    "trustlines": 40,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "KTB:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
    "on": [
     "Stellar"
    ],
+   "site": "etherfuse.com",
    "trustlines": 54,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "TESOURO:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
    "on": [
     "Stellar"
    ],
+   "site": "etherfuse.com",
    "trustlines": 224,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USTRY:GCRYUGD5NVARGXT56XEZI5CIFCQETYHAPQQTHO2O3IQZTHDH4LATMYWC",
@@ -313,9 +341,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 1214,
+   "site": "etherfuse.com",
+   "trustlines": 1215,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "EURC:GDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2",
@@ -325,9 +354,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 63854,
+   "site": "circle.com",
+   "trustlines": 64031,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDGLO:GBBS25EGYQPGEZCGCFBKG4OAGFXU6DSOQBGTHELLJT3HZXZJ34HWS6XV",
@@ -337,9 +367,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 681,
+   "site": "app.glodollar.org",
+   "trustlines": 679,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "XXA:GC4HS4CQCZULIOTGLLPGRAAMSBDLFRR6Y7HCUQG66LNQDISXKIXXADIM",
@@ -347,18 +378,20 @@
     "Stellar",
     "StellarExpert"
    ],
-   "trustlines": 18133,
+   "site": "ixinium.io",
+   "trustlines": 18136,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDM1:GDM5QWWXCMDTQMZAKMYTCI52LA7FWBHAZMU5NJLMIFHDJISJRP2ZWPKC",
    "on": [
     "Stellar"
    ],
-   "trustlines": 87,
+   "site": "usdm1.com",
+   "trustlines": 88,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "MOBI:GA6HCMBLTZS5VYYBCATRBRZ3BZJMAFUDKYYF6AH6MVCMGWMRDNSWJPIH",
@@ -366,9 +399,10 @@
     "Stellar",
     "StellarExpert"
    ],
-   "trustlines": 38281,
+   "site": "mobius.network",
+   "trustlines": 38282,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "EURC:GAQRF3UGHBT6JYQZ7YSUYCIYWAF4T2SAA5237Q5LIQYJOHHFAWDXZ7NM",
@@ -376,9 +410,10 @@
     "Stellar",
     "LOBSTR"
    ],
+   "site": "mykobo.co",
    "trustlines": 12828,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDY:GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6",
@@ -388,9 +423,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 3481,
+   "site": "ondo.finance",
+   "trustlines": 3480,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "oUSD:GBIWJGAOSFC4KUPHXM573TKTWHMI7VW7D4GCHYZYH243Q6HVBV7ORBIT",
@@ -398,9 +434,10 @@
     "Stellar",
     "Soroswap"
    ],
+   "site": "assets.orbitcdp.finance",
    "trustlines": 84,
    "verdict": "leaking",
-   "note": "Its issuer is locked, but a contract can make more. Dudkey, 26 Dec 2026"
+   "note": "Its issuer is locked, but a contract can make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "PYUSD:GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
@@ -410,9 +447,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 11931,
+   "site": "token-metadata.paxos.com",
+   "trustlines": 11936,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "ARS:GCYE7C77EB5AWAA25R5XMWNI2EDOKTTFTTPZKM2SR5DI4B4WFD52DARS",
@@ -422,18 +460,20 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 38962,
+   "site": "api.anclap.com",
+   "trustlines": 38963,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "REAL8:GBVYYQ7XXRZW6ZCNNCL2X2THNPQ6IM4O47HAA25JTAG7Z3CXJCQ3W4CD",
    "on": [
     "Stellar"
    ],
-   "trustlines": 238,
+   "site": "real8.org",
+   "trustlines": 239,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "SCOP:GC6OYQJIZF3HFXCYPFCBXYXNGIBQ4TNSFUBUXQJOZWIP6F3YZK4QH3VQ",
@@ -443,9 +483,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 35140,
+   "site": "scopuly.com",
+   "trustlines": 35139,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "ARST:GCSAZVWXZKWS4XS223M5F54H2B6XPIIXZZGP7KEAIU6YSL5HDRGCI3DG",
@@ -454,9 +495,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "pubnet-sep.latamex.com",
    "trustlines": 328668,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "PEN:GA4TDPNUCZPTOHB3TKUYMDCRVATXKEADH7ZEYEBWJKQKE2UBFCYNBPEN",
@@ -465,9 +507,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "api.anclap.com",
    "trustlines": 41453,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "SSLX:GBHFGY3ZNEJWLNO4LBUKLYOCEK4V7ENEBJGPRHHX7JU47GWHBREH37UR",
@@ -477,36 +520,40 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 21018,
+   "site": "sslx.sl8.online",
+   "trustlines": 21056,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "SBC:GCQCNWT22JDLENQAVIE6DRJGHWAQ6EX2H5ABGPV55EJUPPZM5UA7KHZR",
    "on": [
     "Stellar"
    ],
+   "site": "brale.xyz",
    "trustlines": 24,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "savUSD:GBCSESJONU4FJGIRC4UTDHQFE43IL4U4I4HP5JKPKAJVNMQO76672MJJ",
    "on": [
     "Stellar"
    ],
+   "site": "avantprotocol.com",
    "trustlines": 10,
    "verdict": "leaking",
-   "note": "Its issuer is locked, but a contract can make more. Dudkey, 26 Dec 2026"
+   "note": "Its issuer is locked, but a contract can make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "EURS:GC5FGCDEOGOGSNWCCNKS3OMEVDHTE3Q5A5FEQWQKV3AXA7N6KDQ2CUZJ",
    "on": [
     "Stellar"
    ],
+   "site": "stasis.net",
    "trustlines": 189,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "SHX:GDSTRSHXHGJ7ZIVRBXEYE5Q74XUVCUSEKEBR7UCHEUUEK72N7I7KJ6JH",
@@ -516,9 +563,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 95476,
+   "site": "stronghold.co",
+   "trustlines": 95495,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "TFT:GBOVQKJYHXRR3DX6NOX2RRYFRCUMSADGDESTDNBDS6CDVLGVESRTAC47",
@@ -527,18 +575,20 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "threefold.io",
    "trustlines": 20084,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "UAH:GCJI3CP2NL6NWSCHM36XBQYCBHOTVVZWEXZALWON34KAYUGF6GEVNRTS",
    "on": [
     "Stellar"
    ],
+   "site": "dcm.systems",
    "trustlines": 831,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "BTC:GDPJALI4AZKUU2W426U5WKMAT6CN3AJRPIIRYR2YM54TL2GDWO5O2MZM",
@@ -548,9 +598,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 19862,
+   "site": "ultracapital.xyz",
+   "trustlines": 19859,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "ETH:GBFXOHVAS43OIWNIO7XLRJAHT3BICFEIKOJLZVXNT572MISM4CMGSOCC",
@@ -560,9 +611,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 16233,
+   "site": "ultracapital.xyz",
+   "trustlines": 16232,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "yBTC:GBUVRNH4RW4VLHP4C5MOF46RRIRZLAVHYGX45MVSTKA2F6TMR7E7L6NW",
@@ -572,9 +624,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "ultracapital.xyz",
    "trustlines": 4670,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "yETH:GDYQNEF2UWTK4L6HITMT53MZ6F5QWO3Q4UVE6SCGC4OMEQIZQQDERQFD",
@@ -584,9 +637,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 4276,
+   "site": "ultracapital.xyz",
+   "trustlines": 4275,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "yUSDC:GDGTVWSM4MGS4T7Z6W4RPWOCHE2I6RDFCIFZGS3DOA63LWQTRNZNTTFF",
@@ -596,9 +650,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 34814,
+   "site": "ultracapital.xyz",
+   "trustlines": 34809,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "yXLM:GARDNV3Q7YGT4AKSDF25LT32YSCCW4EV22Y2TV3I2PU2MMXJTEDL5T55",
@@ -608,9 +663,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 54166,
+   "site": "ultracapital.xyz",
+   "trustlines": 54164,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDC:GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
@@ -620,27 +676,30 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 2651015,
+   "site": "circle.com",
+   "trustlines": 2652141,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "VCHF:GDXLSLCOPPHTWOQXLLKSVN4VN3G67WD2ENU7UMVAROEYVJLSPSEWXIZN",
    "on": [
     "Stellar"
    ],
+   "site": "vnx.io",
    "trustlines": 147,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "mZAR:GCBNWTCCMC32UHZ5OCC2PNMFDGXRVPA7MFFBFFTCVW77SX5PMRB7Q4BY",
    "on": [
     "Stellar"
    ],
+   "site": "mzar.co.za",
    "trustlines": 1303,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "XRP:GBXRPL45NPHCVMFFAYZVUVFFVKSIZ362ZXFP7I2ETNQ3QKZMFLPRDTD5",
@@ -649,9 +708,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 57702,
+   "site": "fchain.io",
+   "trustlines": 57703,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "SUSDE:GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
@@ -660,7 +720,7 @@
    ],
    "trustlines": 27,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "VELO:GDM4RQUQQUVSKQA7S6EM7XBZP3FCGH4Q7CL6TABQ7B2BEJ5ERARM2M5M",
@@ -669,45 +729,48 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 43854,
+   "trustlines": 43886,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "ZOMB:GBGMZVSIHG7QPMD2I7DYLNTYN3KSFEP47E32C7YCDGCWV4X5NLYVM3M7",
    "on": [
     "Soroswap"
    ],
+   "site": "xlmeme.com",
    "trustlines": 539,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "ACT:GAHHULDPDVGB5WS5PH7BCGLJ7ZHECDBIIMKB62UPVDUOCHNFL7HX3FS7",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 1866,
+   "site": "authentic-payment.com",
+   "trustlines": 1868,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "KALE:GBDVX4VELCDSQ54KQJYTNHXAHFLBCA77ZY2USQBM4CSHTTV7DME7KALE",
    "on": [
     "Soroswap"
    ],
+   "site": "kalepail.com",
    "trustlines": 11085,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "LIBRE:GAYCCWKECNGDRHYU3UTREBD2XLC3CUQN6FV22TKM4WCQER3IWR7TF5CY",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 324,
+   "trustlines": 325,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "XRF:GCHI6I3X62ND5XUMWINNNKXS2HPYZWKFQBZZYBSMHJ4MIP2XJXSZTXRF",
@@ -715,9 +778,10 @@
     "Soroswap",
     "LOBSTR"
    ],
-   "trustlines": 1614,
+   "site": "reflector.network",
+   "trustlines": 1608,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "XRP:GBVOL67TMUQBGL4TZYNMY3ZQ5WGQYFPFD5VJRWXR72VA33VFNL225PL5",
@@ -725,37 +789,42 @@
     "Soroswap",
     "StellarExpert"
    ],
-   "trustlines": 12210,
+   "site": "stellarport.io",
+   "trustlines": 12213,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "YBX:GBUYYBXWCLT2MOSSHRFCKMEDFOVSCAXNIEW424GLN666OEXHAAWBDYMX",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 41920,
+   "site": "script3.io",
+   "trustlines": 41917,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDT0:GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
    "on": [
     "Soroswap",
+    "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 51474,
+   "site": "usdt0.to",
+   "trustlines": 51720,
    "verdict": "leaking",
-   "note": "Its issuer is locked, but a contract can make more. Dudkey, 26 Dec 2026"
+   "note": "Its issuer is locked, but a contract can make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "POYE:GCANJQJUFIWG7TXKCAJPG726KWW5CXISB2KM2MZRYLVV6AMZENZQN2ZE",
    "on": [
     "Soroswap"
    ],
+   "site": "poye.xyz",
    "trustlines": 109,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "LSP:GAB7STHVD5BDH3EEYXPI3OM7PCS4V443PYB5FNT6CFGJVPDLMKDM24WK",
@@ -764,9 +833,10 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 19393,
+   "site": "lumenswap.io",
+   "trustlines": 19389,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "NGNC:GASBV6W7GGED66MXEVC7YZHTWWYMSVYEY35USF2HJZBLABLYIFQGXZY6",
@@ -775,36 +845,40 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 6622,
+   "site": "ngnc.online",
+   "trustlines": 6625,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "KPOP:GDRXHIO2G7AQMXLME46XSHH4UVYD6BTNXB6V2NNMP6X4CAKH2SK4OHIT",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 134,
+   "site": "kpop.rocks",
+   "trustlines": 136,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "BLNT:GAP2ACGH3O6TRFAERGM4USJ6XWU3U2BFIK224JPV6NI3CUNEEEGTBTFB",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 252,
+   "site": "blnt.trade",
+   "trustlines": 253,
    "verdict": "leaking",
-   "note": "Its issuer is locked, but a contract can make more. Dudkey, 26 Dec 2026"
+   "note": "Its issuer is locked, but a contract can make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "xLMNR:GDKA6WVMFSA73BMEVKPO6WXSSWP4MPRBDJVSXLLSEVIEVH226L5RJ7NL",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 317,
+   "site": "www.thelumenaire.com",
+   "trustlines": 323,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDE:GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
@@ -813,7 +887,7 @@
    ],
    "trustlines": 49,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "BLND:GDJEHTBE6ZHUXSWFI642DCGLUOECLHPF3KSXHPXTSTJ7E3JF6MQ5EZYY",
@@ -821,18 +895,20 @@
     "Soroswap",
     "LOBSTR"
    ],
-   "trustlines": 163838,
+   "site": "blend.capital",
+   "trustlines": 164050,
    "verdict": "leaking",
-   "note": "Its issuer is locked, but a contract can make more. Dudkey, 26 Dec 2026"
+   "note": "Its issuer is locked, but a contract can make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "DAWG:GBVYKIM4QGW7NK3Q5S76GWMZMLAWYB6FB43JQ4J7ZOXHAA3LEZZGYHSD",
    "on": [
     "Soroswap"
    ],
+   "site": "librequidity.org",
    "trustlines": 130,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "ENA:GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
@@ -841,7 +917,7 @@
    ],
    "trustlines": 11,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "XTAR:GAORYJ3KBDGIM7FFSKVUJHJ5NEFWIRDIAGGBJBJS7TY6ECZS53257IG4",
@@ -850,108 +926,120 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "dogstarcoin.com",
    "trustlines": 9476,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "STROOPY:GBZ3SMMNNSOLVV6LGNDBDWRVD2N56VUZZ6LVB6VGOOJGSMWI7ISLOJEC",
    "on": [
     "Soroswap"
    ],
+   "site": "xlmeme.com",
    "trustlines": 194,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "CARBON:GCBOATLWKXACOWKRRWORARDI2HFDSYPALMTS23YBZKHOB6XLW6CARBON",
    "on": [
     "Soroswap"
    ],
+   "site": "stellarcarbon.io",
    "trustlines": 132,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "MGUSD:GAIUGZZZSL47BKH27SUDZESZELFJDPE2UM52RACOSFJ7BIVBGKUEJSUZ",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 895,
+   "site": "mgusd.moneygram.com",
+   "trustlines": 896,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "XLD:GBE6IZPK5MPLVPMD3NZ2YW5BY4GBB5IDYDXTIERGA3A5S2XANCUCTXLD",
    "on": [
     "Soroswap"
    ],
-   "trustlines": 145,
+   "site": "xlm.domains",
+   "trustlines": 146,
    "verdict": "leaking",
-   "note": "Its issuer is locked, but a contract can make more. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "ZARZ:GAROH4EV3WVVTRQKEY43GZK3XSRBEYETRVZ7SVG5LHWOAANSMCTJBB3U",
-   "on": [
-    "StellarExpert"
-   ],
-   "trustlines": 181692,
-   "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "USDZ:GAKTLPC4ZV37SSCITQ5IS5AQ4WPF4CF4VZJQPPAROSGXMYOATF5U6XPR",
-   "on": [
-    "StellarExpert"
-   ],
-   "trustlines": 181363,
-   "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "Its issuer is locked, but a contract can make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "IDRT:GDPKQ2TSNJOFSEE7XSUXPWRP27H6GFGLWD7JCHNEYYWQVGFA543EVBVT",
    "on": [
     "StellarExpert"
    ],
+   "site": "kbtrading.org",
    "trustlines": 8829,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "MTL:GACKTN5DAZGWXRWB2WLM6OPBDHAMT6SJNGLJZPQMEZBUR4JUGBX2UK7V",
    "on": [
     "StellarExpert"
    ],
-   "trustlines": 4391,
+   "site": "mtlf.me",
+   "trustlines": 4392,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "ZARZ:GAROH4EV3WVVTRQKEY43GZK3XSRBEYETRVZ7SVG5LHWOAANSMCTJBB3U",
+   "on": [
+    "StellarExpert"
+   ],
+   "site": "zeam.money",
+   "trustlines": 181695,
+   "verdict": "open",
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "EURMTL:GACKTN5DAZGWXRWB2WLM6OPBDHAMT6SJNGLJZPQMEZBUR4JUGBX2UK7V",
    "on": [
     "StellarExpert"
    ],
-   "trustlines": 4773,
+   "site": "mtlf.me",
+   "trustlines": 4774,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "USDZ:GAKTLPC4ZV37SSCITQ5IS5AQ4WPF4CF4VZJQPPAROSGXMYOATF5U6XPR",
+   "on": [
+    "StellarExpert"
+   ],
+   "site": "zeam.money",
+   "trustlines": 181371,
+   "verdict": "open",
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "XCHF:GDPKQ2TSNJOFSEE7XSUXPWRP27H6GFGLWD7JCHNEYYWQVGFA543EVBVT",
    "on": [
     "StellarExpert"
    ],
+   "site": "kbtrading.org",
    "trustlines": 5329,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USDM:GDHDC4GBNPMENZAOBB4NCQ25TGZPDRK6ZGWUGSI22TVFATOLRPSUUSDM",
    "on": [
     "StellarExpert"
    ],
-   "trustlines": 2670,
+   "site": "mtlf.me",
+   "trustlines": 2672,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "BTC:GBVOL67TMUQBGL4TZYNMY3ZQ5WGQYFPFD5VJRWXR72VA33VFNL225PL5",
@@ -959,36 +1047,40 @@
     "StellarExpert",
     "LOBSTR"
    ],
+   "site": "stellarport.io",
    "trustlines": 16034,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "USD:GDUKMGUGDZQK6YHYA5Z6AY2G4XDSZPSZ3SW5UN3ARVMO6QSRDWP5YLEX",
    "on": [
     "StellarExpert"
    ],
-   "trustlines": 38113,
+   "site": "stablecoin.anchorusd.com",
+   "trustlines": 38112,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "UAF:GDT5EUZMXIABSKZAQA4HNTWYOJI2D64DATP6KNVTV4WDZJ3K7FZDRC5E",
    "on": [
     "StellarExpert"
    ],
-   "trustlines": 1199,
+   "site": "uaf.sl8.online",
+   "trustlines": 1208,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
    "token": "STARDUST:GCPLNANLXTV2G6NPIRDPOLM5NAO5XH2IPYQBZCTTAKPNV4IRTU5X5B4S",
    "on": [
     "StellarExpert"
    ],
-   "trustlines": 1055,
+   "site": "sl8.online",
+   "trustlines": 1072,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "ETH:GBVOL67TMUQBGL4TZYNMY3ZQ5WGQYFPFD5VJRWXR72VA33VFNL225PL5",
@@ -996,27 +1088,30 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 15720,
+   "site": "stellarport.io",
+   "trustlines": 15722,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "SATSMTL:GACKTN5DAZGWXRWB2WLM6OPBDHAMT6SJNGLJZPQMEZBUR4JUGBX2UK7V",
    "on": [
     "StellarExpert"
    ],
-   "trustlines": 3649,
+   "site": "mtlf.me",
+   "trustlines": 3650,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "sUSD:GCHW7CWI7GMIYQYFXMFJNJX5645XGWIINIAEQK3SABQO6CAYL5T7JYIH",
    "on": [
     "StellarExpert"
    ],
+   "site": "synt.tech",
    "trustlines": 997,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "LTC:GBVOL67TMUQBGL4TZYNMY3ZQ5WGQYFPFD5VJRWXR72VA33VFNL225PL5",
@@ -1024,81 +1119,81 @@
     "StellarExpert",
     "LOBSTR"
    ],
-   "trustlines": 5956,
+   "site": "stellarport.io",
+   "trustlines": 5958,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "BTCZ:GAT63G6FINKAES4473ZZZT3SYJVUIXKYBVFBQYQHEZF6EE3VY5AGBTCZ",
-   "on": [
-    "StellarExpert"
-   ],
-   "trustlines": 339,
-   "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "EURZ:GAM5BKSKTHYS6IE4OUHCISGI6YVH75XIMOCG4RB5TR74KZDJRSNKEURZ",
-   "on": [
-    "StellarExpert"
-   ],
-   "trustlines": 449,
-   "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "GOLD:GBC5ZGK6MQU3XG5Y72SXPA7P5R5NHYT2475SNEJB2U3EQ6J56QLVGOLD",
    "on": [
+    "StellarExpert",
     "LOBSTR"
    ],
+   "site": "mintx.co",
    "trustlines": 13712,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "CLIX:GBCJSKXTZX5CYKJGBGQPYEATLSGR4EPRUOL7EKIDCDOZ4UC67BBQRCSO",
    "on": [
     "LOBSTR"
    ],
-   "trustlines": 3557,
+   "site": "clic.world",
+   "trustlines": 3558,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
-   "token": "MXN:GCKIK5F6J4KMKF6MKB5EM67S5CK557EZQ3IAMZM5FFAYST63S3HWXVPE",
+   "token": "WXT:GASBLVHS5FOABSDNW5SPPH3QRJYXY5JHA2AOA2QHH2FJLZBRXSG4SWXT",
    "on": [
     "LOBSTR"
    ],
-   "trustlines": 3749,
+   "site": "wxt.wirexapp.com",
+   "trustlines": 6325,
+   "verdict": "locked",
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "FRED:GCA73U2PZFWAXJSNVMEVPNPPJCZGETWPWZC6E4DJAIWP3ZW3BAGYZLV6",
+   "on": [
+    "LOBSTR"
+   ],
+   "site": "fredenergy.org",
+   "trustlines": 11771,
+   "verdict": "locked",
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "ZUSD:GDF6VOEGRWLOZ64PQQGKD2IYWA22RLT37GJKS2EJXZHT2VLAGWLC5TOB",
+   "on": [
+    "LOBSTR"
+   ],
+   "site": "stablecoin.z.com",
+   "trustlines": 2013,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "AFRX:GBDTAQDRSX3QOEAQQKYWRGOTFE5FHQTLIH5YAF2HGUY3PBKRXWDKBLHN",
    "on": [
     "LOBSTR"
    ],
-   "trustlines": 4917,
+   "site": "afreum.com",
+   "trustlines": 4918,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
-   "token": "PLAT:GBIMVJJJOTAKJYWJIY5YEXDZ4QIWQZLRJ4BXVHKH6EXWQ3WAEYBTPLAT",
+   "token": "PALL:GCQ5ZYECTNYW6BZ47AZN6M5BXKV7ZZ24XPNHPSYZVUDVK7CIITOMPALL",
    "on": [
     "LOBSTR"
    ],
-   "trustlines": 6722,
+   "site": "mintx.co",
+   "trustlines": 6320,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "GYEN:GDF6VOEGRWLOZ64PQQGKD2IYWA22RLT37GJKS2EJXZHT2VLAGWLC5TOB",
-   "on": [
-    "LOBSTR"
-   ],
-   "trustlines": 2318,
-   "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "DOGE:GCYXTCIAFUF6S2AHY54BBAS3OVZXFPF24MD3WZCUUXCNMYKOX4ULMF5J",
@@ -1107,70 +1202,65 @@
    ],
    "trustlines": 2811,
    "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
   },
   {
-   "token": "WXT:GASBLVHS5FOABSDNW5SPPH3QRJYXY5JHA2AOA2QHH2FJLZBRXSG4SWXT",
+   "token": "PLAT:GBIMVJJJOTAKJYWJIY5YEXDZ4QIWQZLRJ4BXVHKH6EXWQ3WAEYBTPLAT",
    "on": [
     "LOBSTR"
    ],
-   "trustlines": 6327,
-   "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "ZUSD:GDF6VOEGRWLOZ64PQQGKD2IYWA22RLT37GJKS2EJXZHT2VLAGWLC5TOB",
-   "on": [
-    "LOBSTR"
-   ],
-   "trustlines": 2012,
+   "site": "mintx.co",
+   "trustlines": 6722,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "FRED:GCA73U2PZFWAXJSNVMEVPNPPJCZGETWPWZC6E4DJAIWP3ZW3BAGYZLV6",
-   "on": [
-    "LOBSTR"
-   ],
-   "trustlines": 11770,
-   "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "PALL:GCQ5ZYECTNYW6BZ47AZN6M5BXKV7ZZ24XPNHPSYZVUDVK7CIITOMPALL",
-   "on": [
-    "LOBSTR"
-   ],
-   "trustlines": 6320,
-   "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "CNY:GAREELUB43IRHWEASCFBLKHURCGMHE5IF6XSE7EXDLACYHGRHM43RFOX",
-   "on": [
-    "LOBSTR"
-   ],
-   "trustlines": 8603,
-   "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
-  },
-  {
-   "token": "NUNA:GCX2ENOVSSOOH6G4HIOBMPCBFXHDVDGA546NK3ZFX3NP3QS25BKZBWOW",
-   "on": [
-    "LOBSTR"
-   ],
-   "trustlines": 5515,
-   "verdict": "locked",
-   "note": "We found no way to make more. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   },
   {
    "token": "SLVR:GBZVELEQD3WBN3R3VAG64HVBDOZ76ZL6QPLSFGKWPFED33Q3234NSLVR",
    "on": [
     "LOBSTR"
    ],
-   "trustlines": 13499,
+   "site": "mintx.co",
+   "trustlines": 13497,
    "verdict": "open",
-   "note": "More can be made: its issuer has a key. Dudkey, 26 Dec 2026"
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "NUNA:GCX2ENOVSSOOH6G4HIOBMPCBFXHDVDGA546NK3ZFX3NP3QS25BKZBWOW",
+   "on": [
+    "LOBSTR"
+   ],
+   "trustlines": 5516,
+   "verdict": "locked",
+   "note": "We found no way to make more. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "MXN:GCKIK5F6J4KMKF6MKB5EM67S5CK557EZQ3IAMZM5FFAYST63S3HWXVPE",
+   "on": [
+    "LOBSTR"
+   ],
+   "trustlines": 3749,
+   "verdict": "open",
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "GYEN:GDF6VOEGRWLOZ64PQQGKD2IYWA22RLT37GJKS2EJXZHT2VLAGWLC5TOB",
+   "on": [
+    "LOBSTR"
+   ],
+   "site": "stablecoin.z.com",
+   "trustlines": 2319,
+   "verdict": "open",
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
+  },
+  {
+   "token": "CNY:GAREELUB43IRHWEASCFBLKHURCGMHE5IF6XSE7EXDLACYHGRHM43RFOX",
+   "on": [
+    "LOBSTR"
+   ],
+   "site": "ripplefox.com",
+   "trustlines": 8603,
+   "verdict": "open",
+   "note": "More can be made: its issuer has a key. Dudkey, 27 Dec 2026"
   }
  ]
 }

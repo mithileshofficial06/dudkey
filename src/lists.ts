@@ -76,6 +76,10 @@ export const tokensOn = ({ assets }: TokenList): string[] => [
   ...new Set(assets.flatMap((one) => nameOf(one) ?? [])),
 ];
 
+/** The website that a list names for a token. The name alone can belong to several. */
+export const siteOn = ({ assets }: TokenList, token: string): string | undefined =>
+  assets.find((one) => nameOf(one) === token)?.domain || undefined;
+
 /** In one sentence whether more can be made, and when we looked. */
 export function noteOf(report: Report): string {
   const day = new Date(report.time * 1000).toLocaleDateString('en-GB', {

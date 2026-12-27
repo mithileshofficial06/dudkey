@@ -14,7 +14,7 @@ has to judge anything: the contracts look and pay. It runs on Stellar's test net
 | [Look up any token](https://mithileshofficial06.github.io/dudkey/token/)                                                                                                                                                                                                        | Who can still make more of it, on mainnet and testnet                                                                                             |
 | [Paste a whole list](https://mithileshofficial06.github.io/dudkey/list/)                                                                                                                                                                                                        | Which of your tokens can still grow, and the next time what has changed                                                                           |
 | [One payout](https://mithileshofficial06.github.io/dudkey/receipt/?560cd6ece307a7c44c3d7ed2560d291bf1fd94e0b741b495a0eed772aa7cc62a), and [one refusal](https://mithileshofficial06.github.io/dudkey/receipt/?4d0481e812a4072ea2d4174bc8893f5bd38105b3ae9e8c62f344d0bcdb22cb35) | Receipts say in plain words who got how much from whom, and link to the ledger                                                                    |
-| [The tokens in your wallet](https://mithileshofficial06.github.io/dudkey/wallet/)                                                                                                                                                                                               | 116 tokens that wallets call verified, looked at on mainnet. More can be made of 91. That was on 26 December, and the page has looked again since |
+| [The tokens in your wallet](https://mithileshofficial06.github.io/dudkey/wallet/)                                                                                                                                                                                               | 114 tokens that wallets call verified, looked at on mainnet. More can be made of 89. That was on 27 December, and the page has looked again since |
 | `npm ci && npm run demo`                                                                                                                                                                                                                                                        | All of it from the command line, with every attack we know. [How to run](#how-to-run)                                                             |
 | [Check it yourself](docs/check-it-yourself.md)                                                                                                                                                                                                                                  | One page of things to try, what should happen, and what is live, recorded or made up                                                              |
 
@@ -293,18 +293,18 @@ pots are on testnet, where money is worth nothing.
 **A wallet calls a token verified if it is on a list. Whether more of it can be made is not on the
 list.** A new Varial wallet starts with
 [four of them](https://github.com/stellar/freighter/blob/5a67fd84b55d79dbef43d8d4649eca59b5a9fd0a/%40shared/constants/soroban/asset-list.ts),
-those of Stellar, Soroswap, StellarExpert and LOBSTR. On 26 December 2026 we looked at
-[all 116 classic tokens](data/lists.json) on these lists:
+those of Stellar, Soroswap, StellarExpert and LOBSTR. On 27 December 2026 we looked at
+[all 114 classic tokens](data/lists.json) on these lists:
 
 |                                                                   | Tokens |
 | ----------------------------------------------------------------- | ------ |
-| Their issuer has a key                                            | 85     |
+| Their issuer has a key                                            | 83     |
 | Their issuer is locked, and a contract can make more all the same | 6      |
 | We found no way to make more                                      | 25     |
 
 [The page](https://mithileshofficial06.github.io/dudkey/wallet/) reads the lists again whenever we publish it, so its numbers can be a little different.
 
-Most of the 91 are no fault. A dollar has to grow with the money in the bank. But whoever holds one
+Most of the 89 are no fault. A dollar has to grow with the money in the bank. But whoever holds one
 cannot see which kind it is. The four lists have 217 entries, and one of them has a note. The
 standard has a field for such notes, and [one command](#for-a-wallet-or-a-list) fills it.
 

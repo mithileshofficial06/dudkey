@@ -1,8 +1,8 @@
 {
  "name": "No key found, by Dudkey",
  "provider": "Dudkey",
- "description": "Tokens of well-known lists of which we found no way to make more. Read on 2026-12-26. This is about how many there are, not about what they are worth.",
- "version": "2026.1226",
+ "description": "Tokens of well-known lists of which we found no way to make more. Read on 2026-12-27. This is about how many there are, not about what they are worth.",
+ "version": "2026.1227",
  "network": "public",
  "feedback": "https://github.com/mithileshofficial06/dudkey/issues",
  "assets": [
@@ -205,24 +205,6 @@
    "decimals": 7
   },
   {
-   "code": "AFRX",
-   "issuer": "GBDTAQDRSX3QOEAQQKYWRGOTFE5FHQTLIH5YAF2HGUY3PBKRXWDKBLHN",
-   "contract": "CD2M4CE2QGE4BQGFL3KY5EZNQFQUMK7BGG5NG2JI7T77M6XDPBDQXMFP",
-   "name": "AFREUM X",
-   "org": "afreum.com",
-   "domain": "afreum.com",
-   "icon": "https://afreum.com/stellar/ST_Afreum_AFRX.png",
-   "decimals": 7
-  },
-  {
-   "code": "DOGE",
-   "issuer": "GCYXTCIAFUF6S2AHY54BBAS3OVZXFPF24MD3WZCUUXCNMYKOX4ULMF5J",
-   "contract": "CCNPQMG5XI6N76VVFJRXLDBNGSXLMQJYYBI73M5EQJ67UKU736TDZ2XY",
-   "name": "DOGE token",
-   "org": "Unknown",
-   "decimals": 7
-  },
-  {
    "code": "WXT",
    "issuer": "GASBLVHS5FOABSDNW5SPPH3QRJYXY5JHA2AOA2QHH2FJLZBRXSG4SWXT",
    "contract": "CANBKHJ6QH45HLE5UT45HNEQTEWORC5THHXNDG26W5UJDDCM4G2INAKP",
@@ -241,6 +223,24 @@
    "domain": "fredenergy.org",
    "icon": "https://fredenergy.org/fred-logo-xlm.png",
    "decimals": 2
+  },
+  {
+   "code": "AFRX",
+   "issuer": "GBDTAQDRSX3QOEAQQKYWRGOTFE5FHQTLIH5YAF2HGUY3PBKRXWDKBLHN",
+   "contract": "CD2M4CE2QGE4BQGFL3KY5EZNQFQUMK7BGG5NG2JI7T77M6XDPBDQXMFP",
+   "name": "AFREUM X",
+   "org": "afreum.com",
+   "domain": "afreum.com",
+   "icon": "https://afreum.com/stellar/ST_Afreum_AFRX.png",
+   "decimals": 7
+  },
+  {
+   "code": "DOGE",
+   "issuer": "GCYXTCIAFUF6S2AHY54BBAS3OVZXFPF24MD3WZCUUXCNMYKOX4ULMF5J",
+   "contract": "CCNPQMG5XI6N76VVFJRXLDBNGSXLMQJYYBI73M5EQJ67UKU736TDZ2XY",
+   "name": "DOGE token",
+   "org": "Unknown",
+   "decimals": 7
   },
   {
    "code": "NUNA",
