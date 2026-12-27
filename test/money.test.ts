@@ -97,7 +97,7 @@ suite('money that is there is never "nobody"', () => {
     const report = await about([{ xlm: '1' }]);
     const { yes, enough } = answer(report, { loot: '0.3' });
     assert.equal(yes, true);
-    assert.match(enough, /^That is more than the 0\.3 XLM that wait for sellers/);
+    assert.match(enough, /^That is more than new ones would sell for .*, which is 0\.3 XLM$/);
   });
 
   test('a pot has to hold more than waits for sellers, by one unit at least', async () => {
@@ -105,11 +105,11 @@ suite('money that is there is never "nobody"', () => {
     assert.equal(answer(report, { loot: '0.9999999' }).yes, true);
     const equal = answer(report, { loot: '1' });
     assert.equal(equal.yes, false);
-    assert.match(equal.enough, /^Just as many XLM wait .* so a pot has to hold more$/);
+    assert.match(equal.enough, /could sell it for just as much on .*, so a pot has to hold more$/);
     const less = answer(report, { loot: '1.0000001' });
     assert.equal(less.yes, false);
-    assert.match(less.enough, /^1\.0000001 XLM wait for sellers/);
-    assert.match(answer(report).enough, /^No XLM wait for sellers/);
+    assert.match(less.enough, /^Whoever made more could sell it for up to 1\.0000001 XLM/);
+    assert.match(answer(report).enough, /^Whoever made more could sell none of it for XLM/);
   });
 
   test('two pots are two prizes, and a warranty relies on one of them', async () => {

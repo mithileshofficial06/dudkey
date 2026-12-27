@@ -146,8 +146,10 @@ suite('the seal', () => {
     const obeyThem: Strike = (room) => (room.admin = thief);
     givesUp('they keep coming back', /keeps adding keys/, Array(50).fill(another));
     givesUp('they are faster with the next one', /tx_bad_auth/, [letIn, takeOver]);
-    givesUp('the contract obeys them', /cannot seal this: its/, [obeyThem]);
-    givesUp('it does and there is no pot', /cannot seal this: its/, [obeyThem], { pot: undefined });
+    givesUp('the contract obeys them', /cannot seal this: the account/, [obeyThem]);
+    givesUp('it does and there is no pot', /cannot seal this: the account/, [obeyThem], {
+      pot: undefined,
+    });
 
     const makeOneMore: Strike = (room) => (room.supply = '1000.0000001');
     const makeMore: Strike = (room) => (room.supply = '7000');
@@ -452,9 +454,13 @@ suite('what the seal refuses before it changes anything', () => {
       assert.deepEqual(room.landed, []);
     });
 
-  refuses('a token whose contract obeys another one', /cannot seal this: its contract/, (room) => {
-    room.admin = someone();
-  });
+  refuses(
+    'a token whose contract obeys another one',
+    /cannot seal this: the account \w+ may make more/,
+    (room) => {
+      room.admin = someone();
+    },
+  );
   refuses('an issuer that was deleted', /cannot seal this: the issuer account/, (room) => {
     room.gone = true;
   });

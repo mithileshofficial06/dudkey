@@ -172,7 +172,7 @@ const NOTED: Rule['rule'][] = ['final', 'complete', 'promise'];
 const inOneLine = ({ days, xlm, sameName }: Decision['asked']) =>
   [
     `${days} days`,
-    xlm === undefined ? 'more XLM than wait for sellers' : `${fromUnits(xlm)} XLM`,
+    xlm === undefined ? 'more XLM than new ones would sell for' : `${fromUnits(xlm)} XLM`,
     ...(sameName ? ['whatever its name'] : []),
   ].join(', ');
 
@@ -221,7 +221,7 @@ export function newsSince(before: Note, now: Note): News[] {
   if (money > 0n) good.push(`${pretty(money)} XLM more ${says}`);
 
   if (before.complete && !now.complete) bad.push('We cannot look everywhere any more');
-  if (!before.complete && now.complete) good.push('We could look everywhere this time');
+  if (!before.complete && now.complete) good.push('This time we looked everywhere');
   good.push(...gone.map((name) => `This is over: ${before.ways[name]}`));
 
   // A yes can end without anybody doing anything: every day a pot comes closer to its last one.

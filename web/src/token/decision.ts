@@ -36,8 +36,10 @@ export function decisionRow(
     // That is no bad mark for the token.
     const only = !trouble && wrong.every(({ rule }) => rule === 'money' || rule === 'enough');
     const few =
-      money.deposited > 0n ? 'The money on it is not enough' : 'Only the money is missing';
-    const no = only ? `Not yet. ${few}.` : 'No.';
+      money.deposited > 0n
+        ? 'the money behind that is not enough'
+        : 'nobody has put money behind that';
+    const no = only ? `Not yet. We found no way to make more, but ${few}.` : 'No.';
     const answer = !yes || trouble ? no : all ? 'Yes.' : 'One moment.';
     // What is missing comes first.
     const sorted = [...wrong, ...rules.filter(({ ok }) => ok)];
@@ -53,6 +55,7 @@ export function decisionRow(
         'p',
         { className: 'small' },
         `Money counts here if it is on a promise of at most ${rough(asked.most)} ${called(report.token)}. `,
+        'That is 1 % more than there are, because some may have gone back to the issuer since the promise was made. ',
         `This is version ${version} of our rules, at ledger ${report.ledger.toLocaleString('en')}.`,
       ),
     );
@@ -67,7 +70,7 @@ export function decisionRow(
   // How much waits for a thief matters only if somebody would have to find a way first.
   if (report.ways.length === 0) {
     const missing = (): void => {
-      const why = 'Nobody could tell us how many XLM wait for sellers';
+      const why = 'Nobody could tell us for how much new ones would sell';
       trouble = { rule: 'enough', ok: false, why };
     };
     lootOf(net, token, report.ledger)
@@ -90,8 +93,8 @@ export function decisionRow(
     el(
       'p',
       { className: 'small' },
-      'Is this number final, and will money say so for as long as you need it? An exchange or a ',
-      'lender can ask that in code.',
+      'Can no more be made, and is there enough money behind that, for as long as you need it? An ',
+      'exchange or a lender can ask this in code.',
     ),
     el(
       'fieldset',

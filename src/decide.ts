@@ -180,7 +180,7 @@ function mayBeACopy({ token, network, counted, namesake }: Report): Rule | undef
 
 function complete({ complete, allowancesSince }: Report): Rule {
   const rule = 'complete';
-  if (complete) return { rule, ok: true, why: 'We could look everywhere' };
+  if (complete) return { rule, ok: true, why: 'We looked everywhere' };
   const since = allowancesSince.toLocaleString('en');
   return { rule, ok: false, why: `An allowance from before ledger ${since} may still be alive` };
 }
@@ -212,14 +212,17 @@ const NONE: Record<Report['potContract'], string> = {
 function enough(eligible: bigint, loot: bigint): Rule {
   const rule = 'enough';
   const where = "on the network's own markets right now";
-  if (loot === 0n) return { rule, ok: true, why: `No XLM wait for sellers ${where}` };
+  if (loot === 0n) {
+    return { rule, ok: true, why: `Whoever made more could sell none of it for XLM ${where}` };
+  }
   if (eligible > loot) {
     return {
       rule,
       ok: true,
-      why: `That is more than the ${rough(loot)} XLM that wait for sellers ${where}`,
+      why: `That is more than new ones would sell for ${where}, which is ${rough(loot)} XLM`,
     };
   }
-  const as = eligible === loot ? 'Just as many XLM' : `${rough(loot)} XLM`;
-  return { rule, ok: false, why: `${as} wait for sellers ${where}, so a pot has to hold more` };
+  const as = eligible === loot ? 'just as much' : `up to ${rough(loot)} XLM`;
+  const why = `Whoever made more could sell it for ${as} ${where}, so a pot has to hold more`;
+  return { rule, ok: false, why };
 }

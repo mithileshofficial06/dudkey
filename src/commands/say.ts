@@ -44,10 +44,8 @@ export function listWays({ ways, complete, allowancesSince }: Findings): void {
 /** How much a pot has to be worth, for whoever is about to fill one. */
 export function warnOfLoot(loot: bigint): void {
   if (loot === 0n) return;
-  say(
-    `${rough(loot)} XLM wait for sellers right now, on the markets of the network alone. Whoever`,
-  );
-  say('can make more has no reason to show it for a pot that holds less.\n');
+  say(`Whoever made more could sell it for up to ${rough(loot)} XLM right now, on the markets of`);
+  say('the network alone. Nobody has a reason to show how for a pot that holds less.\n');
 }
 
 export function describe(

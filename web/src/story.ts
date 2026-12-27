@@ -646,7 +646,7 @@ export class Story {
       if (report.ways.length > 0) return;
       const xlm = await loot(token).catch(() => 0n);
       if (turn !== this.#looked || xlm === 0n) return;
-      told.means += ` It should be more than the ${rough(xlm)} XLM that wait for sellers right now.`;
+      told.means += ` It should be more than ${rough(xlm)} XLM, because new ones would sell for that right now.`;
       guide.done('look', told);
     } catch (error) {
       if (turn !== this.#looked) return;

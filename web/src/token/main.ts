@@ -207,7 +207,7 @@ function turnRow(job: Job): HTMLElement {
         el(
           'p',
           {},
-          'The issuer alone cannot seal this, as long as the contract obeys another one.',
+          'The issuer alone cannot seal this, as long as another contract or account may make more.',
         ),
       );
     }
@@ -219,10 +219,17 @@ function turnRow(job: Job): HTMLElement {
       el(
         'p',
         {},
-        'Do you know another way in? Show it to ',
+        'Do you know another way in? Make the smallest piece more, 0.0000001, in front of ',
         away(net.link('contract', net.network.pot!), 'the contract'),
-        ' by making the smallest piece more, 0.0000001, and the pot is yours. ',
-        away(`${REPO}#claim`, 'How that works'),
+        ', and the pot is yours.',
+      ),
+      el(
+        'p',
+        { className: 'small' },
+        'There is no button for it here, because this page has found no way. Whoever has the key or ',
+        'the allowance tells it to the command line, and that shows it to the contract: ',
+        away(`${REPO}#claim`, 'npm run dudkey claim'),
+        '.',
       ),
       // The money that is there may be on a promise that somebody finds too wide or too short.
       el('details', {}, el('summary', {}, 'Or put money of your own on it'), bet(job)),
@@ -249,7 +256,7 @@ function turnRow(job: Job): HTMLElement {
       ...(has('offer') ? [el('li', {}, 'The offer ends when somebody has bought all of it.')] : []),
       ...(has('allowance') ? [el('li', {}, 'The allowance ends by itself.')] : []),
       ...(has('admin')
-        ? [el('li', {}, 'Who the contract obeys is up to the one that it obeys now.')]
+        ? [el('li', {}, 'Who else may make more is up to the one that may do it now.')]
         : []),
       ...(has('reopen')
         ? [el('li', {}, 'Whoever has the old key can open the account again, and then seal it.')]

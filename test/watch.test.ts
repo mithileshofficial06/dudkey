@@ -100,10 +100,7 @@ suite('the answer about a list', () => {
   });
 
   test('names the ways, but not all of many', async () => {
-    assert.equal(
-      reasonOf(await fine()),
-      'No way to make more was found. We could look everywhere.',
-    );
+    assert.equal(reasonOf(await fine()), 'No way to make more was found. We looked everywhere.');
     const open = await look([], (room) => {
       room.signers.set(SOMEBODY, 1);
       room.admin = SOMEBODY;
@@ -112,7 +109,7 @@ suite('the answer about a list', () => {
     });
     assert.equal(
       reasonOf(open),
-      `One key can still sign for the issuer. Its contract obeys ${SHORT}. There are 2 more ways.`,
+      `One key can still sign for the issuer. The account ${SHORT} may make more. There are 2 more ways.`,
     );
   });
 
@@ -272,7 +269,7 @@ suite('what has changed since the last look', () => {
   test('is that we cannot look everywhere any more', async () => {
     const [young, old] = [await look([]), await look([], (room) => (room.young = false))];
     assert.deepEqual(news(young, old), ['! We cannot look everywhere any more']);
-    assert.deepEqual(news(old, young), ['We could look everywhere this time']);
+    assert.deepEqual(news(old, young), ['This time we looked everywhere']);
   });
 
   test('waits for the next time if nobody answers', async () => {

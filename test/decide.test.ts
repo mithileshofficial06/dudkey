@@ -79,19 +79,19 @@ suite('a decision', () => {
       'a market from before somebody came to buy',
       /buying=ROOM[^&]*&limit=200$/,
       (room, late) => (room.bids = late ? [] : ['200']),
-      "enough: 200 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
+      "enough: Whoever made more could sell it for up to 200 XLM on the network's own markets right now, so a pot has to hold more",
     ],
     [
       'the second page of such a market',
       /buying=ROOM.*cursor=200/,
       (room, late) => (room.bids = Array(late ? 200 : 201).fill('0.5')),
-      "enough: 100 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
+      "enough: Whoever made more could sell it for up to 100 XLM on the network's own markets right now, so a pot has to hold more",
     ],
     [
       'a pool from before somebody has filled it',
       /liquidity_pools/,
       (room, late) => (room.pool = late ? undefined : '150'),
-      "enough: 150 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
+      "enough: Whoever made more could sell it for up to 150 XLM on the network's own markets right now, so a pot has to hold more",
     ],
   ];
   for (const [what, asked, set, why] of LATE) {
@@ -143,12 +143,12 @@ suite('the answer for whoever has to decide', () => {
     assert.deepEqual(against({}, { xlm: 100n * XLM }), []);
     assert.deepEqual(decide(report(), { days: 30, loot: 99n * XLM }).rules, [
       { rule: 'final', ok: true, why: 'No way to make more was found' },
-      { rule: 'complete', ok: true, why: 'We could look everywhere' },
+      { rule: 'complete', ok: true, why: 'We looked everywhere' },
       { rule: 'money', ok: true, why: '100 XLM say so, and stay for 30 days at least' },
       {
         rule: 'enough',
         ok: true,
-        why: "That is more than the 99 XLM that wait for sellers on the network's own markets right now",
+        why: "That is more than new ones would sell for on the network's own markets right now, which is 99 XLM",
       },
     ]);
   });
@@ -191,7 +191,7 @@ suite('the answer for whoever has to decide', () => {
 
   test('is no if a thief would rather sell than show it', () => {
     assert.deepEqual(against({}, { loot: 975_098_0500975n }), [
-      "enough: 975,098 XLM wait for sellers on the network's own markets right now, so a pot has to hold more",
+      "enough: Whoever made more could sell it for up to 975,098 XLM on the network's own markets right now, so a pot has to hold more",
     ]);
     assert.equal(against({}, { loot: 100n * XLM }).length, 1);
     assert.deepEqual(against({}, { loot: 0n }), []);

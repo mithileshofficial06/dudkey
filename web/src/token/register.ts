@@ -97,7 +97,7 @@ export function keysRow(
     content.push(
       el('p', { className: 'lead' }, complete ? 'We found no key.' : 'We found no key so far.'),
       small(
-        'We looked at the signers, at who the token\u2019s contract obeys, at all open offers and at ',
+        'We looked at who can sign for the issuer, at who else may make some through the token\u2019s contract, at all open offers and at ',
         complete ? 'every allowance.' : 'the allowances of the last days.',
       ),
     );
@@ -174,7 +174,11 @@ function describe(net: Net, report: Report, way: Way, ledger: number): HTMLEleme
     case 'admin':
       return item(
         icons.key(way.who, 'square'),
-        ['The contract obeys ', account(way.who)],
+        [
+          way.who.startsWith('C') ? 'Another contract, ' : 'Another account, ',
+          account(way.who),
+          ', may make more',
+        ],
         `The token\u2019s contract makes new ${code} when this one says so, and not the issuer. `,
         way.who.startsWith('C') ? 'What it allows is up to its own code.' : 'It is an account.',
       );
@@ -332,6 +336,6 @@ function told(net: Net, report: Report, { pot, number }: Judged, own: boolean): 
 const HOW = {
   issuer: 'who still had a key of the issuer',
   allowance: 'who still had an allowance',
-  admin: 'who showed that the contract obeys another one',
+  admin: 'who showed that somebody other than the issuer may make more',
   holders: 'who showed holders with more than that',
 };

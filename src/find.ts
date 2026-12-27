@@ -36,7 +36,7 @@ export type Way =
   | { way: 'sign'; signers: Signer[]; need: number }
   /** The account is gone. Once somebody pays for it again, its old key counts again. */
   | { way: 'reopen' }
-  /** The token's contract obeys somebody else, who can make units. */
+  /** The token's contract obeys somebody other than the issuer, who can make units. */
   | { way: 'admin'; who: string }
   /** An open offer of the issuer. It makes units for whoever accepts it. */
   | { way: 'offer'; id: string; amount: bigint; wants: string; price: string }
@@ -71,7 +71,7 @@ export function inWords(way: Way): string {
     case 'reopen':
       return 'the issuer account was deleted, and its old key can open it again';
     case 'admin':
-      return `its contract obeys ${way.who}`;
+      return `the ${way.who.startsWith('C') ? 'contract' : 'account'} ${way.who} may make more`;
     case 'offer': {
       const wants = called(way.wants);
       const price = way.price.replace(/\.?0+$/, '');

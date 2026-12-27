@@ -32,10 +32,10 @@ export async function showWays(token: Asset): Promise<void> {
   say();
   listWays(report);
   say();
-  if (loot === 0n) say('No XLM wait for sellers right now on the markets of the network.');
+  if (loot === 0n) say('Whoever made more could sell none of it for XLM on the network right now.');
   else {
-    say(`${rough(loot)} XLM wait for sellers right now, on the markets of the network alone.`);
-    say('Whoever can make new ones could take most of that.');
+    say(`Whoever made more could sell it for up to ${rough(loot)} XLM right now, on the markets`);
+    say('of the network alone.');
   }
   sayMoney(report);
 }
@@ -85,7 +85,9 @@ export async function decideToken(token: Asset): Promise<void> {
 /** The same token can be good for a week and not for a month, so the answer repeats the question. */
 function sayAsked({ asked: { days, most, xlm }, version }: Decision, code: string): void {
   const money =
-    xlm === undefined ? 'more XLM in pots than wait for sellers' : `${pretty(xlm)} XLM in pots`;
+    xlm === undefined
+      ? 'more XLM in pots than new ones would sell for'
+      : `${pretty(xlm)} XLM in pots`;
   const time = days === 1 ? 'for a day' : `for ${days} days`;
   say(`Asked for: ${xlm === 0n ? 'no money' : `${money}, ${time}`},`);
   say(`on a promise of at most ${rough(most)} ${code}. Rules ${version}.\n`);
