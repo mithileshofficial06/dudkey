@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { fromUnits, pretty, rough, toUnits } from '../src/amount.ts';
+import { fromUnits, pretty, rough, rounded, toUnits } from '../src/amount.ts';
 
 test('an amount becomes units and comes back the same', () => {
   for (const [text, units] of [
@@ -33,4 +33,11 @@ test('people get commas', () => {
   assert.equal(rough(3_000_000n), '0.3');
   assert.equal(rough(10_000_000n), '1');
   assert.equal(rough(19_999_999n), '1.9999999');
+});
+
+test('leaves out the small change of a large amount, but never almost one', () => {
+  assert.equal(rounded(toUnits('8430418794.4736658')), '8,430,418,794');
+  assert.equal(rounded(toUnits('999999.9999999')), '999,999.9999999');
+  assert.equal(rounded(toUnits('1000')), '1,000');
+  assert.equal(rounded(toUnits('12.5')), '12.5');
 });

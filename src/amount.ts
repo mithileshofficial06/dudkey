@@ -27,3 +27,10 @@ export function pretty(units: bigint): string {
 /** The same where only the size matters. The part behind the point goes, unless it is all there is. */
 export const rough = (units: bigint): string =>
   pretty(units < 100n * UNITS ? units : units - (units % UNITS));
+
+/** A large amount without its small change, for a sentence. But 999,999.9999999 is not 999,999. */
+export function rounded(units: bigint): string {
+  const change = units % UNITS;
+  const isLarge = units > 1000n * UNITS;
+  return pretty(isLarge && change < (UNITS * 99n) / 100n ? units - change : units);
+}

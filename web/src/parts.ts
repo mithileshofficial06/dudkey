@@ -1,6 +1,5 @@
 /** Small pieces that the pages are made of. */
 
-import { pretty } from '../../src/amount.ts';
 import { receiptAt } from './places.ts';
 
 type Child = string | Node;
@@ -93,12 +92,6 @@ export function copied(label: string, text: string): HTMLElement {
     );
   };
   return el('div', { className: 'copied' }, el('label', {}, label, box), button);
-}
-
-/** A large amount without its small change. But 999,999.9999999 is not 999,999. */
-export function rounded(units: bigint): string {
-  const change = units % 10n ** 7n;
-  return pretty(units > 10n ** 10n && change < 9_900_000n ? units - change : units);
 }
 
 export function change(element: HTMLElement, text: string): void {

@@ -1,6 +1,6 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
-import { pretty } from '../../../src/amount.ts';
+import { pretty, rounded } from '../../../src/amount.ts';
 import { called, promiseInWords, takenFor } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.ts';
@@ -11,7 +11,7 @@ import { capital, shorten } from '../../../src/shorten.ts';
 import { keysNeeded, whoCan } from '../../../src/signers.ts';
 import { dayAt } from '../../../src/time.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
-import { away, el, hold, rounded } from '../parts.ts';
+import { away, el, hold } from '../parts.ts';
 import { receiptAt } from '../places.ts';
 import * as icons from './icons.ts';
 

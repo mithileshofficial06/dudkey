@@ -1,7 +1,7 @@
 /** The visit: what each step sends to the network, what its slip says, and what the motel shows. */
 
 import type { Asset } from '@stellar/stellar-sdk';
-import { pretty, rough, toUnits } from '../../src/amount.ts';
+import { pretty, rough, rounded, toUnits } from '../../src/amount.ts';
 import { called, promiseInWords, takenFor } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
@@ -9,7 +9,7 @@ import { capital, shorten } from '../../src/shorten.ts';
 import { whoCan } from '../../src/signers.ts';
 import { timeInWords } from '../../src/time.ts';
 import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work } from './guide.ts';
-import { $, away, el, line, rounded } from './parts.ts';
+import { $, away, el, line } from './parts.ts';
 import { motelAt } from './places.ts';
 import type { Look } from './scene/props.ts';
 import type { Scenery } from './scenery.ts';
