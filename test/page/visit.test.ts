@@ -146,6 +146,8 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
         const headline = page.locator('#headline');
         await press(page, guest, '#slip-sign', 'See who got paid');
         await headline.getByText('Three buyers got 120 XLM back.').waitFor();
+        // That much stands there at once. The receipts come a moment later.
+        await page.getByRole('link', { name: 'Walk through that run' }).waitFor();
         const links = await linksIn(page, '#register');
         assert.equal(links.length, 14);
         // Nine belong to that run. The others tell of one proof and four sales of another token.
