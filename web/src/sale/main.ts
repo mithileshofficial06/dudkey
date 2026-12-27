@@ -218,15 +218,23 @@ function risks({ sale, token, report, pot }: Deal): string[] {
   ];
 }
 
+/** What a buyer allows for, after having read it here, and what still speaks against the pot then. */
+function judged({ sale, report, pot }: Deal) {
+  const usual = mostFor(report.supply);
+  const most = pot.most > usual ? pot.most : usual;
+  return { most, flaw: judgeAll(report, { time: sale.time, most })[sale.pot]!.flaw };
+}
+
 /** What a buyer agrees to. If any of it changes, they have to read it again. */
-const facts = ({ sale, report, pot }: Deal): string =>
-  toJson([sale, pot, report.ways, report.complete, pot.most > mostFor(report.supply)]);
+function facts(deal: Deal): string {
+  const { sale, report, pot } = deal;
+  const isRoomy = pot.most > mostFor(report.supply);
+  return toJson([sale, pot, report.ways, report.complete, isRoomy, judged(deal).flaw]);
+}
 
 function buyRow(deal: Deal): HTMLElement {
   const { number, sale, report, pot, token, news = '' } = deal;
-  // The buyer agrees to what the pot allows for here, after having read it.
-  const most = pot.most > mostFor(report.supply) ? pot.most : mostFor(report.supply);
-  const { flaw } = judgeAll(report, { time: sale.time, most })[sale.pot]!;
+  const { most, flaw } = judged(deal);
   if (flaw) {
     const why = explain({ number: sale.pot, pot, flaw }, report);
     return row(
