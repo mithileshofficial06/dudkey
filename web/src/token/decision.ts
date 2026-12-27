@@ -4,9 +4,8 @@ import { rough } from '../../../src/amount.ts';
 import { called } from '../../../src/census.ts';
 import { type Rule, USUAL_DAYS, decide, minutesOld, unsaid } from '../../../src/decide.ts';
 import { lootOf } from '../../../src/market.ts';
-import { el } from '../parts.ts';
+import { el, row } from '../parts.ts';
 import type { Job } from './locksmith.ts';
-import { row } from './register.ts';
 
 /** Whoever lists a token can ask again every week. Whoever lends against it cannot. */
 const USUAL = [7, USUAL_DAYS, 365];

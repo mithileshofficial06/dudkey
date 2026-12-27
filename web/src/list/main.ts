@@ -20,10 +20,9 @@ import {
   tokensIn,
 } from '../../../src/watch.ts';
 import { netOf } from '../nets.ts';
-import { $, away, copied, el, hold } from '../parts.ts';
+import { $, away, copied, el, hold, row } from '../parts.ts';
 import { REPO, listAt, tokenAt } from '../places.ts';
 import { paint, say, show } from '../token/photo.ts';
-import { row } from '../token/register.ts';
 
 /** The servers of the network are free for all. Whoever has more can take the command line. */
 const AT_MOST = 100;

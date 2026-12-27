@@ -16,10 +16,9 @@ import {
 import type { Receipt } from '../../../src/receipt.ts';
 import { dayAt } from '../../../src/time.ts';
 import { bar } from '../bars.ts';
-import { $, away, el } from '../parts.ts';
+import { $, away, el, row } from '../parts.ts';
 import { REPO, motelAt, receiptAt, tokenAt } from '../places.ts';
 import { paint, say, show } from '../token/photo.ts';
-import { row } from '../token/register.ts';
 
 const COUNT = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 const ORDER = ['the first', 'the second', 'the third', 'the fourth', 'the fifth', 'the sixth'];

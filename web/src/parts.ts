@@ -16,6 +16,10 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
+/** A row of a sheet: what it is about on the left, and what there is to say on the right. */
+export const row = (label: string, ...content: Child[]) =>
+  el('section', { className: 'row' }, el('h2', {}, label), el('div', {}, ...content));
+
 export const away = (href: string, text: string) =>
   el('a', { href, target: '_blank', rel: 'noopener' }, text);
 

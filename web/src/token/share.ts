@@ -2,8 +2,7 @@
 
 import { badge } from '../../../src/badge.ts';
 import type { Report } from '../../../src/report.ts';
-import { copied, el } from '../parts.ts';
-import { row } from './register.ts';
+import { copied, el, row } from '../parts.ts';
 
 /**
  * Each link names the network and the code names the days, so that nobody has to guess them later

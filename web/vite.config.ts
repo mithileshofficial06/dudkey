@@ -44,13 +44,15 @@ const example: Plugin = {
   },
 };
 
-/** The motel at night, which is the same on several pages. */
+/** The motel at night, which is the same on several pages. One that knows its headline says it. */
 const room: Plugin = {
   name: 'room',
   transformIndexHtml: {
     order: 'pre',
     handler: (html) =>
-      html.replace('<!-- room -->', () => readFileSync(here('./room.html'), 'utf8')),
+      html.replace(/<!-- room(?:: (.+?))? -->/, (_, headline: string = 'One moment.') =>
+        readFileSync(here('./room.html'), 'utf8').replace('One moment.', headline),
+      ),
   },
 };
 

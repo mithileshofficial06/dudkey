@@ -18,10 +18,9 @@ import {
 import { shorten } from '../../../src/shorten.ts';
 import { momentAt } from '../../../src/time.ts';
 import { TEST, mainnet } from '../nets.ts';
-import { $, away, copied, el, reading, rewrite } from '../parts.ts';
+import { $, away, copied, el, reading, rewrite, row } from '../parts.ts';
 import { tokenAt } from '../places.ts';
 import { type Look, paint, say, show } from '../token/photo.ts';
-import { row } from '../token/register.ts';
 
 const register = $('#register');
 const small = (...words: (string | Node)[]) => el('p', { className: 'small' }, ...words);

@@ -11,7 +11,7 @@ import { capital, shorten } from '../../../src/shorten.ts';
 import { keysNeeded, whoCan } from '../../../src/signers.ts';
 import { dayAt } from '../../../src/time.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
-import { away, el, hold } from '../parts.ts';
+import { away, el, hold, row } from '../parts.ts';
 import { receiptAt } from '../places.ts';
 import * as icons from './icons.ts';
 
@@ -21,10 +21,6 @@ type Child = string | Node;
 const LEDGERS_IN_A_DAY = 17_280;
 /** More lines than this do not help anybody. */
 const MANY = 6;
-
-export function row(label: string, ...content: Child[]): HTMLElement {
-  return el('section', { className: 'row' }, el('h2', {}, label), el('div', {}, ...content));
-}
 
 const codeOf = ({ token }: Report) => called(token);
 const small = (...children: Child[]) => el('p', { className: 'small' }, ...children);

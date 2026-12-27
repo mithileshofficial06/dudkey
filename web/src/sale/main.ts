@@ -25,11 +25,11 @@ import {
 } from '../../../src/warranty.ts';
 import { bar } from '../bars.ts';
 import { TEST, newcomer } from '../nets.ts';
-import { $, away, copied, el, hold, reading, rewrite, trouble } from '../parts.ts';
+import { $, away, copied, el, hold, reading, rewrite, row, trouble } from '../parts.ts';
 import { goTo, receiptAt } from '../places.ts';
 import * as drawer from '../token/drawer.ts';
 import { paint, say, show } from '../token/photo.ts';
-import { row, tokenRow } from '../token/register.ts';
+import { tokenRow } from '../token/register.ts';
 import { askIn } from '../token/signing.ts';
 import * as wallet from '../token/wallet.ts';
 

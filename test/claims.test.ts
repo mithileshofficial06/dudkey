@@ -10,11 +10,14 @@ import testnet from '../deployments/testnet.json' with { type: 'json' };
 import crowd from '../evidence/holders.json' with { type: 'json' };
 import race from '../evidence/deadlines.json' with { type: 'json' };
 import rounds from '../evidence/size-rule.json' with { type: 'json' };
+import recorded from '../evidence/receipts.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
 import wallets from '../evidence/wallets.json' with { type: 'json' };
 import { pretty, toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
 import { isPassed, summary, thousands as count } from '../src/census.ts';
+import { payoutOf } from '../src/payout.ts';
+import type { Receipt } from '../src/receipt.ts';
 import type { Verdict } from '../src/report.ts';
 import { dayAt, dayOf } from '../src/time.ts';
 import { faultsOf } from './schema.ts';
@@ -278,6 +281,16 @@ suite('the run on testnet', () => {
     assert.ok(
       readme.includes(`| ${score('OPENED')} | **${score('BYBOOK')}** | **${score('SEALED')}** |`),
     );
+  });
+
+  test('is on the page with the payouts before its receipts are', () => {
+    const { sales } = payoutOf(recorded.receipts as Receipt[], 'BYBOOK');
+    const sum = (key: 'price' | 'kept') => pretty(sales.reduce((all, one) => all + one[key], 0n));
+    assert.equal(sales.length, 3);
+    const back = `<!-- room: Three buyers got ${sum('kept')} XLM back. -->`;
+    assert.ok(file('../web/payout/index.html').includes(back), back);
+    const words = `Three people had bought BYBOOK with a warranty. They paid ${sum('price')} XLM, and ${sum('kept')} came back`;
+    assert.ok(text('../web/payout/index.html').includes(words), words);
   });
 
   test('says for which sales one proof counted', () => {

@@ -8,7 +8,7 @@ import { type Pot, stands } from '../../../src/pot.ts';
 import { NoSuchToken, type Report, byContract, inspect } from '../../../src/report.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { addressOf, asked, netOf } from '../nets.ts';
-import { $, away, el, reading, rewrite } from '../parts.ts';
+import { $, away, el, reading, rewrite, row } from '../parts.ts';
 import { REPO } from '../places.ts';
 import { bet } from './backer.ts';
 import { actionFor } from './claim.ts';
@@ -16,7 +16,7 @@ import { decisionRow } from './decision.ts';
 import { leaksRow, listRow, makeRow, searchRow } from './lobby.ts';
 import { type Job, finish, interrupted, order } from './locksmith.ts';
 import { type Look, paint, say, show } from './photo.ts';
-import { keysRow, potRow, row, supplyRow, tokenRow } from './register.ts';
+import { keysRow, potRow, supplyRow, tokenRow } from './register.ts';
 import { sellerFor } from './seller.ts';
 import { shareRow } from './share.ts';
 

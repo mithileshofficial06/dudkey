@@ -5,10 +5,9 @@ import { furnish } from '../../../src/rooms.ts';
 import { issuerOf, parseToken } from '../../../src/token.ts';
 import { lastCount } from '../census.ts';
 import { TEST, addressOf, newcomer } from '../nets.ts';
-import { el, hold, line, sorry, waiting } from '../parts.ts';
+import { el, hold, line, row, sorry, waiting } from '../parts.ts';
 import { goTo, receiptAt, walletAt } from '../places.ts';
 import * as drawer from './drawer.ts';
-import { row } from './register.ts';
 
 /** Goes to the page of a token. People paste all kinds of things, also links to an explorer. */
 function visit(text: string): void {

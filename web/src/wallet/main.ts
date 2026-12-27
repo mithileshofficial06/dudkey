@@ -8,11 +8,10 @@ import type { Verdict } from '../../../src/report.ts';
 import { called, thousands } from '../../../src/census.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { dayOf } from '../../../src/time.ts';
-import { $, away, copied, el } from '../parts.ts';
+import { $, away, copied, el, row } from '../parts.ts';
 import { REPO, fileAt, listAt, tokenAt } from '../places.ts';
 import { hanging, hook } from '../token/icons.ts';
 import { say, show } from '../token/photo.ts';
-import { row } from '../token/register.ts';
 
 interface Told {
   readAt: string;
