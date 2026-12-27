@@ -31,6 +31,10 @@ type One = Told['tokens'][number];
 const small = (...words: (string | Node)[]) => el('p', { className: 'small' }, ...words);
 const lead = (...words: (string | Node)[]) => el('p', { className: 'lead' }, ...words);
 
+/** A website, and where its name may go on in the next line: "ultracapital" and ".xyz". */
+const inPieces = (site: string) =>
+  site.split('.').flatMap((part, at) => (at > 0 ? [el('wbr', {}), `.${part}`] : [part]));
+
 /** "A, B and C" */
 const together = (parts: Node[]) =>
   parts.flatMap((part, at) => {
@@ -65,7 +69,7 @@ function board(tokens: One[], bow?: Parameters<typeof hanging>[1]): HTMLElement 
         bow ? hanging(issuer, bow) : hook(),
         name,
         // Nobody could tell them apart by their names.
-        ...(isShared ? [el('small', {}, site ?? shorten(issuer))] : []),
+        ...(isShared ? [el('small', {}, ...(site ? inPieces(site) : [shorten(issuer)]))] : []),
       );
       link.title = `${site ? `Made by ${site}. ` : ''}${thousands(trustlines)} accounts are set up to hold it. On the list of ${on.join(', ')}`;
       return el('li', {}, link);
