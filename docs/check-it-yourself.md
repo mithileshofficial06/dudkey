@@ -119,13 +119,13 @@ wrong.
 
 ## 4. How is it built?
 
-| Command                                  | What it tries                                                                    | Takes     |
-| ---------------------------------------- | -------------------------------------------------------------------------------- | --------- |
-| `npm ci && npm test`                     | Scanner, seal, money, receipts, and every number in the README. Needs no network | a minute  |
-| `npm run check`                          | Types and formatting                                                             | seconds   |
-| `cargo test --locked`                    | Both contracts                                                                   | minutes   |
-| `npm run build:web && npm run test:page` | Visitors in a real browser. With `LIVE=1` they go to testnet, two with a wallet  | 5 minutes |
-| `npm run demo`                           | Everything on testnet, with real transactions                                    | 5 minutes |
+| Command                                  | What it tries                                                                     | Takes                  |
+| ---------------------------------------- | --------------------------------------------------------------------------------- | ---------------------- |
+| `npm ci && npm test`                     | Scanner, seal, money, receipts, and every number in the README. Needs no network  | a minute               |
+| `npm run check`                          | Types and formatting                                                              | seconds                |
+| `cargo test --locked`                    | Both contracts                                                                    | minutes                |
+| `npm run build:web && npm run test:page` | Visitors in a real browser. With `LIVE=1` they go to testnet, three with a wallet | 6 minutes, or up to 15 |
+| `npm run demo`                           | Everything on testnet, with real transactions                                     | 5 minutes              |
 
 What testnet runs is what is in this repository. The demo reads the code of both contracts from the
 network and compares it byte for byte. On 26 December 2026 its sha256 was:

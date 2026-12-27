@@ -1,7 +1,8 @@
 /**
  * A visitor with a wallet. They lock a token, put money on it, buy some, sell some, and win a pot,
  * and each time the page has to say what became of it. Afterwards we ask the ledger. Another one
- * loses the page twice while they lock a token, and has to find everything as it was.
+ * loses the page twice while they lock a token, and has to find everything as it was. The token of
+ * the third one is so old that nobody can know of every allowance, and they start before midnight.
  *
  * The wallet is a stand-in. It answers the page the way the extension Varial 5.55 does, so this
  * tries our side of the talk and not Varial itself. It runs on testnet, with `LIVE=1`.
@@ -9,9 +10,17 @@
 
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
-import { Asset, Keypair, Networks, Operation, TransactionBuilder } from '@stellar/stellar-sdk';
+import {
+  Asset,
+  Keypair,
+  Networks,
+  Operation,
+  type Transaction,
+  TransactionBuilder,
+} from '@stellar/stellar-sdk';
 import type { BrowserContext, Locator, Page, Route } from 'playwright-core';
 import { toUnits } from '../../src/amount.ts';
+import { dayAt } from '../../src/census.ts';
 import { type Page as HorizonPage, getJson } from '../../src/horizon.ts';
 import { Net, TESTNET, own, sleep } from '../../src/network.ts';
 import { openPot, readPots } from '../../src/pot.ts';
@@ -114,6 +123,13 @@ async function sign(page: Page, done: Locator): Promise<void> {
 const pageOf = (token: Asset) =>
   new URL(`token/?${token.getCode()}-${token.getIssuer()}&testnet`, address).href;
 
+/** Presses it as soon as it is there: if the issuer does not have enough for the pot. */
+const addMoney = (page: Page) =>
+  void on(page)
+    .button('Add free test money')
+    .click()
+    .catch(() => {});
+
 /** The page makes a token and hands the wallet a key to it. Then only the signature is missing. */
 async function readyToLock(page: Page, code: string): Promise<Asset> {
   const { button, headline } = on(page);
@@ -124,10 +140,7 @@ async function readyToLock(page: Page, code: string): Promise<Asset> {
   await page.getByLabel('My wallet').check();
   await page.getByLabel(`Type ${code} to go on`).fill(code);
   await button('Lock it for good').click();
-  // Only if the account of the issuer does not have enough for the pot.
-  void button('Add free test money')
-    .click()
-    .catch(() => {});
+  addMoney(page);
   await button('Sign with Varial').waitFor();
   return parseToken(new URL(page.url()).search.slice(1).split('&')[0]!);
 }
@@ -162,6 +175,43 @@ async function withOffer(route: Route, token: Asset): Promise<void> {
     price: '2.0000000',
   });
   await route.fulfill({ response, json: answer });
+}
+
+/** Its true answer about how many there are, and one more. */
+async function withOneMore(route: Route): Promise<void> {
+  const response = await route.fetch();
+  const answer = await response.json();
+  const { balances } = answer._embedded.records[0];
+  balances.authorized = String(Number(balances.authorized) + 1);
+  await route.fulfill({ response, json: answer });
+}
+
+/** Its true answer about the first days of an account, but years earlier. */
+async function longAgo(route: Route): Promise<void> {
+  const response = await route.fetch();
+  const answer = await response.json();
+  answer._embedded.records[0].id = '1';
+  await route.fulfill({ response, json: answer });
+}
+
+/** What the network says, a day later. */
+async function tomorrow(route: Route): Promise<void> {
+  const response = await route.fetch().catch(() => undefined);
+  // The page asks the next server then.
+  if (!response?.ok()) return route.abort();
+  const answer = await response.json();
+  const { latestLedgerCloseTime: time } = answer.result ?? {};
+  if (time) answer.result.latestLedgerCloseTime = String(Number(time) + 86_400);
+  await route.fulfill({ response, json: answer });
+}
+
+/** Signs what the page gives them to take along, and sends it without telling the page. */
+async function signElsewhere(net: Net, page: Page, { key }: Wallet): Promise<void> {
+  const text = await page.getByLabel('Take this along and sign it').inputValue();
+  const transaction = TransactionBuilder.fromXdr(text, Networks.TESTNET) as Transaction;
+  transaction.sign(key);
+  await net.server.sendTransaction(transaction);
+  while (!(await net.landed(transaction))) await sleep(1000);
 }
 
 /** How many transactions the issuer has sent so far. */
@@ -199,9 +249,22 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await button('Pay with my wallet').click();
       await says('The wallet is locked. Unlock Varial and try again');
       wallet.locked = false;
+      const sum = page.getByLabel('XLM on it');
       await button('Pay with my wallet').click();
+      await says('You pay 10 XLM into the pot.');
+      assert.ok(await sum.isDisabled(), 'the form can say something else than what gets signed');
       await button('Do not sign').click();
       await says('Nobody signed, so nothing was changed');
+      assert.ok(await sum.isEnabled());
+      // Whoever has taken it along does not need the page any more. So this no is not the last word.
+      await button('Pay with my wallet').click();
+      await button('Sign it elsewhere').click();
+      await button('Do not sign').click();
+      await says(
+        'We do not wait any longer. Whoever has it can still sign and send it for an hour',
+      );
+      const its = page.getByRole('link', { name: 'its receipt' });
+      assert.match((await its.getAttribute('href'))!, /receipt\/\?[0-9a-f]{64}/);
       wallet.refuses = true;
       await button('Pay with my wallet').click();
       await button('Sign with Varial').click();
@@ -220,7 +283,21 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await button('Pay with my wallet').click();
       await says('nobody has turned that on yet');
       await sign(page, words('You pay 10 XLM into the pot.'));
-      await sign(page, words('10 XLM are in pot 0 now.'));
+      // That one they sign and send in another place, and then they press the wrong button here. The
+      // page has not heard of it by then. It must not say that nothing was paid.
+      let pressed = false;
+      const deaf = (route: Route) =>
+        pressed || !route.request().postData()?.includes('"getTransaction"')
+          ? route.fallback()
+          : route.abort();
+      await page.route('**/*', deaf);
+      await button('Sign it elsewhere').click();
+      await signElsewhere(net, page, wallet);
+      const no = button('Do not sign').click();
+      pressed = true;
+      await no;
+      await says('10 XLM are in pot 0 now.');
+      await page.unroute('**/*', deaf);
       assert.equal((await readPots(net, older))[0]!.funder, visitor);
       await page.goto(pageOf(token));
 
@@ -238,6 +315,18 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       await says('More HANDED can be made: an open offer makes 5 more for 2 XLM each.');
       assert.equal(wallet.signed, signedSoFar);
       await page.unroute(isOffers);
+      await page.reload();
+      // Or that there are more than the pot allows for. Then anybody can win it, also before they buy.
+      const isCount = (url: URL) => url.pathname === '/assets';
+      await button('Buy with my wallet').waitFor();
+      await page.route(isCount, withOneMore);
+      await button('Buy with my wallet').click();
+      await says('Nobody can buy this now.');
+      await says(
+        'it allows for 1,000,000 HANDED, and there are 1,000,001 already. Nothing was paid.',
+      );
+      assert.equal(wallet.signed, signedSoFar);
+      await page.unroute(isCount);
       await page.reload();
       await button('Buy with my wallet').click();
       await sign(page, page.locator('#headline').getByText('40 XLM wait.'));
@@ -361,5 +450,45 @@ suite('a visitor with a wallet, on testnet', { skip: !LIVE }, () => {
       const pots = await readPots(net, token);
       assert.deepEqual([pots.length, pots[0]!.xlm], [1, toUnits('100')]);
       assert.equal(wallet.signed, 1, 'the wallet had to sign again');
+    }));
+
+  // Where they are, it is another day than on the clock of the network.
+  const timezoneId = new Date().getUTCHours() < 11 ? 'Etc/GMT+12' : 'Pacific/Kiritimati';
+  const FAR_AWAY = { ...LAPTOP, options: { ...LAPTOP.options, timezoneId } };
+
+  test('hears until when the money stays, and that an old allowance may still be alive', () =>
+    visit('old', FAR_AWAY, async (page) => {
+      const { button, headline, says } = on(page);
+      await page.goto(new URL('token/', address).href);
+      await page.getByLabel('What to call it').fill('OLDIE');
+      await button('Make it').click();
+      await headline('More OLDIE can be made');
+      const token = parseToken(new URL(page.url()).search.slice(1).split('&')[0]!);
+      const issuer = issuerOf(token);
+      await page.route((url) => url.pathname === `/accounts/${issuer}/operations`, longAgo);
+      await page.reload();
+      await says('We cannot see allowances from before ledger');
+
+      const deed = page.locator('.deed');
+      const dayIn = (words: string) => /until (\d+ \w+ \d+)/.exec(words)?.[1];
+      const agreed = dayIn(await deed.innerText());
+      await page.getByLabel('Type OLDIE to go on').fill('OLDIE');
+      await page.route(
+        ({ href }) => TESTNET.rpc.some((server) => href.startsWith(server)),
+        tomorrow,
+      );
+      await button('Lock it for good').click();
+      const changed = page.getByText('The day has changed since you opened this.');
+      await changed.waitFor();
+      const later = dayIn(await changed.innerText());
+      assert.notEqual(later, agreed);
+      assert.equal(dayIn(await deed.innerText()), later);
+
+      await button('Lock it for good').click();
+      addMoney(page);
+      await says('But an old allowance may still be alive, and then somebody can make more OLDIE.');
+      const [pot] = await readPots(new Net(TESTNET), token);
+      assert.equal(dayAt(pot!.ends), later, 'the money stays until another day');
+      await says(`It stays until ${later} at least.`);
     }));
 });
