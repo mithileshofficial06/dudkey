@@ -200,6 +200,13 @@ suite('the lists of wallets', () => {
     assert.equal(sum('notes'), 1);
   });
 
+  test('can be other ones on the page, and we say so', () => {
+    assert.ok(file('../.github/workflows/pages.yml').includes('run: node scripts/lists.ts'));
+    for (const text of [readme, guide]) {
+      assert.ok(text.includes('reads the lists again whenever we publish it'));
+    }
+  });
+
   test('give a list of the final ones, from the same day', () => {
     assert.deepEqual(faultsOf(final), []);
     assert.deepEqual(
