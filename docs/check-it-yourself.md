@@ -153,10 +153,10 @@ them. Those of [the recorded run](../evidence/testnet-run.md) are open to everyb
 ## 5. What is missing
 
 - Nobody has audited the contracts. `seal` refuses mainnet until somebody has.
-- The page asks a wallet to sign the way Varial does. [The test](../test/page/wallet.test.ts) locks, backs,
-  sells, buys and wins with a stand-in that answers like Varial. One of us did the same by hand with
-  Varial itself on 26 December 2026, in Brave on testnet, all but the winning. Nobody has tried another
-  wallet.
+- Nobody has won a pot with Varial itself yet. [The test](../test/page/wallet.test.ts) locks, backs, sells, buys and
+  wins with a stand-in that answers like Varial. All of it but the win we have also done by hand with two wallets of our
+  own: `node scripts/wallets.ts` reads that back from the network, into [evidence/wallets.json](../evidence/wallets.json).
+  Nobody has tried another wallet.
 - Testnet forgets everything a few times a year. The receipts of the recorded run stay in
   [evidence/receipts.json](../evidence/receipts.json), and the page says when it shows one from there.
 - [The limits](../README.md#limits) of the idea itself.
