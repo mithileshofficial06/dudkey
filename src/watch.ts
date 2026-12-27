@@ -4,7 +4,7 @@
  */
 
 import { fromUnits, pretty, toUnits } from './amount.ts';
-import type { Decision } from './decide.ts';
+import type { Decision, Rule } from './decide.ts';
 import { type Way, inWords } from './find.ts';
 import { type Report, toJson } from './report.ts';
 import { shorten } from './shorten.ts';
@@ -13,7 +13,11 @@ import { issuerOf, parseToken } from './token.ts';
 /** What `decideAbout` says about one of them. */
 export type Looked = Decision & { report: Report };
 
-/** What was true of a token when somebody looked. It is plain JSON, with amounts as decimal text. */
+/**
+ * What was true of a token when somebody looked. It is plain JSON, with amounts as decimal text.
+ * Browsers and servers have notes from before 27 December 2026, which say nothing of `amounts`,
+ * `asked` and `against`.
+ */
 export interface Note {
   network: Report['network'];
   /** What its clock said, in Unix time. */
@@ -21,12 +25,18 @@ export interface Note {
   supply: string;
   /** Every way to make more, in words, under a name that stays the same. */
   ways: Record<string, string>;
+  /** How much more each way allows for, under the same names. A key allows for any amount. */
+  amounts?: Record<string, string>;
   complete: boolean;
   /** XLM that said at that time that nobody can make more. */
   money: string;
   breaches: number;
   /** How the token has passed the promise of its website, if it has. */
   passed?: string;
+  /** What somebody wanted of the money. With more days, the same pot can be too little. */
+  asked?: string;
+  /** What speaks against it beyond all that, under the name of the rule. */
+  against?: Record<string, string>;
 }
 
 export interface News {
@@ -135,20 +145,36 @@ export function reasonOf({ yes, rules, report: { ways } }: Looked): string {
   return all.map((words) => `${words[0]!.toUpperCase()}${words.slice(1)}.`).join(' ');
 }
 
-export function noteOf({ rules, report }: Looked): Note {
+export function noteOf({ rules, asked, report }: Looked): Note {
   const { network, time, supply, ways, complete, backing, breaches } = report;
   const passed = rules.find(({ rule }) => rule === 'promise')?.why;
+  const others = rules.filter(({ rule, ok }) => !ok && !NOTED.includes(rule));
   return {
     network,
     time,
     supply: fromUnits(supply),
     ways: Object.fromEntries(ways.map((way) => [nameOf(way), briefly(way)])),
+    amounts: Object.fromEntries(
+      ways.flatMap((way) => ('amount' in way ? [[nameOf(way), fromUnits(way.amount)]] : [])),
+    ),
     complete,
     money: fromUnits(backing.issuer + backing.others),
     breaches,
     ...(passed && { passed }),
+    asked: inOneLine(asked),
+    against: Object.fromEntries(others.map(({ rule, why }) => [rule, why])),
   };
 }
+
+/** A note has a place of its own for what these say. */
+const NOTED: Rule['rule'][] = ['final', 'complete', 'promise'];
+
+const inOneLine = ({ days, xlm, sameName }: Decision['asked']) =>
+  [
+    `${days} days`,
+    xlm === undefined ? 'more XLM than wait for sellers' : `${fromUnits(xlm)} XLM`,
+    ...(sameName ? ['whatever its name'] : []),
+  ].join(', ');
 
 /** An offer that has sold some is still the same offer. */
 function nameOf(way: Way): string {
@@ -167,12 +193,19 @@ function nameOf(way: Way): string {
 /** What has changed between two looks at a token, with what matters most at the top. */
 export function newsSince(before: Note, now: Note): News[] {
   // The same address can have a token on both networks. They have nothing to do with each other.
-  if (before.network !== now.network) return [];
+  if (before.network !== now.network) {
+    const words = `This is about ${now.network} now. The last look was at ${before.network}, so nothing can be compared`;
+    return [{ words, bad: true }];
+  }
   const bad: string[] = [];
   const good: string[] = [];
-  const added = Object.keys(now.ways).filter((name) => !(name in before.ways));
   const gone = Object.keys(before.ways).filter((name) => !(name in now.ways));
-  bad.push(...added.map((name) => `More can be made now: ${now.ways[name]}`));
+  for (const [name, words] of Object.entries(now.ways)) {
+    // An offer that has sold a part allows for less than before.
+    const [then, today] = [before.amounts?.[name], now.amounts?.[name]];
+    const grown = then !== undefined && today !== undefined && toUnits(today) > toUnits(then);
+    if (!(name in before.ways) || grown) bad.push(`More can be made now: ${words}`);
+  }
   if (now.breaches > before.breaches) bad.push('Somebody has shown a promise of its issuer false');
   if (now.passed && !before.passed) bad.push(now.passed);
 
@@ -190,6 +223,17 @@ export function newsSince(before: Note, now: Note): News[] {
   if (before.complete && !now.complete) bad.push('We cannot look everywhere any more');
   if (!before.complete && now.complete) good.push('We could look everywhere this time');
   good.push(...gone.map((name) => `This is over: ${before.ways[name]}`));
+
+  // A yes can end without anybody doing anything: every day a pot comes closer to its last one.
+  // Whoever asks for something else gets another answer too, but nothing has happened then.
+  if (before.against && now.against && before.asked === now.asked) {
+    const only = (some: Record<string, string>, others: Record<string, string>) =>
+      Object.entries(some).flatMap(([rule, why]) => (rule in others ? [] : [why]));
+    bad.push(
+      ...only(now.against, before.against).map((why) => `This speaks against it now: ${why}`),
+    );
+    good.push(...only(before.against, now.against).map((why) => `This is over: ${why}`));
+  }
   return [
     ...bad.map((words) => ({ words, bad: true })),
     ...good.map((words) => ({ words, bad: false })),

@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import { Keypair } from '@stellar/stellar-sdk';
+import { toUnits } from '../src/amount.ts';
 import { decide } from '../src/decide.ts';
+import { MAINNET } from '../src/network.ts';
 import {
   type Looked,
+  type Note,
   byRank,
   compare,
   inShort,
@@ -18,9 +21,12 @@ const [ONE, TWO] = [Keypair.random().publicKey(), Keypair.random().publicKey()];
 const SHORT = `${SOMEBODY.slice(0, 4)}...${SOMEBODY.slice(-4)}`;
 
 /** The answer about a token of which only the named things are special. */
-async function look(...ledger: Parameters<typeof about>): Promise<Looked> {
+const look = (...ledger: Parameters<typeof about>) => ask(0, ...ledger);
+
+/** The same for somebody who wants so many XLM behind the promise, for 30 days. */
+async function ask(xlm: number, ...ledger: Parameters<typeof about>): Promise<Looked> {
   const report = await about(...ledger);
-  return { ...decide(report, { days: 30, xlm: 0n }), report };
+  return { ...decide(report, { days: 30, xlm: toUnits(String(xlm)) }), report };
 }
 
 suite('a list that somebody has pasted', () => {
@@ -127,12 +133,13 @@ suite('the answer about a list', () => {
 
 suite('what has changed since the last look', () => {
   const HUNDRED = [{ xlm: '100' }];
+  const noteOf = (looked: Looked) => compare({}, new Map([['ROOM', looked]])).notes.ROOM!;
   /** The words, with a mark in front of what matters. */
-  function news(before: Looked, now: Looked): string[] {
-    const { notes } = compare({}, new Map([['ROOM', before]]));
-    const { news } = compare(notes, new Map([['ROOM', now]]));
+  function newsSince(before: Note, now: Looked): string[] {
+    const { news } = compare({ ROOM: before }, new Map([['ROOM', now]]));
     return news.get('ROOM')!.map(({ bad, words }) => `${bad ? '! ' : ''}${words}`);
   }
+  const news = (before: Looked, now: Looked) => newsSince(noteOf(before), now);
 
   test('is nothing if all is as it was', async () => {
     assert.deepEqual(news(await look(HUNDRED), await look(HUNDRED)), []);
@@ -166,6 +173,69 @@ suite('what has changed since the last look', () => {
         room.supply = supply;
       });
     assert.deepEqual(news(await open('1000'), await open('1500')), ['There are 500 more']);
+  });
+
+  test('is that somebody may make more than before', async () => {
+    const allowed = (amount: string) =>
+      look([], (room) => room.allowances.set(SOMEBODY, toUnits(amount)));
+    const [few, many] = [await allowed('5'), await allowed('500')];
+    const more = `! More can be made now: ${SHORT} may make 500 more, until ledger 5000001`;
+    assert.deepEqual(news(few, many), [more]);
+    assert.deepEqual(news(many, few), [], 'a part of it was used, or all of it was too much');
+    assert.deepEqual(news(many, many), []);
+    // Whoever has a key can raise an offer as well.
+    const offers = (amount: string) => look([], (room) => room.offers.set('7', amount));
+    assert.deepEqual(news(await offers('499'), await offers('500')), [
+      '! More can be made now: an open offer makes 500 more for 0.5 XLM each',
+    ]);
+  });
+
+  test('is that the money does not stay for as long as somebody wants any more', async () => {
+    const pot = (days: number) => [{ xlm: '100', days }];
+    const [enough, late] = [await ask(100, pot(30)), await ask(100, pot(29))];
+    assert.deepEqual([enough.yes, late.yes], [true, false]);
+    const [why, ...others] = news(enough, late);
+    assert.match(
+      why!,
+      /^! This speaks against it now: Pot 0 has 100 XLM, but only until \d+ \w+ \d+$/,
+    );
+    assert.deepEqual(others, []);
+    // It says so once, and not every morning from then on.
+    assert.deepEqual(news(late, await ask(100, pot(28))), []);
+    assert.deepEqual(news(await ask(100, []), await ask(100, pot(90))), [
+      '100 XLM more say that nobody can make more',
+      'This is over: Nobody has put money on it yet',
+    ]);
+  });
+
+  test('is not that somebody asks for something else', async () => {
+    const [few, many] = [await ask(100, HUNDRED), await ask(200, HUNDRED)];
+    assert.deepEqual([few.yes, many.yes], [true, false]);
+    assert.deepEqual(news(few, many), []);
+    assert.deepEqual(news(many, few), []);
+  });
+
+  test('is never "nothing" if the last look was at the other network', async () => {
+    const elsewhere = await look([], (room) => {
+      Object.assign(room.network, { ...MAINNET, census: COUNT });
+      room.signers.set(room.issuer, 1);
+    });
+    assert.deepEqual(news(await look([]), elsewhere), [
+      '! This is about mainnet now. The last look was at testnet, so nothing can be compared',
+    ]);
+    assert.deepEqual(news(elsewhere, elsewhere), []);
+  });
+
+  test('can be told with a note from before 27 December 2026 as well', async () => {
+    const { amounts, asked, against, ...old } = noteOf(await ask(200, HUNDRED));
+    assert.deepEqual([amounts, asked], [{}, '30 days, 200 XLM']);
+    assert.deepEqual(against, { money: 'Only 100 XLM say so for 30 days, not 200' });
+    assert.deepEqual(newsSince(old, await ask(200, HUNDRED)), []);
+    const offered = await look([], (room) => room.offers.set('7', '500'));
+    assert.deepEqual(newsSince(old, offered), [
+      '! More can be made now: an open offer makes 500 more for 0.5 XLM each',
+      '! 100 XLM less say that nobody can make more',
+    ]);
   });
 
   test('is that there are more than its website promised', async () => {

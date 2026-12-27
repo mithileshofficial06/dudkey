@@ -433,6 +433,9 @@ could not read one of them. So a server can look every morning, and write to you
 npm run --silent dudkey watch tokens.txt > news.txt || cat news.txt | mail -s "Look at this" you@example.org
 ```
 
+With `--pot 100 --days 30` it asks for money as well, and writes to you on the first morning on which a pot
+has fewer than 30 days left.
+
 On 26 December 2026 it took 68 seconds for the 52 tokens of StellarMint. Nobody can make more of any of
 them. Three have the name of a token with more holders, and it says so.
 
