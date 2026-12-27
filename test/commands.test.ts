@@ -32,7 +32,7 @@ function locked(): Pretend {
 
 /** The commands know one testnet. For this test it is that room. Returns what they say. */
 function moveInto(t: TestContext, room: Pretend): string[] {
-  for (const name of ['ask', 'account', 'now', 'ledger', 'read'] as const) {
+  for (const name of ['ask', 'account', 'now', 'ledger', 'read', 'readSince'] as const) {
     t.mock.method(testnet, name, (room[name] as (...given: never[]) => unknown).bind(room));
   }
   const lines: string[] = [];

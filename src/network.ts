@@ -167,9 +167,9 @@ export class Net {
   /** How many servers have refused to answer so far. */
   #turn = 0;
   /**
-   * The newest ledger that we know of: the one with our last transaction, or the last that `now`
-   * has seen. Several servers can share one address, and not all of them are equally far. One that
-   * has not got there yet would tell us old news.
+   * The newest ledger that we know of: the one with our last transaction, the last that `now` has
+   * seen, or the one that a transaction of ours was refused by. Several servers can share one address,
+   * and not all of them are equally far. One that has not got there yet would tell us old news.
    */
   #since = 0;
   /** The last transaction of each account. An account can only have one under way. */
@@ -238,7 +238,12 @@ export class Net {
 
   #nextServer(turn: number): rpc.Server {
     const { rpc: servers } = this.network;
-    return serverAt(servers[(turn + 1) % servers.length]!);
+    return servers.length === 1 ? this.server : serverAt(servers[(turn + 1) % servers.length]!);
+  }
+
+  /** Somebody has seen this ledger. From here on, whoever has not is behind. */
+  #isAt(ledger: number): void {
+    this.#since = Math.max(this.#since, ledger);
   }
 
   /** What the network keeps about an account. Nothing, if there is none. */
@@ -287,10 +292,13 @@ export class Net {
     return this.#land(from, roomier(prepared));
   }
 
-  /** A trial run. Shows what a call touches, and throws `Refused` if it cannot work. */
-  async prepare(source: string, operation: xdr.Operation): Promise<Prepared> {
+  /**
+   * A trial run, no older than the ledger `since`. Shows what a call touches, and throws `Refused`
+   * if it cannot work.
+   */
+  async prepare(source: string, operation: xdr.Operation, since = 0): Promise<Prepared> {
     const transaction = this.#from(new Account(source, '0')).addOperation(operation).build();
-    const trial = await this.ask((server) => server.simulateTransaction(transaction));
+    const trial = await this.ask((server) => server.simulateTransaction(transaction), since);
     if (rpc.Api.isSimulationError(trial)) {
       throw new Refused(refusal(trial.events) ?? trial.error.split('\n')[0]);
     }
@@ -298,9 +306,14 @@ export class Net {
   }
 
   /** Reads from a contract. Costs nothing and leaves no trace. */
-  async read(contract: string, name: string, ...args: xdr.ScVal[]): Promise<unknown> {
-    const { trial } = await this.prepare(NOBODY, invoke(contract, name, ...args));
-    return trial.result ? scValToNative(trial.result.retval) : undefined;
+  read(contract: string, name: string, ...args: xdr.ScVal[]): Promise<unknown> {
+    return this.readSince(0, contract, name, ...args);
+  }
+
+  /** The same, no older than the ledger `since`. */
+  async readSince(since: number, contract: string, name: string, ...args: xdr.ScVal[]) {
+    const { trial } = await this.prepare(NOBODY, invoke(contract, name, ...args), since);
+    return trial.result ? (scValToNative(trial.result.retval) as unknown) : undefined;
   }
 
   /** Asks the testnet's tap for 10,000 test XLM. */
@@ -337,7 +350,7 @@ export class Net {
       // Our own clock in its place would make old news look new.
       throw new Error('The network does not say what time it is');
     });
-    this.#since = Math.max(this.#since, ledger);
+    this.#isAt(ledger);
     return { ledger, time: Number(latestLedgerCloseTime) };
   }
 
@@ -418,8 +431,10 @@ export class Net {
     await ask?.(transaction);
     const hash = toHex(transaction.hash());
     // It cannot land any more once its time is over.
-    let deadline = Number(transaction.timeBounds!.maxTime) * 1000;
+    const end = Number(transaction.timeBounds!.maxTime);
+    let deadline = end * 1000;
     let missing = 'the transaction was dropped';
+    let refused = false;
     // Some places send what they sign. Then the network refuses it here, and it worked all the same.
     let lost = ask !== undefined;
     for (;;) {
@@ -444,8 +459,11 @@ export class Net {
       if (sent.status === 'ERROR') {
         const said = word(sent.errorResult?.result);
         if (!lost) return { ok: false, said };
-        // It may have arrived before, and only the answer got lost.
+        // It may have arrived before, and only the answer got lost. If so, it is in the ledger that
+        // the refusal is from, and an older one could not tell.
         missing = said;
+        refused = true;
+        this.#isAt(sent.latestLedger ?? 0);
         deadline = Date.now();
         break;
       }
@@ -471,16 +489,26 @@ export class Net {
       if (found?.status === rpc.Api.GetTransactionStatus.FAILED) {
         return { ok: false, hash, said: whyFailed(found) };
       }
-      // Only a network that answers can say that it is not there.
-      if (found && Date.now() > deadline + 10_000) return { ok: false, said: missing };
+      // Only a network that answers can say that it is not there. Its clock counts, not ours: before
+      // the time is over there, it can still land.
+      if (found && Date.now() > deadline + 10_000) {
+        const isOver = Number(found.latestLedgerCloseTime ?? Infinity) > end;
+        if (refused || isOver) return { ok: false, said: missing };
+        if (Date.now() > deadline + SECONDS_OF_SILENCE * 1000) {
+          throw new Unheard(hash, new Error('The clocks do not agree'));
+        }
+      }
       if (Date.now() > sentAt + SECONDS_TO_SEND_AGAIN * 1000) {
         sentAt = Date.now();
         // Sending it twice does no harm, and what matters is what the ledger says.
         const sent = await this.server.sendTransaction(transaction).catch(() => undefined);
-        if (sent?.status === 'ERROR') {
+        // A server that lags behind may not even know the number before it.
+        if (sent?.status === 'ERROR' && ledgerOf(sent) >= this.#since) {
           // Its number is used up, or its time is over. If it is not on the ledger soon, it never
           // will be. What a wallet signs would be good for an hour, and nobody waits that long.
           missing = word(sent.errorResult?.result);
+          refused = true;
+          this.#isAt(sent.latestLedger ?? 0);
           deadline = Math.min(deadline, sentAt + SECONDS_TO_SHOW_UP * 1000);
         }
       }
@@ -491,9 +519,7 @@ export class Net {
   /** What became of a transaction. From here on, only answers that include it count. */
   async #fate(hash: string): Promise<rpc.Api.GetTransactionResponse> {
     const found = await this.ask((server) => server.getTransaction(hash));
-    if (found.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) {
-      this.#since = Math.max(this.#since, found.ledger);
-    }
+    if (found.status !== rpc.Api.GetTransactionStatus.NOT_FOUND) this.#isAt(found.ledger);
     return found;
   }
 

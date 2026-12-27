@@ -235,6 +235,10 @@ export class Pretend {
     return this.#land(from, [operation]);
   }
 
+  readSince(_since: number, ...asked: Parameters<Pretend['read']>): Promise<unknown> {
+    return this.read(...asked);
+  }
+
   async read(_: string, name: string, __: xdr.ScVal, number?: xdr.ScVal): Promise<unknown> {
     this.asked++;
     if (this.wiped) throw new Refused('trying to get non-existing value for contract instance');

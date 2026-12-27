@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { type TestContext, suite, test } from 'node:test';
-import { Keypair } from '@stellar/stellar-sdk';
+import { Keypair, rpc } from '@stellar/stellar-sdk';
 import type { Census } from '../src/census.ts';
 import { HOLDERS_AT_ONCE, type Way } from '../src/find.ts';
-import { MAINNET, type Net, TESTNET } from '../src/network.ts';
+import { MAINNET, Net, TESTNET, val } from '../src/network.ts';
 import { type Pot, readPots, stands } from '../src/pot.ts';
 import { investigate } from '../src/proof.ts';
 import {
@@ -355,6 +355,17 @@ suite('the pots of a token', () => {
     assert.equal(pots.length, 30);
     assert.ok(inOrder(pots));
     assert.deepEqual(await readPots(withPots(0).net, room.token), []);
+  });
+
+  test('are not counted by a server that has not seen the ledger of the report', async (t) => {
+    const ledgers = [99, 100];
+    const asked = t.mock.method(rpc.Server.prototype, 'simulateTransaction', async () => ({
+      latestLedger: ledgers.shift(),
+      result: { auth: [], retval: val.u32(0) },
+    }));
+    const net = Object.assign(new Net(TESTNET), { pause: 1 });
+    assert.deepEqual(await readPots(net, new Pretend().token, 100), []);
+    assert.equal(asked.mock.callCount(), 2);
   });
 });
 

@@ -102,11 +102,14 @@ const ENTRIES_AT_ONCE = 200;
 /** A few at a time keep the server happy. */
 const CALLS_AT_ONCE = 20;
 
-/** All pots a token has had, oldest first. Anybody can open some, so there may be many. */
+/**
+ * All pots a token has had, oldest first, as of the ledger `since` or a newer one. Anybody can open
+ * some, so there may be many.
+ */
 export async function readPots(net: Net, token: Asset, since = 0): Promise<Pot[]> {
   const contract = potContract(net);
   const about = val.address(contractOf(net, token));
-  const count = Number(await net.read(contract, 'count', about));
+  const count = Number(await net.readSince(since, contract, 'count', about));
   const numbers = Array.from({ length: count }, (_, number) => number);
   const found = new Map<number, StoredPot>();
   for (let first = 0; first < count; first += ENTRIES_AT_ONCE) {
@@ -123,7 +126,7 @@ export async function readPots(net: Net, token: Asset, since = 0): Promise<Pot[]
   const away = numbers.filter((number) => !found.has(number));
   while (away.length > 0) {
     const calls = away.splice(0, CALLS_AT_ONCE).map(async (number) => {
-      const stored = await net.read(contract, 'pot', about, val.u32(number));
+      const stored = await net.readSince(since, contract, 'pot', about, val.u32(number));
       found.set(number, stored as StoredPot);
     });
     await Promise.all(calls);

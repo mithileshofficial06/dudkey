@@ -173,6 +173,25 @@ suite('when one of the servers lags behind', () => {
     assert.equal(answers.length, 0);
   });
 
+  test('nor does it later, while a transaction is on its way', async (t) => {
+    const { net, send } = sender(t);
+    assert.ok((await send()).ok);
+    t.mock.timers.enable({ apis: ['Date'], now: Date.now() });
+    const { NOT_FOUND } = rpc.Api.GetTransactionStatus;
+    const refusal = { status: 'ERROR', errorResult: { result: 'tx_bad_seq' }, latestLedger: 99 };
+    const answers = [{ status: 'PENDING' }, refusal, { status: 'PENDING' }];
+    t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => answers.shift());
+    // It lands after a minute and a half. What a wallet signs is good for an hour.
+    const fates = [NOT_FOUND, NOT_FOUND, NOT_FOUND, NOT_FOUND, SUCCESS];
+    t.mock.method(rpc.Server.prototype, 'getTransaction', async () => {
+      t.mock.timers.tick(20_000);
+      return { status: fates.shift(), ledger: 101 };
+    });
+    const wallet = { address: Keypair.random().publicKey(), keys: [], ask: async () => {} };
+    assert.ok((await net.send(wallet, [Operation.bumpSequence({ bumpTo: '0' })])).ok);
+    assert.equal(answers.length, 0);
+  });
+
   test('what it takes is on its way, and is not sent again', async (t) => {
     const { send } = sender(t);
     assert.ok((await send()).ok);
@@ -304,7 +323,7 @@ suite('when the answer to a transaction gets lost', () => {
   const send = async (
     t: TestContext,
     answers: (object | Error)[],
-    fate: string | (() => string),
+    fate: string | (() => string | object),
     from: Party = own(Keypair.random()),
   ) => {
     const net = Object.assign(new Net(TESTNET), { pause: 1 });
@@ -312,7 +331,8 @@ suite('when the answer to a transaction gets lost', () => {
     t.mock.timers.enable({ apis: ['Date'] });
     t.mock.method(rpc.Server.prototype, 'getTransaction', async () => {
       t.mock.timers.tick(11_000);
-      return { status: typeof fate === 'string' ? fate : fate(), ledger: 1 };
+      const found = typeof fate === 'string' ? fate : fate();
+      return { ledger: 1, ...(typeof found === 'string' ? { status: found } : found) };
     });
     t.mock.method(rpc.Server.prototype, 'sendTransaction', async () => {
       const answer = answers.shift();
@@ -331,6 +351,37 @@ suite('when the answer to a transaction gets lost', () => {
   test('one that never arrived counts as refused', async (t) => {
     const answer = await send(t, [new TypeError('fetch failed'), refused], NOT_FOUND);
     assert.deepEqual(answer, { ok: false, said: 'tx_bad_seq' });
+  });
+
+  test('a ledger from before the refusal cannot say that it never arrived', async (t) => {
+    const wallet = { address: Keypair.random().publicKey(), keys: [], ask: async () => {} };
+    // It has used up its number itself, in ledger 101.
+    const refusal = { ...refused, latestLedger: 101 };
+    const fates = [
+      { status: NOT_FOUND, latestLedger: 100 },
+      { status: SUCCESS, latestLedger: 101 },
+    ];
+    assert.ok((await send(t, [refusal], () => fates.shift()!, wallet)).ok);
+    t.mock.reset();
+    const never = () => ({ status: NOT_FOUND, latestLedger: 101 });
+    const answer = await send(t, [refusal], never, wallet);
+    assert.deepEqual(answer, { ok: false, said: 'tx_bad_seq' });
+  });
+
+  test('it was not dropped before its time is over on the network', async (t) => {
+    /** Nobody finds it. Ours says a minute more each time, and the clock of the network this. */
+    const never = (latestLedgerCloseTime: string) => () => {
+      t.mock.timers.tick(60_000);
+      return { status: NOT_FOUND, latestLedgerCloseTime };
+    };
+    const taken = () => [{ status: 'PENDING' }, { status: 'PENDING' }, { status: 'PENDING' }];
+    // It is good for 60 seconds, and the clock begins at zero here.
+    await assert.rejects(send(t, taken(), never('59')), Unheard);
+    t.mock.reset();
+    assert.deepEqual(await send(t, taken(), never('61')), {
+      ok: false,
+      said: 'the transaction was dropped',
+    });
   });
 
   test('nobody hears that nothing has happened if nobody can know', async (t) => {
