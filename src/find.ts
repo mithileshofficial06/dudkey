@@ -17,6 +17,7 @@ import {
   type Page,
   RECORDS_PER_PAGE,
   getJson,
+  ifKnown,
   pagesOf,
 } from './horizon.ts';
 import { type AccountEntry, type Net, accountKey } from './network.ts';
@@ -317,12 +318,12 @@ async function spendersOn(
 
 /** An issuer cannot have allowed anything before it existed. */
 async function isYounger(net: Net, issuer: string, since: number): Promise<boolean> {
-  const page: Page<{ id: string; type: string; account?: string }> = await getJson(
+  const page = await ifKnown<Page<{ id: string; type: string; account?: string }>>(
     `${net.network.horizon}/accounts/${issuer}/operations?order=asc&limit=1`,
   );
   // Horizon remembers more than the 180 days that an allowance can last. If the
   // oldest thing it knows of this account is its birth, nothing came before.
-  const [first] = page._embedded.records;
+  const first = page?._embedded.records[0];
   const born = first?.type === 'create_account' && first.account === issuer;
   return born && Number(BigInt(first.id) >> 32n) >= since;
 }
@@ -430,7 +431,7 @@ export async function siblings(net: Net, token: Asset): Promise<string[]> {
 /** What an account owns besides XLM, in words. After a lock nobody can move it any more. */
 export async function belongings(net: Net, address: string): Promise<string[]> {
   const url = `${net.network.horizon}/accounts/${address}`;
-  const { balances = [] } = await getJson<Partial<AccountRecord>>(url);
+  const { balances = [] } = (await ifKnown<AccountRecord>(url)) ?? {};
   return balances
     .filter(({ asset_type, balance }) => asset_type !== 'native' && toUnits(balance) > 0n)
     .map(

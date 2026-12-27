@@ -10,7 +10,7 @@
 import { StrKey, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
 import { called, dayAt, momentAt } from './census.ts';
-import { type NamedAsset, type Page, getJson, pagesOf } from './horizon.ts';
+import { type NamedAsset, type Page, getJson, ifKnown, pagesOf } from './horizon.ts';
 import { type Net, type Network, whyFailed, xlmContract } from './network.ts';
 import type { Proof } from './pot.ts';
 import { contractOf, parseToken } from './token.ts';
@@ -77,6 +77,7 @@ interface Entry {
   created_at: string;
   fee_account: string;
   fee_charged: string;
+  operation_count: number;
 }
 
 interface Step extends NamedAsset {
@@ -132,13 +133,19 @@ export function parseHash(text: string): string {
 export async function readReceipt(net: Net, hash: string): Promise<Receipt> {
   const { horizon, name } = net.network;
   const url = `${horizon}/transactions/${hash}`;
-  const [entry, steps, noted] = await Promise.all([
-    getJson<Partial<Entry>>(url),
-    getJson<Page<Step>>(`${url}/operations?limit=200`).then(({ _embedded }) => _embedded.records),
+  const all = `${url}/operations?limit=200`;
+  const [entry, page, noted] = await Promise.all([
+    ifKnown<Entry>(url),
+    ifKnown<Page<Step>>(all),
     notesOf(net, hash),
   ]);
-  if (!entry.hash) throw new NoSuchTransaction(name);
-  const { ledger, created_at, successful, fee_account, fee_charged } = entry as Entry;
+  if (!entry) throw new NoSuchTransaction(name);
+  const { ledger, created_at, successful, fee_account, fee_charged, operation_count } = entry;
+  const { records: steps } = (page ?? (await getJson<Page<Step>>(all)))._embedded;
+  // What is missing here would be missing below, where it says who got what.
+  if (steps.length < operation_count) {
+    throw new Error('Horizon has not told us each operation of it. Try it again');
+  }
   const trades: Trade[] = [];
   if (successful && steps.some(({ type }) => TRADES.test(type))) {
     for await (const page of pagesOf<Trade>(`${url}/effects?limit=200`)) trades.push(...page);

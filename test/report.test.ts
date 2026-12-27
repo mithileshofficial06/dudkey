@@ -276,7 +276,14 @@ suite('the report', () => {
   test('says when nobody has ever made the token', async (t) => {
     const room = new Pretend();
     room.gone = true;
-    t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 404 }));
+    // Horizon has never heard of such an account, and an empty list for everything else.
+    const unknown = { type: 'https://stellar.org/horizon-errors/not_found' };
+    const headers = { 'latest-ledger': '5000000' };
+    t.mock.method(globalThis, 'fetch', async (url: string) =>
+      url.includes('/operations')
+        ? Response.json(unknown, { status: 404 })
+        : Response.json({ _embedded: { records: [] } }, { headers }),
+    );
     await assert.rejects(inspect(room.net, room.token), NoSuchToken);
   });
 

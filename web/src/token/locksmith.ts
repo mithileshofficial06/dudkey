@@ -4,7 +4,7 @@ import { Asset, Keypair, Operation, StrKey, type Transaction } from '@stellar/st
 import { fromUnits, pretty, toUnits } from '../../../src/amount.ts';
 import { called } from '../../../src/census.ts';
 import { siblings } from '../../../src/find.ts';
-import { type Page, getJson } from '../../../src/horizon.ts';
+import { type Page, ifKnown } from '../../../src/horizon.ts';
 import { type Answer, type Net, own } from '../../../src/network.ts';
 import { type Plan, endOf, optionsOf } from '../../../src/plan.ts';
 import { stands } from '../../../src/pot.ts';
@@ -93,7 +93,7 @@ async function doneSoFar(
   const issuer = issuerOf(token);
   const { horizon } = net.network;
   const records = async <T>(question: string) =>
-    (await getJson<Page<T>>(`${horizon}/${question}`))._embedded.records;
+    (await ifKnown<Page<T>>(`${horizon}/${question}`))?._embedded.records ?? [];
   const latest = await records<{ hash: string; source_account: string }>(
     `accounts/${issuer}/transactions?order=desc&limit=50`,
   );
