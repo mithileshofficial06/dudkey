@@ -59,8 +59,8 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
     el('p', { className: 'choices' }, byWallet, byTap),
   );
 
-  const pay = async (find: (tell: (what: string) => void) => Promise<Party>) => {
-    const free = hold(byWallet, byTap);
+  const pay = async (find: (amount: bigint, tell: (what: string) => void) => Promise<Party>) => {
+    const free = hold(byWallet, byTap, xlm.input, days.input, refund.input, most.input, risk);
     const said = el('p', { className: 'small', role: 'status' });
     const tell = (what: string) => {
       said.textContent = what;
@@ -82,7 +82,7 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
       if (back && !StrKey.isValidEd25519PublicKey(back)) {
         throw new Error('That is not an account that the money can go back to');
       }
-      const payer = await find(tell);
+      const payer = await find(amount, tell);
       const refundTo = back || payer.address;
       await canReceive(net, issuerOf(token), refundTo);
       const terms = {
@@ -107,9 +107,9 @@ export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
   };
   form.onsubmit = (event) => {
     event.preventDefault();
-    void pay(async (tell) => {
+    void pay(async (amount, tell) => {
       const address = await wallet.withMoney(net, tell);
-      const paid = `${pretty(unitsIn(xlm.input))} XLM`;
+      const paid = `${pretty(amount)} XLM`;
       const what = ({ operations: [step] }: Transaction) =>
         step?.type === 'invokeHostFunction' && step.func.type === 'hostFunctionTypeCreateContract'
           ? `The pot reads ${code} through a contract of its own, and nobody has turned that on yet. This does, and costs only the fee. After it you sign for the ${paid}.`

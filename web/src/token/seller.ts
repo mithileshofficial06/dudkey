@@ -85,7 +85,10 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
     place.replaceChildren(said);
   };
   const sell = async (find: () => Promise<(what: string) => Party>) => {
-    const free = hold(byWallet, byPage);
+    const free = hold(
+      ...[byWallet, byPage, units.input, price.input, kept.input, risk],
+      ...times.map(({ input }) => input),
+    );
     tell('One moment.');
     try {
       if (!report.complete && !risk.checked) {

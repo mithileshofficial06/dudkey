@@ -502,6 +502,11 @@ textarea {
   letter-spacing: inherit;
   text-overflow: ellipsis;
 }
+input:disabled {
+  border-color: var(--rule);
+  color: #4a4a40;
+  opacity: 1;
+}
 ::placeholder {
   color: #675b47;
   opacity: 1;

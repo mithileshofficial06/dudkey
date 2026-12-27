@@ -55,14 +55,15 @@ export const sorry = (error: unknown, hint = ''): HTMLElement =>
   el('li', { className: 'none' }, el('span', { role: 'alert' }, ...trouble(error, hint)));
 
 /**
- * Turns buttons off until the function that it returns is called. A button that is off loses the
+ * Turns buttons and fields off until the function that it returns is called. What stands in a field
+ * has to be what gets signed, so nobody may change it on the way there. Whatever is off loses the
  * focus, and whoever has pressed it with a key would have to start at the top of the page again.
  */
-export function hold(...buttons: HTMLButtonElement[]): () => void {
-  const pressed = buttons.find((button) => button === document.activeElement);
-  for (const button of buttons) button.disabled = true;
+export function hold(...controls: (HTMLButtonElement | HTMLInputElement)[]): () => void {
+  const pressed = controls.find((control) => control === document.activeElement);
+  for (const control of controls) control.disabled = true;
   return () => {
-    for (const button of buttons) button.disabled = false;
+    for (const control of controls) control.disabled = false;
     if (nobodyHasFocus()) pressed?.focus({ preventScroll: true });
   };
 }
