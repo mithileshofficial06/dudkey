@@ -60,6 +60,7 @@ suite('the census', () => {
       ways.flatMap((way) => ('amount' in way ? [way] : [])),
     )[0]!;
     const billions = (Number(offer.amount) / 1e9).toFixed(1);
+    const together = leaking.reduce((sum, one) => sum + one.holders, 0);
     const aqua = largest.find(({ token }) => token.startsWith('AQUA:GBNZILST'))!;
     says(
       readme,
@@ -71,6 +72,7 @@ suite('the census', () => {
         `${others.length} because their contract obeys another one, ` +
         `0 through an allowance | ${large.length} |`,
       `Their issuer was deleted | ${count(at(1).gone)} | ${count(at(100).gone)} |`,
+      `The ${leaking.length} tokens have ${count(together)} of them`,
       `offer has ${holders} of them, and ${billions} billion more of it are for sale`,
       `${count(at(100).locked)} tokens with a hundred holders or more have a locked issuer`,
       `All ${count(at(1).tokens)} that somebody holds`,

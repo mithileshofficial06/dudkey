@@ -107,9 +107,10 @@ We read the whole mainnet ledger to see how common this is, all 139 million entr
 
 So leftovers are rare: 0.04 % of all locked tokens have one, and 0.2 % of those with a hundred holders
 or more. An open way is not a theft, and some are there on purpose. An offer can be the original sale,
-and BLND obeys Blend's own contract. But the holders cannot tell. (The old allowance in our own runs
-is one that we make ourselves. On mainnet none was left on that day.) The largest token with an old
-offer has 2,498 of them, and 8.4 billion more of it are for sale.
+and BLND obeys Blend's own contract. But the holders cannot tell. The 48 tokens have 6,029 of them, if
+somebody with two of these tokens counts twice. The largest token with an old offer has 2,498 of them, and
+8.4 billion more of it are for sale. (The old allowance in our own runs is one that we make ourselves. On
+mainnet none was left on that day.)
 
 A check that looks only at the issuer would call all 48 locked. [This comparison](docs/comparison.md)
 puts such checks next to Dudkey, on tokens for which we know the truth. It counts wrong answers, and
