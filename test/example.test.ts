@@ -42,7 +42,12 @@ suite('a listing desk that asks Dudkey', () => {
 
   test('talks to an issuer whose promise was false before, whoever has paid since', async () => {
     const broken = { xlm: '100', state: 'Broken' as const };
-    assert.equal(await step(SMALL, [broken]), 'Send it to a person');
+    const alone = await next(SMALL, [broken]);
+    assert.equal(alone.action, 'Send it to a person');
+    assert.deepEqual(alone.why, [
+      'Somebody has shown the promise of its issuer false',
+      'Somebody has won the 100 XLM of pot 0 with a proof',
+    ]);
     const { action, why } = await next(SMALL, [broken, { xlm: '50', funder: SOMEBODY }]);
     assert.equal(action, 'Send it to a person');
     assert.equal(why[0], 'Somebody has shown a promise of this issuer false before');

@@ -19,8 +19,10 @@ export function nextStep(decision, pretty) {
   if (!report.complete) return { action: 'Send it to a person', kind: 'unknown', why };
   // Dudkey takes new money after a broken promise for an answer. This desk wants to talk first.
   if (report.breaches > 0) {
-    const said = `Somebody has shown a promise of this issuer false before`;
-    return { action: 'Send it to a person', kind: 'unknown', why: [said, ...why] };
+    // If nobody has paid since, the rules say it already.
+    const isOld = report.verdict !== 'broken';
+    const before = isOld ? ['Somebody has shown a promise of this issuer false before'] : [];
+    return { action: 'Send it to a person', kind: 'unknown', why: [...before, ...why] };
   }
   if (yes) {
     // The rules count all pots, and a buyer relies on one of them.
