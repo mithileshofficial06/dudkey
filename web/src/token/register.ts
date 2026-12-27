@@ -7,7 +7,8 @@ import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.t
 import type { Answer, Net } from '../../../src/network.ts';
 import { type Pot, mostFor, potContract, stands } from '../../../src/pot.ts';
 import type { Report } from '../../../src/report.ts';
-import { shorten } from '../../../src/shorten.ts';
+import { capital, shorten } from '../../../src/shorten.ts';
+import { keysNeeded, whoCan } from '../../../src/signers.ts';
 import { dayAt } from '../../../src/time.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { away, el, hold, rounded } from '../parts.ts';
@@ -149,27 +150,19 @@ function describe(net: Net, report: Report, way: Way, ledger: number): HTMLEleme
           : one
             ? 'The issuer\u2019s own key works'
             : 'One key still counts for the issuer';
-      const { need } = way;
-      const each = signers.every(({ weight }) => weight >= need);
-      const same = signers.every(({ weight }) => weight === first.weight);
-      const enough = Math.ceil(need / first.weight);
-      const rule =
-        signers.length === 1
-          ? `Whoever has it can make any amount of ${code}, at any time. `
-          : each
-            ? `Each of these keys alone can make any amount of ${code}, at any time. `
-            : same
-              ? `${enough} of these keys together can make any amount of ${code}, at any time. `
-              : `Keys with a weight of ${need} together can make any amount of ${code}, at any time. `;
-      const who = signers
+      const who = signers.length === 1 ? 'Whoever has it' : capital(whoCan(way));
+      const rule = `${who} can make any amount of ${code}, at any time. `;
+      // What each of them weighs says something only if some weigh more than others.
+      const weighs = keysNeeded(way) === undefined;
+      const all = signers
         .slice(0, MANY)
         .flatMap(({ key, kind, weight }, at) => [
-          at === 0 ? 'Weight ' : ', ',
-          `${weight}: `,
+          at > 0 ? ', ' : weighs ? 'By weight, ' : signers.length > 1 ? 'They are ' : 'It is ',
+          ...(weighs ? [`${weight}: `] : []),
           kind === 'key' ? account(key) : kind,
         ]);
       const more = signers.length > MANY ? ` and ${signers.length - MANY} more` : '';
-      return item(icons.key(first.key, 'round'), [title], rule, ...who, `${more}.`);
+      return item(icons.key(first.key, 'round'), [title], rule, ...all, `${more}.`);
     }
     case 'reopen':
       return item(

@@ -21,6 +21,7 @@ import {
   pagesOf,
 } from './horizon.ts';
 import { type AccountEntry, type Net, accountKey } from './network.ts';
+import { whoCan } from './signers.ts';
 import { contractOf, issuerOf } from './token.ts';
 
 /** An allowance dies after this many ledgers at the latest, about 180 days. */
@@ -65,7 +66,7 @@ export function inWords(way: Way): string {
     case 'sign': {
       const { length } = way.signers;
       if (length === 1) return 'one key can still sign for the issuer';
-      return `${length} signers still count for the issuer, who needs a weight of ${way.need}`;
+      return `${length} signers still count for the issuer, and ${whoCan(way)} can make more`;
     }
     case 'reopen':
       return 'the issuer account was deleted, and its old key can open it again';

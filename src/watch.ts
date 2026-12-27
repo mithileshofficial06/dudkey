@@ -7,7 +7,7 @@ import { fromUnits, pretty, toUnits } from './amount.ts';
 import type { Decision, Rule } from './decide.ts';
 import { type Way, inWords } from './find.ts';
 import { type Report, toJson } from './report.ts';
-import { shorten } from './shorten.ts';
+import { capital, shorten } from './shorten.ts';
 import { issuerOf, parseToken } from './token.ts';
 
 /** What `decideAbout` says about one of them. */
@@ -142,7 +142,7 @@ export function reasonOf({ yes, rules, report: { ways } }: Looked): string {
   const all = rules
     .filter(({ ok }) => ok === yes)
     .flatMap(({ rule, why }) => (rule === 'final' && ways.length > 0 ? named : [why]));
-  return all.map((words) => `${words[0]!.toUpperCase()}${words.slice(1)}.`).join(' ');
+  return all.map((words) => `${capital(words)}.`).join(' ');
 }
 
 export function noteOf({ rules, asked, report }: Looked): Note {

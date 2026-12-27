@@ -14,6 +14,7 @@ import {
   workingSigners,
 } from '../src/find.ts';
 import { type AccountEntry, MAINNET, Net, TESTNET } from '../src/network.ts';
+import { whoCan } from '../src/signers.ts';
 import { parseToken } from '../src/token.ts';
 import { COUNT, Pretend } from './pretend.ts';
 import { recorded } from './recorded.ts';
@@ -31,7 +32,7 @@ suite('tokens as they were on the real networks', () => {
     );
     assert.equal(
       inWords(ways[0]!),
-      '4 signers still count for the issuer, who needs a weight of 2',
+      '4 signers still count for the issuer, and any 2 of them together can make more',
     );
   });
 
@@ -298,5 +299,25 @@ suite('who can sign', () => {
     const sponsored = { v2: { num_sponsored: 1, num_sponsoring: 3 } };
     const ext = { v1: { liabilities: { selling: '7' }, ext: sponsored } };
     assert.equal(tiedUp({ ...plain, ext }), 25_000_007n);
+  });
+});
+
+suite('how many of its keys an issuer needs', () => {
+  const who = (need: number, ...weights: number[]) =>
+    whoCan({
+      way: 'sign',
+      need,
+      signers: weights.map((weight, at) => ({ key: `G${at}`, kind: 'key', weight })),
+    });
+
+  test('is one only if each of them is enough', () => {
+    assert.equal(who(1, 1, 1), 'each of them alone');
+    assert.equal(who(2, 1, 1, 1, 1), 'any 2 of them together');
+    assert.equal(who(2, 1, 1), 'only all of them together');
+  });
+
+  test('is a number only if it does not matter which ones', () => {
+    assert.equal(who(5, 3, 3, 4), 'any 2 of them together');
+    assert.equal(who(5, 1, 2, 5), 'those with a weight of 5 together');
   });
 });

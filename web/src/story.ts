@@ -5,7 +5,8 @@ import { pretty, rough, toUnits } from '../../src/amount.ts';
 import { called, promiseInWords, takenFor } from '../../src/census.ts';
 import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
-import { shorten } from '../../src/shorten.ts';
+import { capital, shorten } from '../../src/shorten.ts';
+import { whoCan } from '../../src/signers.ts';
 import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work } from './guide.ts';
 import { $, away, el, line, rounded } from './parts.ts';
 import { motelAt } from './places.ts';
@@ -817,7 +818,7 @@ function shortly(way: Way): [name: string, about: string] {
   switch (way.way) {
     case 'sign':
       return way.signers.length > 1
-        ? [`${way.signers.length} signers`, 'can make any amount']
+        ? [`${way.signers.length} signers`, `${whoCan(way)} can make any amount`]
         : ['One key', 'can make any amount'];
     case 'reopen':
       return ['The deleted issuer', 'can come back'];
@@ -838,7 +839,7 @@ function sentence(way: Way, code: string): string {
   switch (way.way) {
     case 'sign':
       return way.signers.length > 1
-        ? `${way.signers.length} people or machines hold a key, and can make any amount.`
+        ? `${way.signers.length} people or machines hold a key. ${capital(whoCan(way))} can make any amount.`
         : 'Whoever has its key can make any amount.';
     case 'reopen':
       return 'The account behind it was deleted, and its owner can open it again.';
