@@ -26,7 +26,7 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
   const { holder } = drawer.look(net, token);
   const units = field(`How many ${code}`, { value: '100', inputMode: 'decimal' });
   const price = field('XLM for all of them', { value: '50', inputMode: 'decimal' });
-  const kept = field('XLM of that which stay back', { value: '40', inputMode: 'decimal' });
+  const kept = field('XLM of that which wait as a warranty', { value: '40', inputMode: 'decimal' });
   const risk = el('input', { type: 'checkbox' });
   const times = TIMES.map((time, at) => {
     const input = el('input', { type: 'radio', name: 'time', checked: at === 2 });
@@ -133,7 +133,7 @@ export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | 
   form.onsubmit = (event) => {
     event.preventDefault();
     void sell(async () => {
-      const address = await wallet.connect(net);
+      const address = await wallet.connect(net, tell);
       return (what) => ({ address, keys: [], ask: askIn(place, net, what, tell) });
     });
   };

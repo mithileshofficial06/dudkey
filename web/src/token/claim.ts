@@ -39,7 +39,7 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
     : `The contract of ${code} obeys somebody else`;
   const signs =
     tooMany && report.ways.length > 0
-      ? 'You sign nothing, or once if you have one of these keys.'
+      ? 'Your wallet asks for a signature only if it has one of these keys.'
       : 'You sign nothing.';
   const words = seen
     ? `${what}, and everybody can see that. Whoever shows it first gets ${prize}. ${signs}`

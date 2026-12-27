@@ -319,7 +319,7 @@ function backRow({ number, sale, token }: Deal): HTMLElement {
       'As long as nobody has bought it, the seller can take it back.',
       'Take it back',
       async (place, tell) => {
-        const address = own?.publicKey() ?? (await wallet.connect(net));
+        const address = own?.publicKey() ?? (await wallet.connect(net, tell));
         if (address !== sale.seller) throw new Error('This wallet is not the seller');
         const what = `You get your ${pretty(sale.units)} ${called(token)} back.`;
         const ask = askIn(place, net, what, tell);

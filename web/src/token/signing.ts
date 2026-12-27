@@ -66,15 +66,15 @@ function collect(place: HTMLElement, net: Net, round: Signatures, what: string):
     const byWallet = el('button', { className: 'arrow', type: 'button' }, 'Sign with Varial');
     byWallet.onclick = async () => {
       const free = hold(byWallet);
-      said.textContent = 'Look at your wallet.';
       try {
-        const address = await wallet.connect(net);
+        const address = await wallet.connect(net, (what) => (said.textContent = what));
         const keys = round.signers.map(({ key }) => key);
         if (!keys.includes(address)) {
           const others =
             keys.length > 3 ? `one of ${keys.length} others` : keys.map(shorten).join(' or ');
           throw new Error(`Your wallet shows ${shorten(address)}, but it takes ${others}`);
         }
+        said.textContent = 'Look at your wallet. It shows what you would sign.';
         take(await wallet.sign(net, address, round.toXdr()));
       } catch (error) {
         said.textContent = `${(error as Error).message}.`;

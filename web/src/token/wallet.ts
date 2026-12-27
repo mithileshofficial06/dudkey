@@ -8,10 +8,17 @@ import {
 } from '@stellar/varial-sdk';
 import type { Net } from '../../../src/network.ts';
 
-/** Asks the wallet for an address, once it is there and on the right network. */
-export async function connect(net: Net): Promise<string> {
+/** The wallet has a window of its own, and it may be behind this one or closed. */
+const LOOK = 'Look at your wallet. It may ask whether this page may see your address.';
+
+/**
+ * Asks the wallet for an address, once it is there and on the right network. The wallet does not
+ * answer before its owner has said yes, so `tell` says what everything waits for.
+ */
+export async function connect(net: Net, tell: (what: string) => void): Promise<string> {
   const { isConnected: there } = await isConnected();
   if (!there) throw new Error('There is no Varial wallet in this browser, or it is turned off');
+  tell(LOOK);
   const { address, error } = await requestAccess();
   if (error || !address)
     throw refusal(error, 'The wallet did not get a yes, so we do not know your address');
@@ -19,6 +26,7 @@ export async function connect(net: Net): Promise<string> {
   if (networkPassphrase !== net.network.passphrase) {
     throw new Error(`The wallet is on another network. Switch it to ${net.network.name}`);
   }
+  tell('One moment.');
   return address;
 }
 
@@ -27,7 +35,7 @@ export async function connect(net: Net): Promise<string> {
  * without any it is not even there, and no contract can take or give it something.
  */
 export async function withMoney(net: Net, tell: (what: string) => void): Promise<string> {
-  const address = await connect(net);
+  const address = await connect(net, tell);
   if (await net.account(address)) return address;
   tell('Your account is new on testnet, so it gets free test money first.');
   await net.fund(address);

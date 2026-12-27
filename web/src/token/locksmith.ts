@@ -413,7 +413,11 @@ export function order(job: Job): HTMLElement {
     const signs: Pick<SealOptions, 'keys' | 'ask'> = { keys: [] };
     if (master && byPage.checked) signs.keys = [Keypair.fromSecret(master)];
     else signs.ask = askIn(place, net, whatFor(report));
-    if (master && byWallet.checked) await handOver(job, Keypair.fromSecret(master));
+    if (master && byWallet.checked) {
+      const said = el('p', { className: 'small', role: 'status' });
+      place.replaceChildren(said);
+      await handOver(job, Keypair.fromSecret(master), (what) => (said.textContent = what));
+    }
     // From here on the new key must not get lost, so it is kept before anybody signs.
     drawer.put(net, token, { plan: wanted, done: undefined });
     await work(job, wanted, signs, form);
@@ -455,6 +459,8 @@ async function work(
   };
   before.hidden = true;
   before.after(log);
+  // The form was long, and without it the window would show something else.
+  log.scrollIntoView({ block: 'center' });
   let { complete } = report;
   const isLocked = () => {
     // It opens nothing any more.
@@ -549,8 +555,12 @@ function tap({ net, token }: Job, missing: bigint, then: () => void): HTMLElemen
 }
 
 /** Makes the visitor's wallet a signer of a test token, so that it can try the seal. */
-async function handOver({ net, token }: Job, master: Keypair): Promise<void> {
-  const address = await wallet.connect(net);
+async function handOver(
+  { net, token }: Job,
+  master: Keypair,
+  tell: (what: string) => void,
+): Promise<void> {
+  const address = await wallet.connect(net, tell);
   const account = await net.account(issuerOf(token));
   if (account?.signers.some(({ key }) => key === address)) return;
   const signer = { ed25519PublicKey: address, weight: 1 };
