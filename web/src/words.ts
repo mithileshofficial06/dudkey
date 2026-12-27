@@ -133,13 +133,15 @@ export function explainWords(): void {
   });
 }
 
-/** Above the word if there is room, else below. */
+/** Above the sentence that the word is in, or below it, so that both can be read. */
 function place(note: HTMLElement, word: HTMLElement): void {
   const [first] = word.getClientRects();
   if (!first) return;
   const { offsetWidth: wide, offsetHeight: high } = note;
+  const around = (word.closest('p, dd, li') ?? word).getBoundingClientRect();
   const x = Math.min(Math.max(first.left - 14, 10), innerWidth - wide - 10);
-  const above = first.top - high - 9;
+  const places = [around.top - high - 9, around.bottom + 9, first.top - high - 9];
+  const fits = places.find((top) => top > 8 && top + high < innerHeight - 8);
   note.style.left = `${x}px`;
-  note.style.top = `${above > 8 ? above : first.bottom + 9}px`;
+  note.style.top = `${fits ?? first.bottom + 9}px`;
 }

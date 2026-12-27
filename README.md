@@ -95,7 +95,7 @@ goes on working:
 - **another admin** of the token's contract: that one can mint,
 - a **deleted issuer**: its old key can open the account again.
 
-We read the whole mainnet ledger to see how common this is, all 139 million entries, on
+We read the whole mainnet ledger to see how common this is, 139 million records, on
 25 December 2026 ([result](data/mainnet-census.json), [script](scripts/census.ts),
 [the run on GitHub](https://github.com/mithileshofficial06/dudkey/actions/runs/51821596459)):
 
@@ -111,6 +111,10 @@ and BLND obeys Blend's own contract. But the holders cannot tell. The 48 tokens 
 somebody with two of these tokens counts twice. The largest token with an old offer has 2,498 of them, and
 8.4 billion more of it are for sale. (The old allowance in our own runs is one that we make ourselves. On
 mainnet none was left on that day.)
+
+The page counts again every week, so it says a later day. What has changed lies in several files of the
+ledger's archive until these are merged. That is why a later count can read fewer records, although
+the ledger grows.
 
 A check that looks only at the issuer would call all 48 locked. [This comparison](docs/comparison.md)
 puts such checks next to Dudkey, on tokens for which we know the truth. It counts wrong answers, and

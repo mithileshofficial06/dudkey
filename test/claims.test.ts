@@ -52,8 +52,8 @@ suite('the census', () => {
       `${locked} tokens on the real network have a locked issuer`,
       `${open} of them can still grow: ${selling} through an offer that stayed open, ` +
         `${contracts} through another contract`,
-      `${covered} % of the ${closed} larger ones whose lock holds have less than 1,000 XLM waiting`,
-      `All ${entries} million entries, ${day} .`,
+      `${covered} % of the ${closed} larger ones whose lock holds need no more than 1,000 XLM in a pot`,
+      `${entries} million records, read on ${day} .`,
     );
   });
 
@@ -69,7 +69,7 @@ suite('the census', () => {
     says(
       readme,
       `${count(aqua.holders)} accounts hold a token called AQUA`,
-      `all ${entries} million entries, on ${day} (`,
+      `${entries} million records, on ${day} (`,
       `${Math.round(bytesRead / 1e9)} GB unpacked`,
       `Their issuer is locked | ${locked} | ${count(at(100).locked)} |`,
       `**${leaking.length}**: ${selling} through an offer, ` +

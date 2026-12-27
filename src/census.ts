@@ -148,7 +148,10 @@ export function summary({
     contracts: thousands(leaking.length - selling.length),
     /** The holders of the largest that is for sale. */
     holders: thousands(Math.max(0, ...selling.map(({ holders }) => holders))),
-    /** Millions of ledger entries that were read for it. */
+    /**
+     * Millions of records that were read for it. What has changed lies in several files of the
+     * archive until these are merged. So a later count can have fewer, although the ledger grows.
+     */
     entries: thousands(Math.round(entriesRead / 1e6)),
     day: dayOf(readAt),
     /** Tokens that many hold and of which nobody can make more. */

@@ -809,10 +809,10 @@ button.thing:focus-visible .name {
   top: 0;
   width: var(--board-w);
   height: var(--board-h);
-  padding: 1.15em 1.6em 0.3em;
+  padding: 0.95em 1.5em 0.3em;
   display: grid;
-  grid-template-columns: 1.16fr 1fr;
-  gap: 1.8em;
+  grid-template-columns: 1.32fr 1fr;
+  gap: 1.6em;
   color: #2a2320;
   pointer-events: auto;
   overflow: hidden;
@@ -1114,6 +1114,18 @@ html:not(.arriving) .curtain {
   .signs {
     display: none;
   }
+  /* Low cards, so that there is room for the keys above them. The slip says the rest. */
+  .thing .name {
+    min-height: 4.6em;
+    padding: 0.35em 0.45em 1.5em;
+  }
+  .thing b {
+    font-size: 1.2em;
+  }
+  .rail > div:not([class]) button .fate,
+  .why {
+    display: none;
+  }
   /* The browser's own bars leave little. The button stays in sight. */
   .pitch .paper {
     padding-bottom: 0;
@@ -1255,6 +1267,21 @@ html:not(.arriving) .curtain {
   }
   .bell {
     width: 60%;
+  }
+}
+
+/* A small phone shows the headline and the motel too. The words scroll, the button stays. */
+@media (max-aspect-ratio: 1/1) and (max-height: 680px) {
+  .pitch {
+    max-height: 60svh;
+  }
+  .pitch .paper {
+    padding-bottom: 0;
+  }
+  .pitch .foot {
+    position: sticky;
+    padding: 0.6em 0 0.9em;
+    background: linear-gradient(transparent, #ecdfbf 0.5em);
   }
 }
 

@@ -167,13 +167,17 @@ interface Page {
   narrow: boolean;
 }
 
+/** The camera goes no farther away than this, in metres of height. Behind that the sky ends. */
+const FARTHEST = 150;
+
 /** Where the camera has to stand so that a shot fits into the free part of the page. */
 function frame({ from, to, high, bottom, top, low }: Shot, page: Page, headline: number): View {
   const { width, height, left, right, floor, plate, narrow } = page;
   const middle = (from + to) / 2;
   if (narrow) {
     const ground = low ?? -0.25;
-    const metre = Math.min(width / (to - from), (floor - plate - headline) / (top - ground));
+    const fits = Math.min(width / (to - from), (floor - plate - headline) / (top - ground));
+    const metre = Math.max(fits, height / FARTHEST);
     return { x: middle, high: height / metre, bottom: ground - (height - floor) / metre };
   }
   // The ground stays where it is on the page, however far away the camera is.

@@ -103,11 +103,18 @@ suite('the last stop', { skip: LIVE }, () => {
     ...PHONE,
     options: { ...PHONE.options, viewport: { width, height } },
   });
+  const screen = (width: number, height: number): Guest => ({
+    ...LAPTOP,
+    options: { viewport: { width, height } },
+  });
   for (const [name, guest] of [
     ['a phone', PHONE],
     ['a small phone', size(320, 568)],
     ['a phone on its side', size(844, 390)],
     ['a tablet', size(820, 1180)],
+    ['a laptop', LAPTOP],
+    ['a larger laptop', screen(1534, 847)],
+    ['a large screen', screen(1920, 1080)],
   ] as const) {
     test(`everything on the billboard can be read on ${name}`, () =>
       visit(`billboard on ${name}`, guest, async (page) => {
