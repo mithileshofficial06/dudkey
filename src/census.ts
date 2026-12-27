@@ -104,20 +104,24 @@ export function promiseInWords(promised: Promised, stock: Stock): string {
   const { site, kind, most, readAt, confirmed } = promised;
   const what = kind === 'fixed' ? `always ${pretty(most)}` : `never more than ${pretty(most)}`;
   const since = confirmed ? '' : ' It has not answered since.';
-  const so = kept(most, stock);
+  const so = kept(promised, stock);
   return `Its website, ${site}, promised on ${dayOf(readAt)}: ${what}.${since}${so && ` ${so}.`}`;
 }
 
-/** Whether a promise of `most` holds. That more can be made is not yet a promise broken. */
-function kept(most: bigint, { supply, limit, ways }: Stock): string {
+/** Whether a promise holds. That more can be made is not yet a promise broken. */
+function kept({ kind, most }: Promised, { supply, limit, ways }: Stock): string {
   if (isPassed({ most, supply })) return 'There are more already';
-  if (limit !== undefined) {
-    if (isPassed({ most, supply: limit })) return 'What is still open would go past that';
-    if (limit > supply) return 'All that is still open stays within that';
-    return 'That holds, as far as we can see';
+  if (limit !== undefined && isPassed({ most, supply: limit })) {
+    return 'What is still open would go past that';
   }
   const endless = ways.some(({ way }) => way !== 'offer' && way !== 'allowance');
-  return endless ? 'But somebody can still make more than that' : '';
+  if (limit === undefined && endless) return 'But somebody can still make more than that';
+  // Whoever says "always" has promised that there are no fewer either.
+  if (kind === 'fixed' && supply * 100n < most * 99n) return `There are only ${pretty(supply)} now`;
+  if (limit === undefined) return '';
+  return limit > supply
+    ? 'All that is still open stays within that'
+    : 'That holds, as far as we can see';
 }
 
 /** The numbers that people care about, in words. */

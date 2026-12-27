@@ -127,6 +127,25 @@ suite('what a website promises', () => {
     );
   });
 
+  test('is not kept by fewer either, if it says "always"', () => {
+    const says = (kind: 'fixed' | 'max', supply: string, more?: string) => {
+      const promise = { site, kind, most: toUnits('1000'), readAt, confirmed: true };
+      const ways: Way[] = more
+        ? [{ way: 'offer', id: '1', amount: toUnits(more), wants: 'XLM', price: '1' }]
+        : [];
+      const [now, limit] = [toUnits(supply), limitOf(ways, toUnits(supply))];
+      return promiseInWords(promise, { supply: now, limit, ways }).split('1,000. ')[1];
+    };
+    assert.equal(says('fixed', '500'), 'There are only 500 now.');
+    assert.equal(says('max', '500'), 'That holds, as far as we can see.');
+    // Not even all that is on offer would make it true.
+    assert.equal(says('fixed', '500', '100'), 'There are only 500 now.');
+    assert.equal(says('fixed', '500', '600'), 'What is still open would go past that.');
+    // People round, and some of it gets lost.
+    assert.equal(says('fixed', '990'), 'That holds, as far as we can see.');
+    assert.equal(says('fixed', '989.9'), 'There are only 989.9 now.');
+  });
+
   test('is one thing, and whether more can be made is another', () => {
     const says = (supply: bigint, ...ways: Way[]) => {
       const promise = { site, kind: 'max' as const, most: 100n * ONE, readAt, confirmed: true };
