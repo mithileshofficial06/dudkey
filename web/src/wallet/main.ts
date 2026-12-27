@@ -5,7 +5,8 @@
  */
 
 import type { Verdict } from '../../../src/report.ts';
-import { called, dayOf, thousands } from '../../../src/census.ts';
+import { called, thousands } from '../../../src/census.ts';
+import { dayOf } from '../../../src/time.ts';
 import { $, away, copied, el } from '../parts.ts';
 import { REPO, fileAt, listAt, tokenAt } from '../places.ts';
 import { hanging, hook } from '../token/icons.ts';

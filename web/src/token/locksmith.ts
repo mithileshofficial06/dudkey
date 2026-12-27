@@ -2,7 +2,7 @@
 
 import { Asset, Keypair, Operation, StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../../../src/amount.ts';
-import { called, dayAt } from '../../../src/census.ts';
+import { called } from '../../../src/census.ts';
 import { siblings } from '../../../src/find.ts';
 import { type Page, ifKnown } from '../../../src/horizon.ts';
 import { type Answer, type Net, own } from '../../../src/network.ts';
@@ -23,6 +23,7 @@ import {
   seal,
 } from '../../../src/seal.ts';
 import { shorten } from '../../../src/shorten.ts';
+import { dayAt } from '../../../src/time.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer, restorePot } from '../nets.ts';
 import { away, el, hold, line, sorry, waiting } from '../parts.ts';

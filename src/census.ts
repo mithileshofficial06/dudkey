@@ -2,6 +2,7 @@
 
 import { pretty, toUnits } from './amount.ts';
 import type { Report } from './report.ts';
+import { dayOf } from './time.ts';
 
 export interface Census {
   /** The ledger that was read. */
@@ -154,20 +155,5 @@ export function summary({
     covered: String(Math.round((thousand / pots.tokens) * 100)),
   };
 }
-
-/** The same for a time of the ledger. */
-export const dayAt = (time: number) => dayOf(new Date(time * 1000).toISOString());
-
-/** With the minute, where a day is not enough. */
-export const momentAt = (time: number) =>
-  `${dayAt(time)}, ${new Date(time * 1000).toISOString().slice(11, 16)} UTC`;
-
-export const dayOf = (time: string) =>
-  new Date(time).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 
 export const thousands = (number: number) => pretty(BigInt(number) * 10_000_000n);

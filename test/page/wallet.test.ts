@@ -20,11 +20,11 @@ import {
 } from '@stellar/stellar-sdk';
 import type { BrowserContext, Locator, Page, Route } from 'playwright-core';
 import { toUnits } from '../../src/amount.ts';
-import { dayAt } from '../../src/census.ts';
 import { type Page as HorizonPage, getJson } from '../../src/horizon.ts';
 import { Net, TESTNET, own, sleep } from '../../src/network.ts';
 import { openPot, readPots } from '../../src/pot.ts';
 import { lockFromTheStart, makeToken, must } from '../../src/rooms.ts';
+import { dayAt } from '../../src/time.ts';
 import { issuerOf, parseToken } from '../../src/token.ts';
 import { offerUnits, readSale } from '../../src/warranty.ts';
 import { LAPTOP, LIVE, address, visit } from './guest.ts';

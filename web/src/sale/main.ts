@@ -6,20 +6,20 @@
 
 import { type Asset, Keypair } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
-import { called, dayAt, momentAt } from '../../../src/census.ts';
+import { called } from '../../../src/census.ts';
 import { inWords as wayInWords } from '../../../src/find.ts';
 import { explain, judgeAll } from '../../../src/money.ts';
 import type { Answer, Party } from '../../../src/network.ts';
 import { type Pot, mostFor } from '../../../src/pot.ts';
 import { type Report, inspect, toJson } from '../../../src/report.ts';
 import { type Chapter, type Stand, standOf, storyOf } from '../../../src/story.ts';
+import { dayAt, momentAt, timeInWords } from '../../../src/time.ts';
 import { parseToken } from '../../../src/token.ts';
 import {
   type Sale,
   buyUnits,
   readSale,
   settleSale,
-  timeInWords,
   whyNot,
   withdrawUnits,
 } from '../../../src/warranty.ts';

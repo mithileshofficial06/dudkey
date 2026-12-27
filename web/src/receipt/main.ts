@@ -2,7 +2,7 @@
 
 import recordFile from '../../../evidence/receipts.json?url';
 import { pretty, toUnits } from '../../../src/amount.ts';
-import { called, momentAt } from '../../../src/census.ts';
+import { called } from '../../../src/census.ts';
 import type { Net } from '../../../src/network.ts';
 import {
   type Move,
@@ -16,6 +16,7 @@ import {
   roleOf,
 } from '../../../src/receipt.ts';
 import { shorten } from '../../../src/shorten.ts';
+import { momentAt } from '../../../src/time.ts';
 import { TEST, mainnet } from '../nets.ts';
 import { $, away, copied, el, reading, rewrite } from '../parts.ts';
 import { tokenAt } from '../places.ts';

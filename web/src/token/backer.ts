@@ -2,13 +2,13 @@
 
 import { StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
-import { dayAt } from '../../../src/census.ts';
 import { countsToday, noMoney } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
 import { endOf } from '../../../src/plan.ts';
 import { inspect } from '../../../src/report.ts';
 import { canReceive, fillPot } from '../../../src/seal.ts';
 import { shorten } from '../../../src/shorten.ts';
+import { dayAt } from '../../../src/time.ts';
 import { issuerOf } from '../../../src/token.ts';
 import { newcomer } from '../nets.ts';
 import { el, hold, sorry } from '../parts.ts';

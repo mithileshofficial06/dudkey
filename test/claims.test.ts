@@ -14,8 +14,9 @@ import run from '../evidence/testnet-run.json' with { type: 'json' };
 import wallets from '../evidence/wallets.json' with { type: 'json' };
 import { pretty, toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
-import { dayAt, dayOf, isPassed, summary, thousands as count } from '../src/census.ts';
+import { isPassed, summary, thousands as count } from '../src/census.ts';
 import type { Verdict } from '../src/report.ts';
+import { dayAt, dayOf } from '../src/time.ts';
 import { faultsOf } from './schema.ts';
 
 const PAGE = 'https://mithileshofficial06.github.io/dudkey/';

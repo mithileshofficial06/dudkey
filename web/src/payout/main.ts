@@ -5,7 +5,6 @@
 
 import receiptsFile from '../../../evidence/receipts.json?url';
 import { pretty } from '../../../src/amount.ts';
-import { dayAt } from '../../../src/census.ts';
 import {
   type Bought,
   type Payout,
@@ -15,6 +14,7 @@ import {
   raceOf,
 } from '../../../src/payout.ts';
 import type { Receipt } from '../../../src/receipt.ts';
+import { dayAt } from '../../../src/time.ts';
 import { bar } from '../bars.ts';
 import { $, away, el } from '../parts.ts';
 import { REPO, motelAt, receiptAt, tokenAt } from '../places.ts';

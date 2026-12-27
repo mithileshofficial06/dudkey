@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough, toUnits } from '../amount.ts';
-import { called, momentAt, promiseInWords } from '../census.ts';
+import { called, promiseInWords } from '../census.ts';
 import { type Decision, USUAL_DAYS, decideAbout, unsaid } from '../decide.ts';
 import { supplyOf } from '../find.ts';
 import { lootOf } from '../market.ts';
@@ -10,6 +10,7 @@ import { explain, judgeAll, mainFlaw, noMoney } from '../money.ts';
 import { readPots } from '../pot.ts';
 import { inWords, mayLackMoves, parseHash, readReceipt, roleOf } from '../receipt.ts';
 import { type Report, inspect, toJson } from '../report.ts';
+import { momentAt } from '../time.ts';
 import { parseAddress } from '../token.ts';
 import { wholeNumber } from './ask.ts';
 import { mainnet, netOf, testnet } from './nets.ts';

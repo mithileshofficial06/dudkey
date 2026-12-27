@@ -4,9 +4,10 @@
  */
 
 import { pretty } from './amount.ts';
-import { called, dayAt } from './census.ts';
+import { called } from './census.ts';
 import { type Pot, mostFor, stands } from './pot.ts';
 import type { Report } from './report.ts';
+import { dayAt } from './time.ts';
 
 /** What speaks against a pot. */
 export type Flaw =

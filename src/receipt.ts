@@ -9,12 +9,13 @@
 
 import { StrKey, rpc, scValToNative, xdr } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from './amount.ts';
-import { called, dayAt, momentAt } from './census.ts';
+import { called } from './census.ts';
 import { type NamedAsset, type Page, getJson, ifKnown, pagesOf } from './horizon.ts';
 import { type Net, type Network, whyFailed, xlmContract } from './network.ts';
 import type { Proof } from './pot.ts';
+import { dayAt, momentAt, timeInWords } from './time.ts';
 import { contractOf, parseToken } from './token.ts';
-import { timeInWords, whyNot } from './warranty.ts';
+import { whyNot } from './warranty.ts';
 
 export interface Move {
   /** Decimal text. */

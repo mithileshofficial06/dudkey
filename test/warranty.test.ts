@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { DAY } from '../src/plan.ts';
-import { timeInWords } from '../src/warranty.ts';
+import { timeInWords } from '../src/time.ts';
 
 test('a buyer reads how long a warranty is, and never that it is longer', () => {
   const words: [seconds: number, words: string][] = [

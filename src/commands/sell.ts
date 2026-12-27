@@ -8,6 +8,7 @@ import type { Answer, Net } from '../network.ts';
 import { DAY } from '../plan.ts';
 import { mostFor } from '../pot.ts';
 import { type Report, inspect } from '../report.ts';
+import { timeInWords } from '../time.ts';
 import { issuerOf, parseAddress, parseToken } from '../token.ts';
 import {
   type Sale,
@@ -16,7 +17,6 @@ import {
   potFor,
   readSale,
   settleSale,
-  timeInWords,
   whyNot,
   withdrawUnits,
 } from '../warranty.ts';

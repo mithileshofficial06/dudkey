@@ -2,12 +2,12 @@
 
 import { Keypair } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
-import { dayAt } from '../../../src/census.ts';
 import { type Need, countsToday, explain, judgeAll, mainFlaw } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
 import { DAY } from '../../../src/plan.ts';
 import { type Report, inspect } from '../../../src/report.ts';
-import { offerUnits, potFor, timeInWords, whyNot } from '../../../src/warranty.ts';
+import { dayAt, timeInWords } from '../../../src/time.ts';
+import { offerUnits, potFor, whyNot } from '../../../src/warranty.ts';
 import { el, hold, sorry } from '../parts.ts';
 import { goTo, saleAt } from '../places.ts';
 import * as drawer from './drawer.ts';

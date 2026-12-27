@@ -3,8 +3,8 @@
  * browser together with what we saw, so that the next visit can say what has changed.
  */
 
-import { momentAt } from '../../../src/census.ts';
 import { USUAL_DAYS, decideAbout } from '../../../src/decide.ts';
+import { momentAt } from '../../../src/time.ts';
 import { parseToken } from '../../../src/token.ts';
 import {
   type Looked,

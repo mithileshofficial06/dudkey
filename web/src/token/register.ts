@@ -1,13 +1,14 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
 import { pretty } from '../../../src/amount.ts';
-import { called, dayAt, promiseInWords, takenFor } from '../../../src/census.ts';
+import { called, promiseInWords, takenFor } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.ts';
 import type { Answer, Net } from '../../../src/network.ts';
 import { type Pot, mostFor, potContract, stands } from '../../../src/pot.ts';
 import type { Report } from '../../../src/report.ts';
 import { shorten } from '../../../src/shorten.ts';
+import { dayAt } from '../../../src/time.ts';
 import { issuerOf, parseAddress, parseToken } from '../../../src/token.ts';
 import { away, el, hold, rounded } from '../parts.ts';
 import { receiptAt } from '../places.ts';
