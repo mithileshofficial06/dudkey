@@ -44,10 +44,7 @@ export const POT = { x: 3.1, z: 0.97, y: 0.54 };
 /** The middle of the dial of a meter. */
 const DIAL = { x: 0.02, z: 1.579, y: -1.965 };
 
-export async function loadMotel(
-  small: boolean,
-  onProgress: (part: number) => void,
-): Promise<Motel> {
+export async function loadMotel(onProgress: (part: number) => void): Promise<Motel> {
   let done = 0;
   const all = LIGHTS.length + GROUND_LIGHTS.length + 2;
   const step = <T>(value: T): T => {
@@ -55,7 +52,7 @@ export async function loadMotel(
     return value;
   };
   const picture = (name: string) => loadPicture(name).then(step);
-  const light = (name: string) => picture(lightOf(name, small));
+  const light = (name: string) => picture(lightOf(name));
   const [file, model, around, wall, floor] = await Promise.all([
     takeFile('scene.json').then(async (file) => JSON.parse(await file.text()) as SceneFile),
     loadModel('motel.shape.gz').then(step),
@@ -231,7 +228,7 @@ function shade(switches: Switches): THREE.ShaderMaterial {
   return paint;
 }
 
-async function decode(name: string): Promise<ImageBitmap> {
+export async function decode(name: string): Promise<ImageBitmap> {
   // These are numbers, not colours. The shader unpacks them. So nobody may improve them.
   return createImageBitmap(await takeFile(name), {
     colorSpaceConversion: 'none',
@@ -246,9 +243,21 @@ export function release({ image }: THREE.Texture): void {
 
 /** Fetches a released picture again. */
 export async function refill(picture: THREE.Texture): Promise<void> {
-  if (!(picture.image instanceof ImageBitmap)) return;
+  // The paints were never a file.
+  if (picture instanceof THREE.DataTexture) return;
   picture.image = await decode(picture.name);
+  picture.source.dataReady = true;
   picture.needsUpdate = true;
+}
+
+/** Room on the graphics card for a larger picture of the same thing, and nothing on it yet. */
+export function roomFor(picture: THREE.Texture, name: string, { width, height }: ImageBitmap) {
+  const room = picture.clone();
+  room.name = name;
+  room.source = new THREE.Source({ width, height });
+  room.source.dataReady = false;
+  room.needsUpdate = true;
+  return room;
 }
 
 async function loadPicture(name: string): Promise<THREE.Texture> {

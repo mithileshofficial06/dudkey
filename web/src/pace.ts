@@ -14,6 +14,9 @@ export class Pace {
   ratio = Math.min(devicePixelRatio, 2);
   /** Motion would only stutter here. */
   still = false;
+  /** It knows what this computer can do, at least for now. */
+  settled = false;
+  #busy = false;
   /** The first pictures are slow everywhere: the graphics card is still learning them. */
   #early = FIRST;
   #times: number[] = [];
@@ -31,12 +34,19 @@ export class Pace {
     document.addEventListener('visibilitychange', () => (this.#times = []));
   }
 
+  /** Something else takes its time just now, so the pictures say nothing about the computer. */
+  set busy(busy: boolean) {
+    this.#busy = busy;
+    this.#times = [];
+    this.#early = FIRST;
+  }
+
   /**
    * One more picture took this long. Says whether anything changes for the next ones. `rests`
    * means that nobody walks just now.
    */
   changes(ms: number, rests: boolean): boolean {
-    if (this.still || this.#early-- > 0) return false;
+    if (this.still || this.#busy || this.#early-- > 0) return false;
     this.#times.push(ms);
     const sum = this.#times.reduce((all, one) => all + one, 0);
     if (this.#times.length < 3 || (this.#times.length < 24 && sum < 1200)) return false;
@@ -51,6 +61,7 @@ export class Pace {
       return this.#change(before.ratio);
     }
     if (middle <= SLOW) {
+      this.settled = true;
       this.#slow = 0;
       this.#fast++;
       if (this.ratio === this.#best || this.#tried || this.#fast < A_WHILE || !rests) return false;
@@ -66,6 +77,7 @@ export class Pace {
       const less = Math.min(0.85, Math.sqrt(16 / middle));
       return this.#change(Math.max(FEWEST, this.ratio * less));
     }
+    this.settled = true;
     this.still = middle > 3 * SLOW;
     return this.still;
   }

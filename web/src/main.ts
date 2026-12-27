@@ -8,7 +8,7 @@ import { type Stop, Walk } from './walk.ts';
 import { explainWords } from './words.ts';
 
 /** How long a visitor waits for the motel before we offer to go on without it, in ms. */
-const PATIENCE = 9_000;
+const PATIENCE = 4_000;
 
 /** The billboard is as wide as nine tenths of the height of the page, and at most half of it. */
 const SMALL_BOARD = matchMedia('(max-aspect-ratio: 1/1), (max-height: 605px), (max-width: 1100px)');
@@ -26,13 +26,16 @@ explainWords();
 /** A link can lead right into the recorded run, without a bell and without waiting. */
 const recorded = new URLSearchParams(location.search).has('recorded');
 const story = new Story((stop) => go(stop), recorded);
-recount().catch(() => {}); // The numbers on the page are a little older then.
+if (recorded) $('#arrival').textContent = 'The recorded run starts as soon as the motel is here.';
 
 /** A way that somebody wanted to go before there was a motel. */
 let wanted: HTMLElement | undefined;
 document.addEventListener('click', remember);
 const scenery = await build();
 document.removeEventListener('click', remember);
+// Until here all of the line belonged to the motel.
+story.getReady();
+recount().catch(() => {}); // The numbers on the page are a little older then.
 if (scenery) await run(scenery);
 else readOnly();
 if (recorded) void story.replay();
@@ -59,20 +62,24 @@ function canDraw(): boolean {
   return context !== null;
 }
 
+/** Phones and small computers keep the small pictures. */
+function hasRoom(): boolean {
+  // Not every browser tells how much memory there is, in GB.
+  const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
+  return !matchMedia('(pointer: coarse)').matches && deviceMemory > 4;
+}
+
 /** Without WebGL there is no motel. The page and everything it does still work. */
 async function build(): Promise<Scenery | undefined> {
   if (!canDraw()) return undefined;
-  // Not every browser tells how much memory there is, in GB.
-  const { deviceMemory = 8 } = navigator as { deviceMemory?: number };
-  const small = matchMedia('(pointer: coarse)').matches || deviceMemory <= 4;
   const off = new AbortController();
-  askForMotel(small, off.signal);
+  askForMotel(off.signal);
   const progress = $<HTMLProgressElement>('#progress');
   const without = $<HTMLButtonElement>('#without');
   const offer = setTimeout(() => (without.hidden = false), PATIENCE);
   const open = async () => {
     const { Scenery } = await import('./scenery.ts');
-    const guest = { sound, calm, small, signal: off.signal };
+    const guest = { sound, calm, signal: off.signal };
     return Scenery.open($<HTMLCanvasElement>('#scene'), guest, (part) => {
       progress.value = part;
       // Everything is there. Unpacking it takes a second or two.
@@ -196,4 +203,26 @@ async function run(scenery: Scenery): Promise<void> {
   await picture();
   await picture();
   void scenery.start();
+
+  if (!hasRoom()) return;
+  const rest = async (): Promise<void> => {
+    do await picture();
+    while (!walk.rests);
+  };
+  void sharpen(scenery, pace, rest).catch((error) =>
+    console.warn('The motel stays a little soft:', error),
+  );
+}
+
+/** The motel came with small pictures, so that it was there sooner. Now there is time for more. */
+async function sharpen(scenery: Scenery, pace: Pace, rest: () => Promise<void>): Promise<void> {
+  // First of all the page finds out how much this computer can draw.
+  while (!pace.settled) await rest();
+  pace.busy = true;
+  try {
+    await scenery.stage.sharpen(rest);
+  } finally {
+    pace.busy = false;
+  }
+  Object.assign(window, { sharp: true });
 }

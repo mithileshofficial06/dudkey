@@ -15,12 +15,16 @@ const TRIES = 3;
 
 const asked = new Map<string, Promise<Blob>>();
 
-/** The small ones have half the size, so they take a quarter of the memory. */
-export const lightOf = (name: string, small: boolean) => `${small ? 'small/' : ''}${name}.webp`;
+const SMALL = 'small/';
+/** The first picture is made with these. They are half as wide, and a third of the large ones to load. */
+export const lightOf = (name: string) => `${SMALL}${name}.webp`;
+/** The large picture of the same thing, if there is one. */
+export const largeOf = (name: string): string | undefined =>
+  name.startsWith(SMALL) ? name.slice(SMALL.length) : undefined;
 
 /** Asks for everything that the first picture needs. */
-export function askForMotel(small: boolean, signal: AbortSignal): void {
-  const lights = [...LIGHTS, ...GROUND_LIGHTS].map((name) => lightOf(name, small));
+export function askForMotel(signal: AbortSignal): void {
+  const lights = [...LIGHTS, ...GROUND_LIGHTS].map(lightOf);
   for (const name of ['scene.json', 'motel.shape.gz', 'around.webp', ...lights]) {
     const file = fetchFile(name, signal);
     file.catch(() => {}); // Whoever takes it hears about it.

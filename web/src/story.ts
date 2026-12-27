@@ -31,8 +31,6 @@ const network = () =>
   import('./stay.ts').catch((cause: unknown) => {
     throw new Error('A part of this page did not arrive', { cause });
   });
-// It loads while the visitor looks at the sign. If that fails, whoever needs it asks again.
-network().catch(() => {});
 
 const TOKENS: Record<RoomNumber, string> = { '101': 'BYBOOK', '102': 'SEALED' };
 const MILLION = toUnits('1000000');
@@ -216,6 +214,11 @@ export class Story {
     document.addEventListener('click', ({ target }) => {
       if ((target as Element).closest('[data-early]')) void this.#early();
     });
+  }
+
+  /** Loads what the first step needs, before anybody asks. If that fails, the bell tries again. */
+  getReady(): void {
+    network().catch(() => {});
   }
 
   /** The motel is there. */

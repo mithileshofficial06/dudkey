@@ -274,6 +274,8 @@ suite('a visitor who turns round', { skip: LIVE }, () => {
 suite('a visitor whose computer takes a nap', { skip: LIVE }, () => {
   test('finds the motel as it was, although the graphics card has forgotten it', () =>
     visit('nap', LAPTOP, async (page) => {
+      // The first picture is made with small files. By now it has the large ones.
+      await page.waitForFunction(() => 'sharp' in window);
       const again = page.waitForResponse('**/scene/motel-sky.webp');
       await page.evaluate(async () => {
         const gl = document.querySelector<HTMLCanvasElement>('#scene')!.getContext('webgl2')!;

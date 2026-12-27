@@ -214,8 +214,6 @@ export interface Guest {
   sound: Sound;
   /** Nothing should move. */
   calm: boolean;
-  /** Whether this computer gets the smaller pictures. */
-  small: boolean;
   /** Tells when the guest goes on without a motel. */
   signal: AbortSignal;
 }
@@ -254,12 +252,12 @@ export class Scenery {
 
   static async open(
     canvas: HTMLCanvasElement,
-    { sound, calm, small, signal }: Guest,
+    { sound, calm, signal }: Guest,
     progress: (part: number) => void,
   ) {
     const fonts = ['League Gothic', 'Dudkey Engraved', 'Dudkey Engraved Wide'];
     const [motel] = await Promise.all([
-      loadMotel(small, progress),
+      loadMotel(progress),
       ...fonts.map((name) => document.fonts.load(`20px "${name}"`)),
     ]);
     signal.throwIfAborted();
@@ -831,6 +829,7 @@ export class Scenery {
   get look(): number {
     let sum = 0;
     const add = (value: number) => (sum = (Math.imul(sum, 31) + Math.round(value * 100)) | 0);
+    add(this.stage.sharp);
     for (const scene of [this.#motel.scene, this.stage.overlay]) {
       scene.updateMatrixWorld();
       scene.traverseVisible((object) => {

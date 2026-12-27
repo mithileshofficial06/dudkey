@@ -2,7 +2,8 @@
 
 import * as THREE from 'three';
 import { Lens, lightIn } from './lens.ts';
-import { type Motel, refill, release } from './motel.ts';
+import { largeOf } from './files.ts';
+import { type Motel, decode, refill, release, roomFor } from './motel.ts';
 import { makePatterns } from './patterns.ts';
 
 /** Where the camera stands: along the front, and how much of it is in the picture. */
@@ -19,6 +20,8 @@ const EYE = 1.55;
 const DISTANCE = 4;
 /** The mirror image begins a little below the ground and goes far up into the sky. */
 const MIRROR_LOW = -0.05;
+/** So many rows of a picture reach the graphics card between two pictures of the motel. */
+const STRIP = 256;
 /** Whatever is on this layer hangs so high that no puddle shows it. */
 export const HIGH = 1;
 
@@ -35,6 +38,8 @@ export class Stage {
   /** How far the eye steps aside, in metres. The front stays, everything else moves a little. */
   aside = 0;
   exposure = 1;
+  /** How many pictures are large by now. */
+  sharp = 0;
   readonly #lens: Lens;
   readonly #mirrorCamera = new THREE.PerspectiveCamera();
   readonly #mirror: THREE.WebGLRenderTarget;
@@ -97,6 +102,40 @@ export class Stage {
       renderer.compileAsync(motel.scene, camera),
       renderer.compileAsync(overlay, overlayCamera),
     ]);
+  }
+
+  /**
+   * Puts the large pictures in the place of the small ones, one after the other. The graphics card
+   * gets them in strips. All at once would stop everything for a third of a second. `rest` waits
+   * for the next moment in which nobody walks.
+   */
+  async sharpen(rest: () => Promise<void>): Promise<void> {
+    const { pictures, switches, ground } = this.motel;
+    for (const [at, picture] of pictures.entries()) {
+      const name = largeOf(picture.name);
+      if (!name) continue;
+      const image = await decode(name);
+      const { width, height } = image;
+      const [from, to] = [new THREE.Texture(image), roomFor(picture, name, image)];
+      this.renderer.initTexture(to);
+      for (let row = 0; row < height; row += STRIP) {
+        await rest();
+        // It has forgotten the strips before this one. The small pictures are good enough then.
+        if (this.#lost) return;
+        const end = Math.min(row + STRIP, height);
+        const strip = new THREE.Box2(new THREE.Vector2(0, row), new THREE.Vector2(width, end));
+        // The smaller copies, for whatever is far away, are made once it has the whole picture.
+        to.generateMipmaps = end === height;
+        this.renderer.copyTextureToTexture(from, to, strip, strip.min);
+      }
+      image.close();
+      for (const one of [...Object.values(switches), ...Object.values(ground.uniforms)]) {
+        if (one.value === picture) one.value = to;
+      }
+      picture.dispose();
+      pictures[at] = to;
+      this.sharp++;
+    }
   }
 
   /**
