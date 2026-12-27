@@ -53,19 +53,17 @@ not been paid out yet. Press the button, and you get the receipt.
 **See one that was refused.** The table at the top of [the README](../README.md) has a receipt of each kind: one
 payout, and one try that the contract turned away.
 
-**How long it took us.** Measured on 26 December 2026 on the published page, with an empty browser. The line
-was slow that hour, 0.1 to 0.5 MB a second.
+**How long it took us.** Measured on 27 December 2026 on the published page, each time with an empty browser: three
+times on our line, which brought 2 MB a second, and twice slowed down to a tenth of that.
 
-|                                           | Window of a laptop | Window of a phone |
-| ----------------------------------------- | ------------------ | ----------------- |
-| The first words, and buttons that work    | 2 to 4 seconds     | about 1 second    |
-| The motel behind them, in 3D              | 20 to 31 seconds   | 10 to 17 seconds  |
-| Who got paid, after the click             | 2.4 seconds        | 3.8 seconds       |
-| The recorded run, until the money is back | 28 seconds         | 30 seconds        |
-| All seven steps live, done by a program   | 2 to 4 minutes     |                   |
-
-One of four live visits did not count: a server of mainnet gave an answer that browsers refuse. The
-page asked the next one and went on, but our test had not allowed for that.
+|                                           | Window of a laptop | Window of a phone | At 0.2 MB a second |
+| ----------------------------------------- | ------------------ | ----------------- | ------------------ |
+| The first words, and buttons that work    | 1 to 5 seconds     | 2 to 3 seconds    | 1 to 2 seconds     |
+| The motel behind them, in 3D              | 4 to 7 seconds     | 4 to 5 seconds    | 10 to 12 seconds   |
+| Its sharp pictures, which a phone skips   | 11 to 15 seconds   |                   | 27 to 30 seconds   |
+| Who got paid, after the click             | 2 to 3 seconds     | 1 to 2 seconds    | 1 to 5 seconds     |
+| The recorded run, until the money is back | 26 to 29 seconds   | 26 to 29 seconds  | 35 to 37 seconds   |
+| All seven steps live, done by a program   | 2 to 4 minutes     |                   |                    |
 
 **From the command line. Live, about five minutes.** `npm ci && npm run demo` makes three tokens,
 tries every attack that we know on each, and stops with an error if one answer is not the expected
@@ -128,7 +126,7 @@ wrong.
 | `npm ci && npm test`                     | Scanner, seal, money, receipts, and every number in the README. Needs no network  | a minute               |
 | `npm run check`                          | Types and formatting                                                              | seconds                |
 | `cargo test --locked`                    | Both contracts                                                                    | minutes                |
-| `npm run build:web && npm run test:page` | Visitors in a real browser. With `LIVE=1` they go to testnet, three with a wallet | 6 minutes, or up to 15 |
+| `npm run build:web && npm run test:page` | Visitors in a real browser. With `LIVE=1` they go to testnet, three with a wallet | 6 minutes, or up to 16 |
 | `npm run demo`                           | Everything on testnet, with real transactions                                     | 5 minutes              |
 
 What testnet runs is what is in this repository. The demo reads the code of both contracts from the
@@ -142,18 +140,18 @@ and stops if the result is another one. That says that the code is right.
 [The daily demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml) says that testnet
 works today. They are two different things, so they are two runs.
 
-**One revision through all of it, from an empty folder.** On 26 December 2026 GitHub's computers took
-[`c0e2f09`](https://github.com/mithileshofficial06/dudkey/commit/c0e2f09), with Node 22.18.0, 24.22.3 and 26.13.1, and
+**One revision through all of it, from an empty folder.** On 27 December 2026 GitHub's computers took
+[`c0e4a76`](https://github.com/mithileshofficial06/dudkey/commit/c0e4a76), with Node 22.18.0, 24.22.3 and 26.13.1, and
 Rust 1.100.1. Both runs went through on the first try:
 
-| Run                                                                            | What went through                                                                                                                                                             | How long  |
-| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| [CI](https://github.com/mithileshofficial06/dudkey/actions/runs/51995218248)   | `npm ci`, `npm run check` and 323 tests on each of the three, 53 tests of the contracts, both contracts built and compared with testnet, 14 visitors without a network        | 7 minutes |
-| [Demo](https://github.com/mithileshofficial06/dudkey/actions/runs/51995305167) | `npm run demo`, and every transaction of it read back from the network. Then eight visits to the published page in fresh browsers, two of them with the stand-in for a wallet | 5 minutes |
+| Run                                                                            | What went through                                                                                                                                                                 | How long  |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
+| [CI](https://github.com/mithileshofficial06/dudkey/actions/runs/52156950833)   | `npm ci`, `npm run check` and 385 tests on each of the three, 53 tests of the contracts, both contracts built and compared with testnet, 32 checks in a browser without a network | 8 minutes |
+| [Demo](https://github.com/mithileshofficial06/dudkey/actions/runs/52157294841) | `npm run demo`, and every transaction of it read back from the network. Then ten visits to the published page in fresh browsers, three of them with the stand-in for a wallet     | 7 minutes |
 
 The transactions of that run are attached to it, and GitHub wants an account from whoever downloads
 them. Those of [the recorded run](../evidence/testnet-run.md) are open to everybody.
-[What has changed since `c0e2f09`](https://github.com/mithileshofficial06/dudkey/compare/c0e2f09...main).
+[What has changed since `c0e4a76`](https://github.com/mithileshofficial06/dudkey/compare/c0e4a76...main).
 
 ## 5. What is missing
 
