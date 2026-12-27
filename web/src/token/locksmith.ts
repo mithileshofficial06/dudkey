@@ -169,7 +169,7 @@ export function finish(job: Job, plan: Plan): HTMLElement {
           el(
             'p',
             {},
-            `The promise is: never more than ${pretty(promised)} ${token.getCode()}. If you did not `,
+            `The promise is: never more than ${pretty(promised)} ${called(token)}. If you did not `,
             'expect that many, somebody else has made some. Look who has them first.',
           ),
         ]),
@@ -201,7 +201,7 @@ export function finish(job: Job, plan: Plan): HTMLElement {
 export const mayMissSome = ({ hasContract, young }: Report) => hasContract && !young;
 
 export const howMany = (token: Asset, units: bigint) =>
-  field(`How many ${token.getCode()} there are in all`, {
+  field(`How many ${called(token)} there are in all`, {
     value: fromUnits(units),
     inputMode: 'decimal',
   });
@@ -218,7 +218,7 @@ export function stay({ value }: HTMLInputElement): number {
 /** Asks for the terms, then does the work. */
 export function order(job: Job): HTMLElement {
   const { net, token, report } = job;
-  const code = token.getCode();
+  const [code, letters] = [called(token), token.getCode()];
   const issuer = issuerOf(token);
   const { master, home, plan } = drawer.look(net, token);
   const unsure = mayMissSome(report);
@@ -230,7 +230,7 @@ export function order(job: Job): HTMLElement {
     placeholder: 'G...',
   });
   const most = howMany(token, plan?.most ? BigInt(plan.most) : report.supply);
-  const sure = field(`Type ${code} to go on`, {});
+  const sure = field(`Type ${letters} to go on`, {});
   const byPage = el('input', { type: 'radio', name: 'who', checked: true });
   const byWallet = el('input', { type: 'radio', name: 'who' });
   // Nobody can sign before we know what else this locks.
@@ -375,7 +375,7 @@ export function order(job: Job): HTMLElement {
     const refundTo = refund.input.value.trim();
     const stays = stay(days.input);
     const money = String(unitsIn(xlm.input));
-    if (sure.input.value.trim() !== code) throw new Error(`Type ${code} to go on`);
+    if (sure.input.value.trim() !== letters) throw new Error(`Type ${letters} to go on`);
     if (!StrKey.isValidEd25519PublicKey(refundTo)) {
       throw new Error('The money needs an account to go back to');
     }
@@ -459,7 +459,7 @@ async function work(
   const isLocked = () => {
     // It opens nothing any more.
     drawer.put(net, token, { plan: undefined, done: undefined });
-    const code = called(token.toString());
+    const code = called(token);
     const words = complete
       ? `${code} is locked for good. Nobody can undo that, not even you.`
       : `Every key of the issuer is off for good. But an old allowance may still be alive, and then somebody can make more ${code}.`;

@@ -27,7 +27,7 @@ import { day, describe, listWays, minute, say } from './say.ts';
 
 /** Sells some of a locked token. A part of the price stays back, in case it is not locked. */
 export async function sellSome(token: Asset): Promise<void> {
-  const code = token.getCode();
+  const code = called(token);
   const report = await inspect(testnet, token, flags.spender.map(parseAddress));
   listWays(report);
   if (report.ways.length > 0) {
@@ -103,7 +103,7 @@ export async function stillGood(net: Net, token: Asset, number: number, need: Ne
 export async function buySome(number: number): Promise<void> {
   const { sale, token } = await saleWith(number);
   if (sale.buyer) throw new Error('Somebody has bought it already.');
-  const code = called(token.toString());
+  const code = called(token);
   const report = await inspect(testnet, token, flags.spender.map(parseAddress));
   const { ways, pots, supply, time } = report;
   const pot = pots[sale.pot]!;
@@ -142,7 +142,7 @@ export async function settle(number: number): Promise<void> {
   const { sale, token } = await saleWith(number);
   const { seller, buyer, units, kept, until } = sale;
   if (!buyer) {
-    say(`Nobody has bought these ${pretty(units)} ${token.getCode()}.`);
+    say(`Nobody has bought these ${pretty(units)} ${called(token)}.`);
     const owner = await somebody('Secret key of the seller, who can take them back:');
     if (owner.address !== seller) throw new Error(`They belong to ${seller}`);
     const { hash } = must(await testnet.call(owner, withdrawUnits(testnet, number)));

@@ -2,6 +2,7 @@
 
 import { Keypair } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
+import { called } from '../../../src/census.ts';
 import { type Need, countsToday, explain, judgeAll, mainFlaw } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
 import { DAY } from '../../../src/plan.ts';
@@ -21,7 +22,7 @@ const TIMES = [600, DAY, 30 * DAY, 90 * DAY];
 /** Nothing, if no buyer could rely on a pot today. */
 export function sellerFor({ net, token, spenders, report }: Job): HTMLElement | undefined {
   if (report.ways.length > 0 || countsToday(report).length === 0) return undefined;
-  const code = token.getCode();
+  const code = called(token);
   const { holder } = drawer.look(net, token);
   const units = field(`How many ${code}`, { value: '100', inputMode: 'decimal' });
   const price = field('XLM for all of them', { value: '50', inputMode: 'decimal' });

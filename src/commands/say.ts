@@ -2,7 +2,7 @@
 
 import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, rough } from '../amount.ts';
-import { takenFor } from '../census.ts';
+import { called, takenFor } from '../census.ts';
 import { type Findings, inWords } from '../find.ts';
 import { flawOf } from '../money.ts';
 import type { Net } from '../network.ts';
@@ -58,7 +58,7 @@ export function describe(
   now: number,
 ): void {
   const { funder, issuer, most, xlm, ends, state, refundTo, broken } = pot;
-  const code = token.getCode();
+  const code = called(token);
   const word = state !== 'open' ? state : stands(pot, now) ? 'stands' : 'can go back';
   say(`Pot ${number}: ${pretty(xlm)} XLM, ${word}`);
   say(`  promises     never more than ${pretty(most)} ${code}`);

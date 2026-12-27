@@ -9,7 +9,7 @@
  */
 
 import { pretty } from './amount.ts';
-import { takenFor } from './census.ts';
+import { called, takenFor } from './census.ts';
 import letters from './letters.json' with { type: 'json' };
 import { countsToday, inPots, noMoney } from './money.ts';
 import type { Pot, Proof } from './pot.ts';
@@ -54,7 +54,7 @@ const SHOWN: Record<Proof['by'], string> = {
 /** What we found, in two lines. */
 export function badgeWords(report: Report): [string, string] {
   const { token, verdict, pots, ways, breaches } = report;
-  const code = token.split(':')[0]!;
+  const code = called(token);
   const issuer = issuerOf(parseToken(token));
   const good = countsToday(report);
   const pays = (who: string, some: Pot[]) =>

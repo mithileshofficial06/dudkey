@@ -4,6 +4,7 @@ import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { type Asset, Keypair } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../amount.ts';
+import { called } from '../census.ts';
 import { type Findings, find, fullWeight, siblings, supplyOf, workingSigners } from '../find.ts';
 import { lootOf } from '../market.ts';
 import type { Answer } from '../network.ts';
@@ -116,13 +117,13 @@ export async function sealToken(token: Asset): Promise<void> {
   if (found.approves) {
     term(
       'holders',
-      `nobody can hold ${code} before its issuer has said yes. After the lock nobody can`,
+      `nobody can hold ${called(token)} before its issuer has said yes. After the lock nobody can`,
       'say it any more, so there will never be a new holder',
     );
   }
   term(
     'the promise',
-    `never more than ${promised} ${code}. We count ${pretty(counted)} now`,
+    `never more than ${promised} ${called(token)}. We count ${pretty(counted)} now`,
     ...(most === undefined ? ['What is sold until the old keys are off is added to that'] : []),
   );
   term('the pot', `${pretty(xlm)} XLM, paid by the issuer, for whoever makes one more`);
@@ -184,7 +185,7 @@ const show = ({ what, transaction }: Done) =>
 
 /** Money of somebody who is not the issuer, on a token that is locked already. */
 export async function backToken(token: Asset): Promise<void> {
-  const code = token.getCode();
+  const code = called(token);
   const spenders = flags.spender.map(parseAddress);
   const [found, counted, loot, { time }] = await Promise.all([
     find(testnet, token, spenders),
@@ -233,7 +234,7 @@ async function howMany(
   counted: bigint,
   before?: string,
 ) {
-  const code = token.getCode();
+  const code = called(token);
   const known = flags.most ?? (before && fromUnits(BigInt(before)));
   if (known === undefined) {
     if (young || !hasContract) return undefined;

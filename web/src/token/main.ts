@@ -47,7 +47,7 @@ async function open(): Promise<void> {
   } catch (error) {
     return nothing('That is no token.', error);
   }
-  paint(called(token.toString()));
+  paint(called(token));
   try {
     await read(await netOf(token, network), token, suspects);
   } catch (error) {

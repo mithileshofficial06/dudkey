@@ -2,6 +2,7 @@
 
 import { StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { pretty } from '../../../src/amount.ts';
+import { called } from '../../../src/census.ts';
 import { countsToday, noMoney } from '../../../src/money.ts';
 import type { Party } from '../../../src/network.ts';
 import { endOf } from '../../../src/plan.ts';
@@ -18,7 +19,7 @@ import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
 
 export function bet({ net, token, spenders, report, again }: Job): HTMLElement {
-  const code = token.getCode();
+  const code = called(token);
   const xlm = field('XLM on it', { value: '100', inputMode: 'decimal' });
   const days = field('Days that it stays there', { value: '365', inputMode: 'numeric' });
   const refund = field('Who gets it back if nobody wins it', {

@@ -1,5 +1,6 @@
 /** The count of the whole mainnet ledger. It is made by scripts/census.ts. */
 
+import type { Asset } from '@stellar/stellar-sdk';
 import { pretty, toUnits } from './amount.ts';
 import type { Report } from './report.ts';
 import { dayOf } from './time.ts';
@@ -75,9 +76,9 @@ export function namesakeOf(
 /** Anybody can call a token like the money of the network, and that one is on no list of tokens. */
 export const isFakeXlm = (token: string): boolean => /^x[li1]m:/i.test(token);
 
-/** The name of a token, next to an amount. "100 XLM" must be a hundred real ones. */
-export const called = (token: string): string =>
-  `${isFakeXlm(token) ? 'fake ' : ''}${token.split(':')[0]}`;
+/** The name of a token, wherever somebody could take it for another. "100 XLM" are real ones. */
+export const called = (token: string | Asset): string =>
+  `${isFakeXlm(String(token)) ? 'fake ' : ''}${String(token).split(':')[0]}`;
 
 /** What people may take a token for, because of its name. Nothing, if it is the best known one. */
 export function takenFor(token: string, namesake: Namesake | undefined): string | undefined {
@@ -104,9 +105,10 @@ type Stock = Pick<Report, 'supply' | 'limit' | 'ways'>;
 export function promiseInWords(promised: Promised, stock: Stock): string {
   const { site, kind, most, readAt, confirmed } = promised;
   const what = kind === 'fixed' ? `always ${pretty(most)}` : `never more than ${pretty(most)}`;
-  const since = confirmed ? '' : ' It has not answered since.';
+  // The day is ours and not that of the promise, which may be years old.
+  const read = `read on ${dayOf(readAt)}${confirmed ? '' : ', and it has not answered since'}`;
   const so = kept(promised, stock);
-  return `Its website, ${site}, promised on ${dayOf(readAt)}: ${what}.${since}${so && ` ${so}.`}`;
+  return `Its website, ${site}, ${confirmed ? 'promises' : 'promised'}: ${what} (${read}).${so && ` ${so}.`}`;
 }
 
 /** Whether a promise holds. That more can be made is not yet a promise broken. */

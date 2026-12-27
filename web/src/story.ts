@@ -665,7 +665,7 @@ export class Story {
   }
 
   #found(token: Asset, report: Report): Told {
-    const code = token.getCode();
+    const code = called(token);
     const { ways, complete, supply, promised, namesake } = report;
     const shown = ways.slice(0, 4);
     const things = shown.map((way) => {

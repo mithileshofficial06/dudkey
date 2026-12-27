@@ -143,7 +143,11 @@ suite('the badge', () => {
     );
     assert.doesNotMatch(fake, /GOTHER/);
     const borrowed = badge(report('sealed', 'XLM', { pots }));
-    assert.match(borrowed, /<title>No key to XLM found\. Not the XLM of the network itself\. /);
+    assert.match(
+      borrowed,
+      /<title>No key to fake XLM found\. Not the XLM of the network itself\. /,
+    );
+    assert.match(badge(report('open', 'XLM')), /<title>More fake XLM can be made\. /);
     // The green one is for the others.
     const colour = (svg: string) => /<path fill="(#\w+)"/.exec(svg)![1];
     assert.equal(colour(fake), colour(badge(report('locked'))));

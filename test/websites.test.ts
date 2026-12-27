@@ -115,15 +115,15 @@ suite('what a website promises', () => {
     const promise = { site, kind: 'fixed' as const, most: ONE, readAt, confirmed: true };
     assert.equal(
       promiseInWords(promise, { supply: ONE, limit: undefined, ways: [] }),
-      'Its website, room.example, promised on 20 December 2026: always 1.',
+      'Its website, room.example, promises: always 1 (read on 20 December 2026).',
     );
     assert.equal(
       promiseInWords(
         { ...promise, kind: 'max', confirmed: false },
         { supply: 2n * ONE, limit: undefined, ways: [] },
       ),
-      'Its website, room.example, promised on 20 December 2026: never more than 1. ' +
-        'It has not answered since. There are more already.',
+      'Its website, room.example, promised: never more than 1 (read on 20 December 2026, and it has not answered since). ' +
+        'There are more already.',
     );
   });
 
@@ -134,7 +134,7 @@ suite('what a website promises', () => {
         ? [{ way: 'offer', id: '1', amount: toUnits(more), wants: 'XLM', price: '1' }]
         : [];
       const [now, limit] = [toUnits(supply), limitOf(ways, toUnits(supply))];
-      return promiseInWords(promise, { supply: now, limit, ways }).split('1,000. ')[1];
+      return promiseInWords(promise, { supply: now, limit, ways }).split('2026). ')[1];
     };
     assert.equal(says('fixed', '500'), 'There are only 500 now.');
     assert.equal(says('max', '500'), 'That holds, as far as we can see.');
@@ -150,7 +150,7 @@ suite('what a website promises', () => {
     const says = (supply: bigint, ...ways: Way[]) => {
       const promise = { site, kind: 'max' as const, most: 100n * ONE, readAt, confirmed: true };
       const words = promiseInWords(promise, { supply, limit: limitOf(ways, supply), ways });
-      return words.replace(/^.* never more than 100\. ?/, '');
+      return words.replace(/^.* never more than 100 \(read on [^)]+\)\. ?/, '');
     };
     const offer = (whole: bigint): Way => ({
       way: 'offer',

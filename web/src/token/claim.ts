@@ -1,6 +1,7 @@
 /** Takes a pot whose promise is false, and sends one back whose time is over. */
 
 import { pretty } from '../../../src/amount.ts';
+import { called } from '../../../src/census.ts';
 import { inWords } from '../../../src/find.ts';
 import type { Answer, Party } from '../../../src/network.ts';
 import { type Pot, claimPot, refundPot, stands } from '../../../src/pot.ts';
@@ -27,7 +28,7 @@ export function actionFor(job: Job) {
 
 function take(job: Job, pot: Pot, number: number): HTMLElement {
   const { net, token, report } = job;
-  const code = token.getCode();
+  const code = called(token);
   const prize = `the ${pretty(pot.xlm)} XLM of pot ${number}`;
   const tooMany = report.supply > pot.most;
   // What everybody can see needs no key. The wallet only says where the money goes. But if it has

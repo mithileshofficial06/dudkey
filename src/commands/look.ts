@@ -22,7 +22,7 @@ export async function showWays(token: Asset): Promise<void> {
   const report = await inspect(net, token, flags.spender.map(parseAddress));
   if (flags.json) return say(toJson(report));
   const loot = await lootOf(net, token, report.ledger);
-  const code = token.getCode();
+  const code = called(token);
   introduce(net, token, report);
   const { supply, limit, promised } = report;
   const most =
@@ -74,7 +74,7 @@ export async function decideToken(token: Asset): Promise<void> {
   process.exitCode = yes ? 0 : 2;
   if (flags.json) return say(toJson(decision));
   introduce(net, token, report);
-  sayAsked(decision, token.getCode());
+  sayAsked(decision, called(token));
   for (const { ok, why } of rules) say(`  ${ok ? 'yes' : 'no '}  ${why}.`);
   const rest = unsaid(decision);
   if (rest.length > 0) say();
@@ -119,6 +119,6 @@ export async function showPots(token: Asset): Promise<void> {
     supplyOf(testnet, token),
     testnet.now(),
   ]);
-  if (pots.length === 0) say(`${token.getCode()} has no pot.`);
+  if (pots.length === 0) say(`${called(token)} has no pot.`);
   pots.forEach((pot, number) => describe(pot, number, token, supply, time));
 }

@@ -2,6 +2,7 @@
 
 import type { Asset, Keypair } from '@stellar/stellar-sdk';
 import { pretty } from '../amount.ts';
+import { called } from '../census.ts';
 import { inWords, supplyOf, wordWeight, workingSigners } from '../find.ts';
 import { type Party, own } from '../network.ts';
 import { claimPot, readPots, refundPot, stands } from '../pot.ts';
@@ -21,7 +22,7 @@ export async function claimPots(token: Asset): Promise<void> {
   ]);
   const open = all.flatMap((pot, number) => (pot.state === 'open' ? [{ pot, number }] : []));
   for (const { pot, number } of open) describe(pot, number, token, supply, time);
-  if (open.length === 0) throw new Error(`${token.getCode()} has no open pot.`);
+  if (open.length === 0) throw new Error(`${called(token)} has no open pot.`);
 
   const given = keysFromScript();
   const first = given ? undefined : await askKey('\nA key that may still open it, or nothing:');
