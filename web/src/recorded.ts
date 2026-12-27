@@ -111,7 +111,9 @@ export class Recorded implements Visit {
     if (this.#broken) throw new Error('The promise is broken, so the contract sells none');
     this.#bought = true;
     const { link, receipt } = this.#find('BYBOOK: bought');
-    return { link, left: receipt.until! - Date.parse(receipt.time) / 1000 };
+    // It began with the purchase.
+    const time = receipt.until! - Date.parse(receipt.time) / 1000;
+    return { link, time, left: time };
   }
 
   async *seal(): AsyncGenerator<SealStep> {

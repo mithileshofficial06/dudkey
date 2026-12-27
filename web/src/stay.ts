@@ -233,7 +233,8 @@ export class Stay implements Visit {
     this.#write(`${room.token.getCode()}: bought with a warranty`, must('Purchase', answer));
     (room.others ??= []).push(buyer.address);
     const [terms, { time }] = await Promise.all([readSale(net, sale), net.now()]);
-    return { link: this.#link(answer)!, left: (terms?.until ?? time) - time };
+    const left = (terms?.until ?? time) - time;
+    return { link: this.#link(answer)!, time: WARRANTY[number], left };
   }
 
   async *seal(): AsyncGenerator<SealStep> {

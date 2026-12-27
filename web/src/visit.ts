@@ -34,6 +34,8 @@ export interface Outcome {
 
 export interface Bought {
   link: string;
+  /** How many seconds long the warranty is. */
+  time: number;
   /** For how many seconds the warranty still runs. */
   left: number;
 }

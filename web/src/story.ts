@@ -7,6 +7,7 @@ import type { Way } from '../../src/find.ts';
 import type { Report } from '../../src/report.ts';
 import { capital, shorten } from '../../src/shorten.ts';
 import { whoCan } from '../../src/signers.ts';
+import { timeInWords } from '../../src/time.ts';
 import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work } from './guide.ts';
 import { $, away, el, line, rounded } from './parts.ts';
 import { motelAt } from './places.ts';
@@ -163,6 +164,8 @@ export class Story {
   readonly #doors: Partial<Record<RoomNumber, Door>> = {};
   /** What the last slip tells about the visit. */
   readonly #summary = new Map<string, [words: string, proof?: string]>();
+  /** How long the warranty is that the visitor has bought. */
+  #warranty = '';
   #entries = 0;
   #looked = 0;
 
@@ -358,13 +361,13 @@ export class Story {
       6,
     );
     try {
-      const { link, left } = await this.#visit!.buy();
+      const { link, time, left } = await this.#visit!.buy();
+      this.#warranty = timeInWords(time);
       this.#scenery?.pay('101');
       void this.#scenery?.meter('101', left);
       this.#scenery?.tag('101 meter', '40 XLM wait');
       guide.done('buy', {
-        happened:
-          'You own 10,000 BYBOOK. The seller got 10 XLM, and 40 wait with a [contract] for half an hour.',
+        happened: `You own 10,000 BYBOOK. The seller got 10 XLM, and 40 wait with a [contract] for ${this.#warranty}.`,
         means: 'If anybody makes more BYBOOK in that time, the 40 XLM come back to you.',
         proofs: [['Your purchase', link]],
         stamp: 'Bought',
@@ -407,7 +410,7 @@ export class Story {
       if (held) {
         guide.done('money-back', {
           happened: 'Your warranty was over before the promise broke, so the seller got the rest.',
-          means: 'A [warranty] covers a certain time. This one was half an hour long.',
+          means: `A [warranty] covers a certain time. This one was ${this.#warranty} long.`,
           proofs: [['The end of the warranty', link]],
         });
         return;
