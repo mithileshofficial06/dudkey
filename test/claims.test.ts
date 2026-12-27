@@ -9,6 +9,7 @@ import crowd from '../evidence/holders.json' with { type: 'json' };
 import race from '../evidence/deadlines.json' with { type: 'json' };
 import rounds from '../evidence/size-rule.json' with { type: 'json' };
 import run from '../evidence/testnet-run.json' with { type: 'json' };
+import wallets from '../evidence/wallets.json' with { type: 'json' };
 import { pretty, toUnits } from '../src/amount.ts';
 import { ATTACKS } from '../src/attacks.ts';
 import { dayAt, dayOf, isPassed, summary, thousands as count } from '../src/census.ts';
@@ -253,6 +254,10 @@ suite('the run on testnet', () => {
         settled,
         `the sale with ${minutes} minutes`,
       ]),
+      ...wallets.signed.map(({ transaction, what }): [string, string] => [
+        transaction,
+        `${what}, by hand`,
+      ]),
     ]);
     const links = readme.matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g);
     const shown = [...links].map(([, hash]) => kept.get(hash!));
@@ -268,8 +273,19 @@ suite('the run on testnet', () => {
       'SEALED: the promise held, so the seller gets the other 40 XLM',
       'the proof for four sales',
       ...[2, 9, 12, 6].map((minutes) => `the sale with ${minutes} minutes`),
+      ...['lock', 'lock', 'open', 'open', 'open', 'buy', 'buy', 'offer', 'withdraw'].map(
+        (what) => `${what}, by hand`,
+      ),
     ]);
     assert.equal(crowd.pot, testnet.pot);
+  });
+
+  test('leaves out nothing that our two wallets have signed by hand', () => {
+    const { signed } = wallets;
+    assert.ok(signed.every(({ transaction }) => readme.includes(`testnet/tx/${transaction}`)));
+    assert.ok(signed.every(({ ok }) => ok) && signed.length === 9);
+    for (const claim of ['wallets of our own', 'All nine transactions went through'])
+      assert.ok(readme.includes(claim));
   });
 
   test('tried every attack, and none worked on the sealed token', () => {
