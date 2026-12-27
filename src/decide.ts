@@ -22,7 +22,7 @@ import { type Report, inspect } from './report.ts';
 export const USUAL_DAYS = 30;
 
 /** Goes up whenever the same facts can get another answer. */
-export const RULES = 3;
+export const RULES = 4;
 
 export interface Demand {
   /** For so many days from now the money has to stay. */
@@ -145,20 +145,24 @@ function check({ days, xlm, most }: Demand): void {
 const without = (judged: Judged[]) => judged.flatMap(({ pot, flaw }) => (flaw ? [] : [pot]));
 
 /** `most` is what somebody has allowed for. An allowance does not count, because it takes a pot. */
-function final({ ways, verdict, breaches, limit }: Report, most?: bigint): Rule {
+function final({ supply, ways, verdict, breaches, limit }: Report, most?: bigint): Rule {
   const rule = 'final';
-  if (ways.length > 0) {
-    const all = limit === undefined ? '' : `. With all of that there would be ${pretty(limit)}`;
-    const sold = ways.every(({ way }) => way === 'offer');
-    if (sold && limit !== undefined && most !== undefined && limit <= most) {
-      return { rule, ok: true, why: `No more can be made than what is on offer already${all}` };
-    }
+  const no = (why: string): Rule => ({ rule, ok: false, why });
+  const all = limit === undefined ? '' : `. With all of that there would be ${pretty(limit)}`;
+  const sold = ways.every(({ way }) => way === 'offer');
+  const within = sold && limit !== undefined && most !== undefined && limit <= most;
+  if (ways.length > 0 && !within) {
     const open =
       ways.length === 1 ? 'One way to make more is' : `${ways.length} ways to make more are`;
-    return { rule, ok: false, why: `${open} open${all}` };
+    return no(`${open} open${all}`);
   }
-  if (verdict === 'broken') {
-    return { rule, ok: false, why: 'Somebody has shown the promise of its issuer false' };
+  // That the rest of a sale is allowed for does not make up for either of these.
+  if (verdict === 'broken') return no('Somebody has shown the promise of its issuer false');
+  if (most !== undefined && supply > most) {
+    return no(`There are ${pretty(supply)} already, more than the ${pretty(most)} allowed for`);
+  }
+  if (ways.length > 0) {
+    return { rule, ok: true, why: `No more can be made than what is on offer already${all}` };
   }
   const before = breaches > 0 ? ', but its issuer has broken a promise before' : '';
   return { rule, ok: true, why: `No way to make more was found${before}` };

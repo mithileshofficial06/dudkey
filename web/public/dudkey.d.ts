@@ -46,7 +46,8 @@ export interface Demand {
   xlm?: bigint;
   /**
    * The most tokens that there may ever be. A pot may promise so many, and a locked issuer may still
-   * sell the rest of them. If you leave it out, no more may come than there are.
+   * sell the rest of them. It is a no if there are more already. If you leave it out, no more may
+   * come than there are.
    */
   most?: bigint;
   /** Whether another token with more holders may have the same name. */
@@ -180,7 +181,7 @@ export interface Decision {
   /** Each pot under its number in `report.pots`, and what speaks against it. */
   pots: { number: number; xlm: bigint; flaw?: Flaw; why?: string }[];
   /** Goes up when one of the rules changes. */
-  version: 3;
+  version: 4;
 }
 
 export type RuleName =

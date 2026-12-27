@@ -533,18 +533,18 @@ well-known one.
 ### For a platform
 
 **Decide with it.** An exchange has a list of tokens and one question for each. `decide` answers
-it with yes or no, and says why. This is what it said about AQUA on 26 December 2026:
+it with yes or no, and says why. This is what it said about AQUA on 27 December 2026:
 
 ```
 $ npm run dudkey decide AQUA:GBNZILSTVQZ4R7IKQDGHYGY2QXL5QOFJYQMXPKWRRM5PAV7Y4M67AQUA
 
 Asked for: more XLM in pots than wait for sellers, for 30 days,
-on a promise of at most 100,924,562,737 AQUA. Rules 3.
+on a promise of at most 100,924,562,737 AQUA. Rules 4.
 
   yes  No way to make more was found.
   yes  We could look everywhere.
   no   Nobody can put money on it yet. The contract for that is on testnet only.
-  no   976,177 XLM wait for sellers on the network's own markets right now, so a pot has to hold more.
+  no   1,552,225 XLM wait for sellers on the network's own markets right now, so a pot has to hold more.
 
 No. This is about how many there are, not about what they are worth.
 ```
@@ -552,10 +552,10 @@ No. This is about how many there are, not about what they are worth.
 It ends with 0 for yes and with 2 for no, so a script can ask before it lists anything. `--pot 1000`
 names a sum that is enough, `--days 90` how long it has to stay, and `--pot 0` asks about the lock
 alone. AQUA passes that one. `--most 88888888` allows for so many: then a locked issuer may still sell
-the rest, as long as its offers end there. It is always a no if there are more already than its website
-has promised, or if a better known token has the same name. The rules are ours, in
-[one short file](src/decide.ts). Whoever thinks that one of them is wrong can see which. The same in any
-page:
+the rest, as long as its offers end there. It is always a no if there are more already than that, or than
+its website has promised, if somebody has won a pot of the issuer and no other money stands behind it, or if
+a better known token has the same name. The rules are ours, in [one short file](src/decide.ts). Whoever
+thinks that one of them is wrong can see which. The same in any page:
 
 ```js
 import { decide, toUnits } from 'https://mithileshofficial06.github.io/dudkey/dudkey.js';

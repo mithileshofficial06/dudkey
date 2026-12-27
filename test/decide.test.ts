@@ -237,6 +237,19 @@ suite('the answer for whoever has to decide', () => {
     assert.deepEqual(against(endless, { xlm: 0n, most: 10n ** 18n }), [
       'final: One way to make more is open',
     ]);
+    // A promise that somebody has shown false stays that, however little is left to sell.
+    assert.deepEqual(against({ ...selling, verdict: 'broken' }, { xlm: 0n, most: 1500n }), [
+      'final: Somebody has shown the promise of its issuer false',
+    ]);
+  });
+
+  test('is no if there are more already than somebody has allowed for', () => {
+    const few = 'final: There are 0.0001 already, more than the 0.0000999 allowed for';
+    // Without a pot to look at, nothing else would say so.
+    assert.deepEqual(against({}, { xlm: 0n, most: 999n }), [few]);
+    assert.equal(against({}, { most: 999n })[0], few);
+    assert.deepEqual(against({}, { xlm: 0n, most: 1000n }), []);
+    assert.deepEqual(against({}, { xlm: 0n, most: 1100n }), []);
   });
 
   test('is no if there are more already than the website of the team has promised', () => {
