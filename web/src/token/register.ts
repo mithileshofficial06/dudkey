@@ -1,7 +1,7 @@
 /** The sheet on the right: what the ledger says about a token, row by row. */
 
 import { pretty } from '../../../src/amount.ts';
-import { called, promiseInWords, takenFor } from '../../../src/census.ts';
+import { called, dayAt, promiseInWords, takenFor } from '../../../src/census.ts';
 import type { Way } from '../../../src/find.ts';
 import { type Judged, countsToday, inPots, judgeAll } from '../../../src/money.ts';
 import type { Answer, Net } from '../../../src/network.ts';
@@ -23,13 +23,6 @@ const MANY = 6;
 export function row(label: string, ...content: Child[]): HTMLElement {
   return el('section', { className: 'row' }, el('h2', {}, label), el('div', {}, ...content));
 }
-
-export const day = (time: number) =>
-  new Date(time * 1000).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
 
 const codeOf = ({ token }: Report) => called(token);
 const small = (...children: Child[]) => el('p', { className: 'small' }, ...children);
@@ -310,13 +303,13 @@ function told(net: Net, report: Report, { pot, number }: Judged, own: boolean): 
     const link = away(net.link('account', finder), shorten(finder));
     return [
       el('p', { className: 'amount taken' }, ...amount),
-      small(`Taken on ${day(at)} by `, link, `, ${HOW[how]}. The promise was: ${promise}.`),
+      small(`Taken on ${dayAt(at)} by `, link, `, ${HOW[how]}. The promise was: ${promise}.`),
     ];
   }
   if (pot.state === 'refunded') {
     return [
       el('p', { className: 'amount taken' }, ...amount),
-      small(`Went back after ${day(pot.ends)}. Nobody had shown that there are more.`),
+      small(`Went back after ${dayAt(pot.ends)}. Nobody had shown that there are more.`),
     ];
   }
   const contract = away(net.link('contract', potContract(net)), 'the pot contract');
@@ -333,10 +326,10 @@ function told(net: Net, report: Report, { pot, number }: Judged, own: boolean): 
       ? small(
           `${by} on this: ${promise}.${but} Whoever shows `,
           contract,
-          ` a way to make more takes it all, even if it is only 0.0000001. It stays until ${day(pot.ends)} at least.`,
+          ` a way to make more takes it all, even if it is only 0.0000001. It stays until ${dayAt(pot.ends)} at least.`,
         )
       : small(
-          `${by} on this: ${promise}.${but} Since ${day(pot.ends)} it can go back at any `,
+          `${by} on this: ${promise}.${but} Since ${dayAt(pot.ends)} it can go back at any `,
           'time, and it does not count any more. Until it goes back, a proof still wins it.',
         ),
   ];

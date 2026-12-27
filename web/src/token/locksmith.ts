@@ -2,7 +2,7 @@
 
 import { Asset, Keypair, Operation, StrKey, type Transaction } from '@stellar/stellar-sdk';
 import { fromUnits, pretty, toUnits } from '../../../src/amount.ts';
-import { called } from '../../../src/census.ts';
+import { called, dayAt } from '../../../src/census.ts';
 import { siblings } from '../../../src/find.ts';
 import { type Page, ifKnown } from '../../../src/horizon.ts';
 import { type Answer, type Net, own } from '../../../src/network.ts';
@@ -28,7 +28,7 @@ import { newcomer, restorePot } from '../nets.ts';
 import { away, el, hold, line, sorry, waiting } from '../parts.ts';
 import { REPO, receiptAt } from '../places.ts';
 import * as drawer from './drawer.ts';
-import { day, doneRow } from './register.ts';
+import { doneRow } from './register.ts';
 import { askIn } from './signing.ts';
 import * as wallet from './wallet.ts';
 
@@ -155,7 +155,7 @@ export function finish(job: Job, plan: Plan): HTMLElement {
       ...(isPaid
         ? ['The money is in the pot already. What is left is to turn off that last key.']
         : [
-            `Next ${pretty(BigInt(plan.xlm))} XLM go into the pot. They stay until ${day(ends)}, and `,
+            `Next ${pretty(BigInt(plan.xlm))} XLM go into the pot. They stay until ${dayAt(ends)}, and `,
             'if nobody wins them they go back to ',
             el('span', { className: 'whole' }, plan.refundTo),
             '. Then the last key goes off.',
@@ -236,6 +236,8 @@ export function order(job: Job): HTMLElement {
   const button = el('button', { className: 'arrow', type: 'submit', disabled: true }, 'One moment');
   const others = el('li', { role: 'status' }, 'Looking for other tokens of this issuer.');
   const deed = el('ul');
+  /** The clock that the day in the deed goes by. The page may be open for longer than a day. */
+  let { time } = report;
   /** Says what this will do, with what stands in the form right now. */
   const draw = () => {
     const to = refund.input.value.trim();
@@ -244,7 +246,7 @@ export function order(job: Job): HTMLElement {
     let until = 'the day above';
     try {
       pot = `${pretty(unitsIn(xlm.input))} XLM`;
-      until = day(endOf(stay(days.input), report.time));
+      until = dayAt(endOf(stay(days.input), time));
     } catch {
       // Somebody is still typing. The form says what is wrong once they want to go on.
     }
@@ -371,20 +373,30 @@ export function order(job: Job): HTMLElement {
   const terms = async (): Promise<Plan> => {
     const refundTo = refund.input.value.trim();
     const stays = stay(days.input);
+    const money = String(unitsIn(xlm.input));
     if (sure.input.value.trim() !== code) throw new Error(`Type ${code} to go on`);
     if (!StrKey.isValidEd25519PublicKey(refundTo)) {
       throw new Error('The money needs an account to go back to');
     }
     await canReceive(net, issuer, refundTo);
     await ownsNothing(net, issuer);
+    const now = await net.now();
+    const [ends, shown] = [now.time, time].map((from) => endOf(stays, from)) as [number, number];
+    if (dayAt(ends) !== dayAt(shown)) {
+      ({ time } = now);
+      draw();
+      throw new Error(
+        `The day has changed since you opened this. The money would stay until ${dayAt(ends)} now. Press again if that is fine`,
+      );
+    }
     return {
       // A new key that was made for this token before may be in use already, also one that
       // another tab has made since.
       fresh: drawer.look(net, token).plan?.fresh ?? Keypair.random().secret(),
       refundTo,
-      xlm: String(unitsIn(xlm.input)),
+      xlm: money,
       days: stays,
-      ends: endOf(stays, (await net.now()).time),
+      ends,
       ...(unsure && { most: String(unitsIn(most.input)) }),
       spenders: job.spenders,
     };
@@ -407,7 +419,9 @@ export function order(job: Job): HTMLElement {
   };
   form.onsubmit = async (event) => {
     event.preventDefault();
-    const free = hold(button);
+    const free = hold(
+      ...[button, xlm.input, days.input, refund.input, most.input, sure.input, byPage, byWallet],
+    );
     place.replaceChildren();
     try {
       await drawer.alone(net, token, begin);
@@ -428,7 +442,7 @@ async function work(
   before: HTMLElement,
   done: drawer.Done[] = [],
 ): Promise<void> {
-  const { net, token, tell, again } = job;
+  const { net, token, report, tell, again } = job;
   const log = el('ol', { className: 'log', ariaLive: 'polite' }, ...done.map(entry));
   log.append(waiting('Looking for keys'));
   const next = (what: string) => (log.querySelector('.waits > span')!.textContent = what);
@@ -440,11 +454,15 @@ async function work(
   };
   before.hidden = true;
   before.after(log);
+  let { complete } = report;
   const isLocked = () => {
     // It opens nothing any more.
     drawer.put(net, token, { plan: undefined, done: undefined });
     const code = called(token.toString());
-    again(doneRow(`${code} is locked for good. Nobody can undo that, not even you.`, log));
+    const words = complete
+      ? `${code} is locked for good. Nobody can undo that, not even you.`
+      : `Every key of the issuer is off for good. But an old allowance may still be alive, and then somebody can make more ${code}.`;
+    again(doneRow(words, log));
   };
   const ask =
     signs.ask &&
@@ -482,7 +500,7 @@ async function work(
         next('Looking again');
       }
       if (step.step === 'check') {
-        const { complete } = step.findings;
+        ({ complete } = step.findings);
         const words = complete ? 'No key left' : 'No key found. An old allowance may be missing';
         log.lastElementChild!.replaceWith(line(words, { ok: true }));
       }
