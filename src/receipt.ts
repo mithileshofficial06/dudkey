@@ -358,6 +358,16 @@ const SHOWN: Record<Proof['by'], string> = {
   holders: 'They showed holders who own more than was promised.',
 };
 
+/** What the network means when it says no. Its own words are for those who write contracts. */
+const MEANS: [said: RegExp, means: string][] = [
+  [/^signer does not belong/, 'a key that signed it does not count for that account'],
+  [/^no account signatures/, 'nobody had signed for the account whose word it takes'],
+  [/^not enough allowance/, 'there was no allowance for that, or none that was left'],
+  [/too_few_offers$/, 'nobody had any of it for sale'],
+  [/already_exist$/, 'that account was there already'],
+  [/has_sub_entries$/, 'that account still held something, so nobody could close it'],
+];
+
 /** A headline, and what it means. */
 export function inWords(receipt: Receipt): { title: string; words: string } {
   const { ok, contract, moves, token, held, wait, until, most } = receipt;
@@ -370,9 +380,14 @@ export function inWords(receipt: Receipt): { title: string; words: string } {
   const units = `${pretty(total('units'))} ${code}`;
   if (!ok) {
     const who = contract ? 'The contract said no' : 'The network said no';
-    const [first = '', ...rest] = receipt.why ?? '';
-    const why = first && `: ${first.toLowerCase()}${rest.join('')}`;
-    return { title: 'Refused.', words: `${who}${why}. Nothing moved, except the fee.` };
+    const { why = '' } = receipt;
+    const means = MEANS.find(([said]) => said.test(why))?.[1];
+    const reason = means ?? `${why.slice(0, 1).toLowerCase()}${why.slice(1)}`;
+    const own = means ? ` In the words of the network: ${why}.` : '';
+    return {
+      title: 'Refused.',
+      words: `${who}${reason && `: ${reason}`}. Nothing moved, except the fee.${own}`,
+    };
   }
   switch (contract?.kind && contract.call) {
     case 'open':
@@ -518,28 +533,31 @@ export const isPool = (address: string) => /^[0-9a-f]{64}$/.test(address);
 /** Who somebody is in this transaction, if it says so. */
 export function roleOf(receipt: Receipt, address: string): string | undefined {
   if (isPool(address)) return 'a trading pool';
-  const { contract, moves, token, held } = receipt;
+  const { contract, fee, moves, token, held } = receipt;
   if (address === contract?.address && contract.kind) return `the ${contract.kind} contract`;
   if (address === token?.split(':')[1]) return 'the issuer';
   const xlm = moves.filter(({ asset }) => asset === 'XLM');
   const units = moves.filter(({ asset }) => asset !== 'XLM');
   const gives = (some: Move[]) => some.some(({ from }) => from === address);
   const gets = (some: Move[]) => some.some(({ to }) => to === address);
+  // Whoever takes part only by sending it, or by holding the piece that a proof makes.
+  const others =
+    address === fee.payer ? 'the sender' : gets(units) ? 'an account that can hold it' : undefined;
   switch (contract?.kind && contract.call) {
     case 'open':
-      return gives(xlm) ? 'who bet it' : undefined;
+      return gives(xlm) ? 'who bet it' : others;
     case 'claim':
-      return gets(xlm) ? 'the finder' : undefined;
+      return gets(xlm) ? 'the finder' : others;
     case 'offer':
-      return gives(units) ? 'the seller' : undefined;
+      return gives(units) ? 'the seller' : others;
     case 'withdraw':
-      return gets(units) ? 'the seller' : undefined;
+      return gets(units) ? 'the seller' : others;
     case 'buy':
-      return gives(xlm) ? 'the buyer' : gets(xlm) ? 'the seller' : undefined;
+      return gives(xlm) ? 'the buyer' : gets(xlm) ? 'the seller' : others;
     case 'settle':
-      if (held === undefined || !gets(xlm)) return undefined;
+      if (held === undefined || !gets(xlm)) return others;
       return held ? 'the seller' : 'the buyer';
     default:
-      return undefined;
+      return address === fee.payer ? 'the sender' : undefined;
   }
 }

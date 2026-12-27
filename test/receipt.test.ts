@@ -15,6 +15,7 @@ import {
   newUnits,
   parseHash,
   readReceipt,
+  roleOf,
 } from '../src/receipt.ts';
 import { ON_SALE } from '../src/rooms.ts';
 import { standOf } from '../src/story.ts';
@@ -128,6 +129,30 @@ suite('the receipts of the recorded run', () => {
     assert.equal(title(run.steps[0]!.hash), '100 XLM went into a pot.');
     const refused = receipts.find(({ ok }) => !ok)!;
     assert.deepEqual([title(refused.transaction), refused.moves], ['Refused.', []]);
+  });
+
+  test('say why somebody was refused so that a layman understands it, and in the own words of the network', () => {
+    const no = receipts.filter(({ ok }) => !ok);
+    const words = no.map((receipt) => inWords(receipt).words);
+    assert.ok(no.length > 20);
+    for (const one of words) {
+      assert.match(
+        one,
+        /In the words of the network: |: that does not show that more can be made\./,
+      );
+    }
+    assert.ok(
+      words.includes(
+        'The contract said no: a key that signed it does not count for that account. Nothing moved, except the fee. In the words of the network: signer does not belong to account (contract 5).',
+      ),
+    );
+  });
+
+  test('give everybody who is on them a role', () => {
+    for (const receipt of receipts.filter(({ contract }) => contract?.kind === 'pot')) {
+      const people = [receipt.fee.payer, ...receipt.moves.flatMap(({ to }) => to ?? [])];
+      for (const id of people) assert.ok(roleOf(receipt, id), `${receipt.transaction}: ${id}`);
+    }
   });
 });
 

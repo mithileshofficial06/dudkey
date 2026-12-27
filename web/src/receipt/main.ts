@@ -165,24 +165,19 @@ function tell(net: Net, receipt: Receipt & { gone?: boolean }): void {
       el(
         'p',
         {},
-        away(net.link('tx', transaction), 'The same at stellar.expert'),
-        ', which is not ours',
+        'You can read the same without us: at ',
+        away(net.link('tx', transaction), 'stellar.expert'),
+        ', and, if that website is down, in ',
+        away(
+          `${net.network.horizon}/transactions/${transaction}/operations`,
+          'the words of the network',
+        ),
+        '.',
       ),
       copied('The transaction', transaction),
       copied('Everybody who is in here, with the whole address', everybody(receipt)),
     ),
-    row(
-      'Take it along',
-      copied('This receipt as data', JSON.stringify(facts, undefined, 2)),
-      small(
-        'You can read the same without us: ',
-        away(
-          `${net.network.horizon}/transactions/${transaction}/operations`,
-          'what the network says',
-        ),
-        '.',
-      ),
-    ),
+    row('Take it along', copied('This receipt as data', JSON.stringify(facts, undefined, 2))),
     searchRow('Another'),
   );
 }
