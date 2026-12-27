@@ -1,7 +1,7 @@
 /** Shows a transaction to the people who have to sign it, and waits until enough of them did. */
 
 import type { Transaction } from '@stellar/stellar-sdk';
-import type { Net } from '../../../src/network.ts';
+import { type Net, toHex } from '../../../src/network.ts';
 import { Signatures } from '../../../src/signatures.ts';
 import { shorten } from '../../../src/shorten.ts';
 import { copied, el, hold } from '../parts.ts';
@@ -84,12 +84,23 @@ function collect(place: HTMLElement, net: Net, round: Signatures, what: string):
 
     const elsewhere = el('button', { className: 'plain', type: 'button' }, 'Sign it elsewhere');
     const never = el('button', { className: 'plain', type: 'button' }, 'Do not sign');
-    never.onclick = () => stop(new Error('Nobody signed, so nothing was changed'));
+    // Once somebody has taken it along, they can sign and send it without telling us.
+    let isOut = false;
+    never.onclick = async () => {
+      if (!isOut) return stop(new Error('Nobody signed, so nothing was changed'));
+      hold(byWallet, never);
+      said.textContent = 'Looking whether somebody has sent it.';
+      if (await net.landed(round.transaction).catch(() => false)) return done();
+      const why =
+        'We do not wait any longer. Whoever has it can still sign and send it for an hour';
+      stop(Object.assign(new Error(why), { hash: toHex(round.transaction.hash()) }));
+    };
     const buttons = el('p', { className: 'choices' }, byWallet, elsewhere, never);
     const panel = el('div', { className: 'signing' }, el('p', {}, what), buttons, said);
 
     elsewhere.onclick = () => {
       elsewhere.hidden = true;
+      isOut = true;
       // Some of those places send what they sign. Then there is nothing to bring back.
       watch = setInterval(() => {
         net.landed(round.transaction).then(
