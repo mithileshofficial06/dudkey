@@ -57,4 +57,6 @@ form.addEventListener('submit', (event) => {
   event.preventDefault();
   void ask();
 });
-void ask();
+// Whoever comes back finds their choices as they were, but the browser puts them there only after
+// this file has run. So the first question waits until the page is shown.
+addEventListener('pageshow', () => void ask());
