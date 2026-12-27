@@ -16,6 +16,7 @@ import {
   potFor,
   readSale,
   settleSale,
+  timeInWords,
   whyNot,
   withdrawUnits,
 } from '../warranty.ts';
@@ -123,8 +124,11 @@ export async function buySome(number: number): Promise<void> {
   await accept(report);
   const buyer = await whoPays('Secret key of the account that buys');
   say(`You pay ${pretty(sale.price)} XLM and get ${pretty(sale.units)} ${code} at once.`);
-  say(`${pretty(sale.kept)} XLM of that stay with a contract until ${minute(time + sale.time)}.`);
-  say(`If somebody shows before then that more ${code} can be made, you get them back.`);
+  // It counts from the ledger with the purchase, and nobody knows yet which one that is.
+  say(
+    `${pretty(sale.kept)} XLM of that stay with a contract for ${timeInWords(sale.time)} from then on.`,
+  );
+  say(`If somebody shows in that time that more ${code} can be made, you get them back.`);
   say('If nobody does, they go to the seller.\n');
   await sure(code);
   await stillGood(testnet, token, sale.pot, need);

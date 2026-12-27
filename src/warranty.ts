@@ -95,12 +95,22 @@ export async function readSale(net: Net, number: number): Promise<Sale | undefin
   return { seller, token, pot, buyer: buyer ?? undefined, until: Number(until), ...terms, time };
 }
 
-/** How long a warranty is. */
+const PARTS: [name: string, seconds: number][] = [
+  ['day', DAY],
+  ['hour', 3600],
+  ['minute', 60],
+  ['second', 1],
+];
+
+/** How long a warranty is, to the second. Nobody may pay for a longer one than they get. */
 export function timeInWords(seconds: number): string {
-  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} minutes`;
-  if (seconds < DAY) return `${Math.round(seconds / 3600)} hours`;
-  const days = Math.round(seconds / DAY);
-  return days === 1 ? '1 day' : `${days} days`;
+  let left = seconds;
+  const words = PARTS.flatMap(([name, length]) => {
+    const count = Math.floor(left / length);
+    left -= count * length;
+    return count === 0 ? [] : `${count} ${name}${count === 1 ? '' : 's'}`;
+  });
+  return words.join(' ') || 'no time at all';
 }
 
 /** What contracts mean by their numbers: those of tokens, then the pot, then the warranty. */

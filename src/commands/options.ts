@@ -45,7 +45,7 @@ Each question can be answered in advance. Put two dashes before the options:
   --unsure             seal, back, sell, buy: go on although an old allowance may be alive
   --yes                take the usual answers, and do not ask whether you mean it
   --mainnet, --testnet find, decide: look there, instead of where the token is known. A receipt
-                       is from testnet if you do not say, and a list for notes from mainnet
+                       is from testnet if you do not say. A list for notes says it itself
   --json               find, decide, watch, notes, receipt: answer in JSON
 
 decide ends with 0 for yes, 2 for no, and 1 if it could not look. watch ends with 2 if something

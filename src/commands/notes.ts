@@ -1,7 +1,16 @@
 /** notes: what to write next to each token of a list that wallets share (SEP-42). */
 
 import { readFile } from 'node:fs/promises';
-import { addNotes, inspectAll, isFinal, noteOf, parseList, tokensOn } from '../lists.ts';
+import {
+  type TokenList,
+  addNotes,
+  inspectAll,
+  isFinal,
+  noteOf,
+  parseList,
+  tokensOn,
+} from '../lists.ts';
+import type { Net } from '../network.ts';
 import type { Report } from '../report.ts';
 import { mainnet, testnet } from './nets.ts';
 import { flags } from './options.ts';
@@ -20,11 +29,35 @@ async function textAt(address: string): Promise<string> {
   return answer.text();
 }
 
+/** The standard says "public" for mainnet, and not every list keeps to it. */
+const NAMES = new Map<string, Net>([
+  ['public', mainnet],
+  ['mainnet', mainnet],
+  ['testnet', testnet],
+]);
+
+/**
+ * Where to look for the tokens of a list. One key can have made a token with the same name on both
+ * networks, and what is true of the one says nothing about the other.
+ */
+function netFor({ network }: TokenList): Net {
+  const asked = flags.testnet ? testnet : flags.mainnet ? mainnet : undefined;
+  if (network === undefined) return asked ?? mainnet;
+  const named = NAMES.get(network);
+  if (named && asked && named !== asked) {
+    const [its, other] = [named, asked].map((net) => net.network.name);
+    throw new Error(`This list is about ${its}, so notes from ${other} would be wrong.`);
+  }
+  const net = named ?? asked;
+  if (net) return net;
+  throw new Error(`The list says "${network}" for its network. Add --mainnet or --testnet.`);
+}
+
 /** Says of each token whether more can be made. With --json it is the same list, with notes. */
 export async function writeNotes(address: string): Promise<void> {
   if (!address) throw new Error(HOW);
   const list = parseList(await textAt(address));
-  const net = flags.testnet ? testnet : mainnet;
+  const net = netFor(list);
   const tokens = tokensOn(list);
   // Not among the answers, so that they can go into a file.
   console.error(

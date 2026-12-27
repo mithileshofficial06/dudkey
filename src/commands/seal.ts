@@ -34,6 +34,9 @@ export async function sealToken(token: Asset): Promise<void> {
   const found = await find(testnet, token, spenders);
   listWays(found);
   if (found.ways.every(({ way }) => way !== 'sign')) {
+    if (found.ways.length > 0) {
+      throw new Error('\nIts issuer is locked already, and cannot close that any more.');
+    }
     if (!before) throw new Error('It is locked already. Anybody can put money on it with "back".');
     // The last transaction of an earlier run worked, and only its answer got lost.
     await unlink(file);
@@ -207,17 +210,18 @@ export async function backToken(token: Asset): Promise<void> {
   warnOfLoot(loot);
   const xlm = await want(flags.pot, 'How much XLM?', toUnits, '100');
   const days = await want(flags.days, 'For how many days?', wholeNumber, '365');
-  const most = await howMany(token, found, counted);
+  // What stands on the screen is what the pot will say. If there are more by then, it is not opened.
+  const most = (await howMany(token, found, counted)) ?? counted;
   const ends = endOf(days, time);
 
   say(`\nYou put ${pretty(xlm)} XLM of ${payer.address}`);
-  say(`on this: there will never be more than ${pretty(most ?? counted)} ${code}.`);
+  say(`on this: there will never be more than ${pretty(most)} ${code}.`);
   say(`Whoever makes one more takes it all. If nobody has by ${minute(ends)},`);
   say(`it can go back to ${refundTo}.\n`);
   if (!found.complete) say('If an old allowance is still alive, you lose the money.\n');
   await accept(found);
   await sure(code);
-  const terms = { funder: payer.address, refundTo, xlm, ends, ...(most !== undefined && { most }) };
+  const terms = { funder: payer.address, refundTo, xlm, ends, most };
   const { answer } = await fillPot(testnet, token, payer, terms, found.hasContract);
   say(`${pretty(xlm)} XLM in the pot: ${testnet.link('tx', answer.hash!)}`);
 }
