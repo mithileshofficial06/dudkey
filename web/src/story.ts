@@ -258,7 +258,7 @@ export class Story {
   async #checkIn(): Promise<void> {
     if (this.#guide.phase('check-in') === 'working') return;
     this.#scenery?.ring();
-    const work = this.#guide.work('check-in', '', NEXT_PAGE, 45, [
+    const work = this.#guide.work('check-in', '', NEXT_PAGE, 30, [
       'A purse with free test money',
       'Two tokens, a million of each',
       'Keys for a colleague and a partner',
@@ -585,7 +585,7 @@ export class Story {
         if (link) links[step] = link;
         const words =
           step === 'find' && count
-            ? `Found ${count} ways to make more. Old letters are on no list`
+            ? `Found ${count} of the five. An old letter is on no list`
             : undefined;
         scene = scene
           .then(() => this.#work(step))
@@ -605,7 +605,7 @@ export class Story {
       happened:
         'All old keys are off, the leftovers are gone, 100 XLM lie in the window, and the last key turned itself off.',
       means:
-        'Nobody can make more SEALED now, not even its team. Whoever shows otherwise takes the money. The 40 XLM in the meter belong to somebody who has just bought some, with a [warranty] of one minute.',
+        'Nobody can make more SEALED now, not even its team. Whoever shows otherwise takes the money. Meanwhile a test buyer has bought some, with a [warranty] of one minute. 40 XLM of that price wait in the meter.',
       proofs: [
         ['The new lock', links.swap],
         ['The money', links.pot],
@@ -800,7 +800,7 @@ function broken(door: Door): Told | undefined {
     : 'This lock does not close the offers of the team.';
   return {
     happened: `${who} That should have been impossible.`,
-    means: `${why} Even the [smallest piece|unit] too many breaks the promise. The [contract] saw it and paid the 100 XLM. Nobody had to judge.`,
+    means: `${why} Even the [smallest piece|unit] too many breaks the promise. The [contract] saw it and paid the 100 XLM to you, the thief. Nobody had to judge.`,
     proofs: [
       ...(partner ? [['The piece, and the payout', link('partner')] as [string, string]] : []),
       ...(coin ? [['5,000 more', link('coin')] as [string, string]] : []),

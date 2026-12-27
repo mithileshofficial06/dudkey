@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import type { Page } from 'playwright-core';
 import lists from '../../data/lists.json' with { type: 'json' };
+import { PLAY } from '../../web/src/steps.ts';
 import { type Guest, KEYBOARD, LAPTOP, LIVE, PHONE, address, tooSmall, visit } from './guest.ts';
 
 /** Most of this is about words. Without 3D it takes a few seconds. */
@@ -34,7 +35,7 @@ async function breakIn(page: Page): Promise<void> {
     .locator('#slip-101')
     .getByLabel(/^Step 3/)
     .click();
-  await click(page, '101', 'Try them all');
+  await click(page, '101', PLAY);
   await told(page, '101');
 }
 
@@ -44,7 +45,7 @@ suite('a guest of the recorded run', { skip: LIVE }, () => {
       await checkIn(page);
       await breakIn(page);
       await click(page, '101', 'Get your money back');
-      await click(page, '101', 'Get 40 XLM back');
+      await click(page, '101', PLAY);
       assert.match(await told(page, '101'), /You did not buy any/);
     }));
 
@@ -56,7 +57,7 @@ suite('a guest of the recorded run', { skip: LIVE }, () => {
         .locator('#slip-101')
         .getByLabel(/^Step 2/)
         .click();
-      await click(page, '101', 'Pay 50 XLM');
+      await click(page, '101', PLAY);
       assert.match(await told(page, '101'), /The contract did not sell you any/);
     }));
 

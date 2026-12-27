@@ -5,7 +5,7 @@
  */
 
 import { $, away, el } from './parts.ts';
-import { STEPS, type Step, type StepId, numberOf, stepOf } from './steps.ts';
+import { PLAY, STEPS, type Step, type StepId, numberOf, stepOf } from './steps.ts';
 import { STOPS, type Stop } from './walk.ts';
 import { rich } from './words.ts';
 
@@ -113,6 +113,11 @@ export class Guide {
     this.draw();
   }
 
+  /** Whoever looks at a token of the real network looks at it now, also in a recorded run. */
+  #isPlayed({ id }: Step): boolean {
+    return this.#day !== undefined && id !== 'look';
+  }
+
   isDone(id: StepId): boolean {
     return this.#finished.has(id);
   }
@@ -213,6 +218,10 @@ export class Guide {
     const state = this.#states.get(step.id)!;
     const had = slip.contains(document.activeElement);
     const paper = el('div', { className: 'paper', tabIndex: -1 });
+    if (this.#isPlayed(step)) {
+      const words = `A recording of ${this.#day}. Nothing is sent.`;
+      paper.append(el('p', { className: 'taped' }, words));
+    }
     paper.append(this.#head(step), this.#body(step, state), this.#foot(step, state));
     slip.replaceChildren(this.#stubs(stop, step), paper);
     slip.dataset.phase = state.phase;
@@ -258,12 +267,8 @@ export class Guide {
   }
 
   #head({ id, role }: Step): HTMLElement {
-    // Whoever looks at a token of the real network looks at it now.
-    const where =
-      this.#day && id !== 'look'
-        ? el('span', { className: 'then' }, `Recorded on ${this.#day}`)
-        : el('span', {}, `Step ${numberOf(id)} of ${STEPS.length}`);
-    return el('p', { className: 'head' }, el('span', {}, role), where);
+    const where = `Step ${numberOf(id)} of ${STEPS.length}`;
+    return el('p', { className: 'head' }, el('span', {}, role), el('span', {}, where));
   }
 
   #body(step: Step, state: State): HTMLElement {
@@ -288,7 +293,8 @@ export class Guide {
         if (parts.length > 0) {
           doing.lastElementChild!.append(el('ol', { className: 'ticks' }, ...parts));
         }
-        return rows(doing, row('Waiting', wait));
+        // Nobody waits for something that has happened already.
+        return this.#isPlayed(step) ? rows(doing) : rows(doing, row('Waiting', wait));
       }
       case 'after': {
         const { happened, means, proofs = [], hint } = state.told;
@@ -321,12 +327,15 @@ export class Guide {
           const words = soon ? `Step ${numberOf(first.id)} is still going on` : step.before!;
           button([words, () => this.open(first.id)], true);
         } else if (!this.#tools.has(step.id)) {
-          button([step.button, () => this.#acts.get(step.id)?.()]);
-          takes();
+          const played = this.#isPlayed(step);
+          button([played ? PLAY : step.button, () => this.#acts.get(step.id)?.()]);
+          if (!played) takes();
         }
         break;
       case 'working':
-        if (state.ways.length === 0) foot.append(bar(state));
+        if (state.ways.length === 0) {
+          foot.append(bar(state, this.#isPlayed(step) ? 'Played faster than it was' : undefined));
+        }
         state.ways.forEach((way) => button(way, true));
         break;
       case 'after': {
@@ -369,13 +378,13 @@ function row(name: string, words: string): HTMLElement {
 const rows = (...some: HTMLElement[]) => el('dl', { className: 'rows' }, ...some);
 
 /** Fills up in about as many seconds as it takes, and never quite gets there. */
-function bar({ seconds, since }: Working): HTMLElement {
+function bar({ seconds, since }: Working, instead?: string): HTMLElement {
   const line = el('i', {});
   line.style.animationDuration = `${seconds * 1.7}s`;
   line.style.animationDelay = `${(since - performance.now()) / 1000}s`;
   const words = seconds < 10 ? 'A few seconds' : `About ${Math.round(seconds / 5) * 5} seconds`;
   const track = el('span', { className: 'bar', ariaHidden: 'true' }, line);
-  return el('div', { className: 'takes long' }, track, words);
+  return el('div', { className: 'takes long' }, track, instead ?? words);
 }
 
 /** Puts the numbers of the last count into a sentence. They stand on the billboard. */

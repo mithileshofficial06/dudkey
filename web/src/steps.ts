@@ -101,7 +101,7 @@ export const STEPS: Step[] = [
     role: 'You play the thief again',
     see: 'The same five things, and a copy of the last key. The 100 XLM lie in the window.',
     act: 'Try them all.',
-    why: 'If one works, the money is yours. Somebody has just bought SEALED with a warranty of one minute, and would get 40 XLM back.',
+    why: 'If one works, the money is yours. A test buyer has just bought SEALED with a warranty of one minute, and would get 40 XLM back.',
     button: 'Try them all',
     takes: 'about half a minute',
     after: 'seal',
@@ -121,6 +121,9 @@ export const STEPS: Step[] = [
     next: 'Out to the road',
   },
 ];
+
+/** What the button says while a recorded run is shown. Nobody pays anything then. */
+export const PLAY = 'Show this step';
 
 export const stepOf = (id: StepId): Step => STEPS.find((step) => step.id === id)!;
 export const numberOf = (id: StepId): number => STEPS.findIndex((step) => step.id === id) + 1;

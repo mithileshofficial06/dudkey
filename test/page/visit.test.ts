@@ -21,9 +21,10 @@ import { supplyOf } from '../../src/find.ts';
 import { Net, TESTNET } from '../../src/network.ts';
 import { SUPPLY } from '../../src/rooms.ts';
 import { storyOf } from '../../src/story.ts';
+import { dayOf } from '../../src/time.ts';
 import { parseToken } from '../../src/token.ts';
 import { readSale } from '../../src/warranty.ts';
-import { STEPS, type StepId } from '../../web/src/steps.ts';
+import { PLAY, STEPS, type StepId } from '../../web/src/steps.ts';
 import {
   type Guest,
   KEYBOARD,
@@ -57,11 +58,13 @@ async function walk(page: Page, guest: Guest): Promise<string[]> {
     const says = async () => (await slip.innerText()).replace(/\s+/g, ' ');
     const over = page.locator(`#slip-${stop}:is([data-phase="after"], [data-phase="failed"])`);
     await slip.locator('.stub.now', { hasText: title }).waitFor();
+    // Nobody pays or breaks in while a recorded run is shown, so its buttons do not say so.
+    const label = LIVE || id === 'check-in' ? button : PLAY;
     await press(
       page,
       guest,
       id === 'look' ? '#look' : `#slip-${stop}`,
-      id === 'look' ? 'NLT' : button,
+      id === 'look' ? 'NLT' : label,
     );
     await over.waitFor();
     if (!LIVE && id === 'check-in') {
@@ -76,7 +79,9 @@ async function walk(page: Page, guest: Guest): Promise<string[]> {
       break;
     }
     assert.match(await says(), SAYS[id]);
-    if (!LIVE) assert.match(await says(), new RegExp(`Recorded on ${day(run.ranAt)}`, 'i'));
+    if (!LIVE) assert.ok((await says()).includes(BAND));
+    // The time comes from the sale of that day, and not from what the page would do now.
+    if (!LIVE && id === 'buy') assert.match(await says(), /40 wait with a contract for 10 minutes/);
     const links = await linksIn(page, `#slip-${stop}`);
     // The last step only reads. It shows the page of the token instead of a transaction.
     if (id !== 'look') assert.notEqual(links.length, 0, `"${title}" has no proof`);
@@ -85,6 +90,9 @@ async function walk(page: Page, guest: Guest): Promise<string[]> {
   }
   return proofs;
 }
+
+/** What the slips say about a run that is not now. */
+const BAND = `A recording of ${dayOf(run.ranAt)}. Nothing is sent.`;
 
 const linksIn = (page: Page, place: string) =>
   page
@@ -102,14 +110,6 @@ const useOurs = (page: Page) =>
 
 /** The transaction that a receipt is about. */
 const hashIn = (link: string) => link.split('?').at(-1)!;
-
-const day = (time: string) =>
-  new Date(time).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 
 suite('a visit while no network answers', { skip: LIVE }, () => {
   const { steps, attacks, warranty } = run;
@@ -161,7 +161,7 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
         await press(page, guest, '#register', 'Walk through that run');
         await page.locator('#slip-office[data-phase="after"]').waitFor();
         const slip = await page.locator('#slip-office').innerText();
-        assert.match(slip, new RegExp(`Recorded on ${day(run.ranAt)}`, 'i'));
+        assert.ok(slip.includes(BAND), slip);
         await press(page, guest, '#slip-office', 'Do it live instead');
         await page.locator('#slip-office[data-phase="before"]').waitFor();
       }));
@@ -183,6 +183,21 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
       await page.goto(new URL('example/', address).href);
       await page.locator('#step').getByText('Send it to a person').waitFor();
       assert.match(await page.locator('#why').innerText(), /neither a yes nor a no/);
+    }));
+
+  test('is asked for what was chosen when somebody comes back to that desk', () =>
+    visit('back at the desk', LAPTOP, async (page) => {
+      await useOurs(page);
+      const cut = page.getByLabel('Cut the line');
+      const said = page.locator('#seen').getByText('This is the switch above');
+      await page.goto(new URL('example/', address).href);
+      await cut.check();
+      await said.waitFor();
+      await page.goto(address);
+      await page.goBack();
+      // The browser puts the choice back, but only once the script of the desk has run.
+      assert.ok(await cut.isChecked());
+      await said.waitFor();
     }));
 
   test('does not guess about a sale', () =>

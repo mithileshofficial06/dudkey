@@ -119,8 +119,10 @@ main {
     rgb(194 74 48 / 0.45) calc(var(--margin) - 1px) var(--margin),
     transparent var(--margin)
   );
+  /* The lines begin below the head. */
+  --head: 2.24em;
   background:
-    var(--lines) 0 2.24em no-repeat,
+    var(--lines) 0 var(--head) no-repeat,
     linear-gradient(176deg, #f5eacf, var(--paper) 45%, #eadbb8);
   /* Torn off its block along the holes. */
   mask:
@@ -198,8 +200,16 @@ main {
   font-size: 0.82em;
   color: #5b5140;
 }
-.then {
-  color: var(--coral-ink);
+/* A recording must not look as if it happened now. The band goes from edge to edge. */
+.paper:has(> .taped) {
+  --head: 3.92em;
+}
+.taped {
+  margin: -0.7em calc(-1 * var(--side)) 0.55em;
+  padding: 0.38em 1em 0.34em calc(1.5em + var(--side));
+  background: var(--coral-ink);
+  color: var(--cream);
+  font-size: 0.88em;
 }
 .rows .row {
   display: grid;
