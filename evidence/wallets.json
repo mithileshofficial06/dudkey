@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-27T04:00:56.632Z",
+  "readAt": "2026-12-27T12:16:31.695Z",
   "signed": [
     {
       "what": "lock",
@@ -72,6 +72,14 @@
       "time": "2026-12-26T17:57:20Z",
       "ok": true,
       "transaction": "2425977dadbac95df212c83e61113b32b31178867857f41b8097b2658c1f8346"
+    },
+    {
+      "what": "claim",
+      "token": "FORGOT:GBFZGH6UQEY5DTIZQBWKMCFBHIKGLA47KEMRQNCPECSQ24KBAQ4J427I",
+      "by": "GAQG2GPINEPJXD4RMOXCWX6JFCIMHYPNG7VSS2KEPFLOMLO3PVT24BA5",
+      "time": "2026-12-27T10:59:25Z",
+      "ok": true,
+      "transaction": "a421eb7efaf540480d4509f366257fa4941fae260b82a79502b566f9a13e2db9"
     }
   ]
 }

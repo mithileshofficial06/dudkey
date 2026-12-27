@@ -1,5 +1,5 @@
 {
-  "readAt": "2026-12-27T06:09:02.190Z",
+  "readAt": "2026-12-27T12:18:35.898Z",
   "receipts": [
     {
       "version": 1,
@@ -3270,6 +3270,42 @@
       },
       "token": "OPENED:GDIVPBQLXSLS6OF7UXKGYUZZF23ILZILYI3PD4THCZKXXCFZQEQCWWCH",
       "pot": 5
+    },
+    {
+      "version": 1,
+      "network": "testnet",
+      "transaction": "a421eb7efaf540480d4509f366257fa4941fae260b82a79502b566f9a13e2db9",
+      "ledger": 6469101,
+      "time": "2026-12-27T10:59:25Z",
+      "ok": true,
+      "fee": {
+        "xlm": "0.0344383",
+        "payer": "GAQG2GPINEPJXD4RMOXCWX6JFCIMHYPNG7VSS2KEPFLOMLO3PVT24BA5"
+      },
+      "operations": [
+        "invoke_host_function"
+      ],
+      "moves": [
+        {
+          "amount": "0.0000001",
+          "asset": "FORGOT:GBFZGH6UQEY5DTIZQBWKMCFBHIKGLA47KEMRQNCPECSQ24KBAQ4J427I",
+          "to": "GAGC5ULWVUJJX6637ECJMYA6D54V5E5H5KUUFLTU5TF4NJGJWKYNG3MX"
+        },
+        {
+          "amount": "100",
+          "asset": "XLM",
+          "from": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
+          "to": "GAQG2GPINEPJXD4RMOXCWX6JFCIMHYPNG7VSS2KEPFLOMLO3PVT24BA5"
+        }
+      ],
+      "contract": {
+        "address": "CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA",
+        "call": "claim",
+        "kind": "pot"
+      },
+      "token": "FORGOT:GBFZGH6UQEY5DTIZQBWKMCFBHIKGLA47KEMRQNCPECSQ24KBAQ4J427I",
+      "pot": 0,
+      "proof": "allowance"
     }
   ]
 }

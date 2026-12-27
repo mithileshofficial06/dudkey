@@ -334,7 +334,7 @@ suite('the run on testnet', () => {
       'SEALED: the promise held, so the seller gets the other 40 XLM',
       'the proof for four sales',
       ...[2, 9, 12, 6].map((minutes) => `the sale with ${minutes} minutes`),
-      ...['lock', 'lock', 'open', 'open', 'open', 'buy', 'buy', 'offer', 'withdraw'].map(
+      ...['lock', 'lock', 'open', 'open', 'open', 'buy', 'buy', 'offer', 'withdraw', 'claim'].map(
         (what) => `${what}, by hand`,
       ),
     ]);
@@ -344,8 +344,8 @@ suite('the run on testnet', () => {
   test('leaves out nothing that our two wallets have signed by hand', () => {
     const { signed } = wallets;
     assert.ok(signed.every(({ transaction }) => readme.includes(`testnet/tx/${transaction}`)));
-    assert.ok(signed.every(({ ok }) => ok) && signed.length === 9);
-    for (const claim of ['wallets of our own', 'All nine transactions went through'])
+    assert.ok(signed.every(({ ok }) => ok) && signed.length === 10);
+    for (const claim of ['wallets of our own', 'All ten transactions went through'])
       assert.ok(readme.includes(claim));
   });
 
