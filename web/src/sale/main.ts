@@ -91,12 +91,12 @@ interface Deal {
   /** The one that the warranty relies on. */
   pot: Pot;
   story: Promise<Chapter[]>;
-  /** What a buyer should hear first, because this is not what they had read before. */
+  /** What somebody should hear first, because this is not what they had read before. */
   news?: string;
 }
 
 function tell(deal: Deal): void {
-  const { sale, token, report, pot, story } = deal;
+  const { sale, token, report, pot, story, news } = deal;
   const stand = standOf(sale, pot, report.time);
   const kept = `${pretty(sale.kept)} XLM`;
   const headline: Record<Stand, string> = {
@@ -111,8 +111,9 @@ function tell(deal: Deal): void {
   show({ ajar: taken || report.ways.length > 0, money: pot.state === 'open', neon: neon(taken) });
   rewrite(
     register,
+    ...(stand !== 'for sale' && news ? [row('Too late', lead(news))] : []),
     ...(stand === 'for sale' ? [] : [standRow(deal, stand)]),
-    dealRow(sale, token),
+    dealRow(sale, token, stand),
     ...(stand === 'for sale' ? [buyRow(deal)] : []),
     potRow(deal),
     tokenRow(net, report),
@@ -145,9 +146,23 @@ async function lookAgain({ number, sale, pot }: Deal): Promise<void> {
 
 // ---- The terms ----
 
-function dealRow(sale: Sale, token: Asset): HTMLElement {
+/** What becomes of the part that stays back. As long as nobody knows how it stands, the terms. */
+function restOf({ time, until }: Sale, stand?: Stand): string {
+  switch (stand) {
+    case 'waiting':
+      return `wait until ${momentAt(until)}`;
+    case 'broken':
+      return 'waited, and belong to the buyer';
+    case 'over':
+      return `waited for ${timeInWords(time)}, and belong to the seller`;
+    default:
+      return `wait for ${timeInWords(time)}`;
+  }
+}
+
+function dealRow(sale: Sale, token: Asset, stand?: Stand): HTMLElement {
   const code = called(token);
-  const { units, price, kept, time, seller, buyer } = sale;
+  const { units, price, kept, seller, buyer } = sale;
   const now = price - kept;
   const who = buyer ? 'The buyer' : 'You';
   const seen = away(net.link('account', seller), seller);
@@ -168,7 +183,7 @@ function dealRow(sale: Sale, token: Asset): HTMLElement {
             },
           ]
         : []),
-      { xlm: kept, words: `wait for ${timeInWords(time)}`, kind: 'stays' },
+      { xlm: kept, words: restOf(sale, stand), kind: 'stays' },
     ]),
     el(
       'p',
@@ -224,6 +239,8 @@ function judged({ sale, report, pot }: Deal) {
   return { most, flaw: judgeAll(report, { time: sale.time, most })[sale.pot]!.flaw };
 }
 
+const FASTER = 'Somebody else was faster and has bought these. You have paid nothing.';
+
 /** What a buyer agrees to. If any of it changes, they have to read it again. */
 function facts(deal: Deal): string {
   const { sale, report, pot } = deal;
@@ -255,9 +272,10 @@ function buyRow(deal: Deal): HTMLElement {
   const buy = async (find: () => Promise<Party>) => {
     const free = hold(byWallet, byTap);
     said.textContent = 'One moment.';
+    let buyer: Party | undefined;
     try {
       if (against.length > 0 && !known.checked) throw new Error('Tick the box first');
-      const buyer = await find();
+      buyer = await find();
       // The page may have been open for hours.
       const [now, again] = await Promise.all([readSale(net, number), inspect(net, token)]);
       if (!now) throw new Error('The seller has taken it back');
@@ -271,6 +289,11 @@ function buyRow(deal: Deal): HTMLElement {
       mine.add(buyer.address);
       await open(number);
     } catch (error) {
+      // An answer that got lost can mean that this visitor has bought them, so that one stays.
+      const isOut = 'hash' in (error as Error);
+      const now = isOut ? undefined : await readSale(net, number).catch(() => undefined);
+      if (now?.buyer && now.buyer !== buyer?.address)
+        return tell({ ...deal, sale: now, news: FASTER });
       said.replaceChildren(...trouble(error, 'Nothing was paid.'));
       free();
     }

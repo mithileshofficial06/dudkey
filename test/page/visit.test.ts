@@ -405,9 +405,17 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       await other.locator('#headline').getByText('40 XLM wait.').waitFor();
       // The button is gone. A keyboard goes on at what has become of it.
       assert.equal(await other.evaluate(() => document.activeElement?.id), 'headline');
-      // This page still offers it. Whoever takes that offer must hear that it is gone.
+      // This page still offers it. Whoever takes that offer must hear that it is gone, and then
+      // there must be nothing left to press.
       await buy(page);
-      await page.getByText('Somebody has bought it already. Nothing was paid.').waitFor();
+      await page
+        .getByText('Somebody else was faster and has bought these. You have paid nothing.')
+        .waitFor();
+      assert.equal(await page.getByRole('button', { name: /^Buy with/ }).count(), 0);
+      await page
+        .getByText(/^40 XLM wait until .* UTC\.$/)
+        .first()
+        .waitFor();
       // The page of the token can sell some more, although it was busy when it went to the sale.
       await page.evaluate(() => setTimeout(() => history.back()));
       await headline.getByText('We found no key to TRYME').waitFor();
