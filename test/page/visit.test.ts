@@ -364,7 +364,12 @@ suite('a visit on testnet', { skip: !LIVE }, () => {
       await page.getByLabel('Cut the line').check();
       await says('Send it to a person');
       await page.getByLabel('Cut the line').uncheck();
+      // Its promise was broken. Whether a way in is open to this day depends on the day: the old
+      // allowance ends after a while.
       await page.getByLabel('BYBOOK').check();
+      const won = 'Somebody has won the 100 XLM of pot 0 with a proof.';
+      await page.locator('#why').getByText(won).waitFor();
+      await page.getByLabel('OPENED').check();
       await says('Turn it down');
     }));
 

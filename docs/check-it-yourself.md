@@ -9,6 +9,9 @@ and no account, except where it says so.
 | **Recorded** | Happened on testnet on the day that the page names. The amounts come from the receipts of that day           |
 | **Made up**  | The people. We play the team, the buyers and the thief ourselves. The exchange in the example does not exist |
 
+Links to the ledger open the explorer stellar.expert. If it is down, take the second link on a receipt: that one leads
+to what the network itself says about the transaction.
+
 ## 1. Does it work?
 
 **Watch it first. Recorded, two and a half minutes.**
@@ -92,8 +95,9 @@ second on testnet.
 
 **A desk that lists tokens. Live, one minute.** Open
 [the example](https://mithileshofficial06.github.io/dudkey/example/). The same token gets another next step when
-you change the house rules, and yet another when you cut the line to the network. The page is not ours in
-the way that matters: it only uses the public `dudkey.js`.
+you change the house rules, and yet another when you cut the line to the network. A token whose promise
+was broken goes to a person, and one that is not locked is turned down. The page is not ours in the way
+that matters: it only uses the public `dudkey.js`.
 
 **A whole list. Live, one minute.** Open [the page for lists](https://mithileshofficial06.github.io/dudkey/list/)
 and press "Try it with four known ones". These are real tokens of mainnet. On 26 December 2026 three of them

@@ -71,7 +71,7 @@ suite('a listing desk that asks Dudkey', () => {
 
   test('asks for the tokens of the last recorded run, by their issuers', () => {
     const desk = readFileSync(new URL('../examples/listing-desk/desk.js', import.meta.url), 'utf8');
-    for (const name of ['SEALED', 'BYBOOK']) {
+    for (const name of ['SEALED', 'BYBOOK', 'OPENED']) {
       const token = run.tokens.find((one) => one.startsWith(`${name}:`))!;
       assert.ok(desk.includes(`'${token}'`), `desk.js has another ${name} than evidence/`);
     }
