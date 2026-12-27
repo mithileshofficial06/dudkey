@@ -269,6 +269,19 @@ suite('a new account', () => {
     assert.equal(sent.callCount(), 2);
   });
 
+  test('is asked for again if the tap does not say a word', async (t) => {
+    const { net, sent } = tap(t, [{ status: SUCCESS, ledger: 100 }]);
+    net.thirst = 20;
+    // The time limit alone does not keep a test running.
+    const awake = setInterval(() => {}, 5);
+    t.after(() => clearInterval(awake));
+    const silence = (_: unknown, { signal }: RequestInit) =>
+      new Promise((_, fail) => signal!.addEventListener('abort', () => fail(signal!.reason)));
+    sent.mockImplementationOnce(silence as () => Promise<Response>);
+    await net.fund(somebody);
+    assert.equal(sent.callCount(), 2);
+  });
+
   test('is not taken for granted if it never arrives', async (t) => {
     const { net, sent } = tap(t, [{ status: NOT_FOUND }]);
     await assert.rejects(net.fund(somebody), /^Error: Friendbot said 200, but sent nothing/);

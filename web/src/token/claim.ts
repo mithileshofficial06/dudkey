@@ -30,13 +30,18 @@ function take(job: Job, pot: Pot, number: number): HTMLElement {
   const code = token.getCode();
   const prize = `the ${pretty(pot.xlm)} XLM of pot ${number}`;
   const tooMany = report.supply > pot.most;
-  // What everybody can see needs no key. The wallet only says where the money goes.
+  // What everybody can see needs no key. The wallet only says where the money goes. But if it has
+  // a key of its own, that is the shorter proof, and it has to sign for that one.
   const seen = tooMany || report.ways.some(({ way }) => way === 'admin');
   const what = tooMany
     ? `There are more ${code} than this promise allows for`
     : `The contract of ${code} obeys somebody else`;
+  const signs =
+    tooMany && report.ways.length > 0
+      ? 'You sign nothing, or once if you have one of these keys.'
+      : 'You sign nothing.';
   const words = seen
-    ? `${what}, and everybody can see that. Whoever shows it first gets ${prize}. You sign nothing.`
+    ? `${what}, and everybody can see that. Whoever shows it first gets ${prize}. ${signs}`
     : `If you have one of these keys, show it to the contract and get ${prize}. You sign once.`;
   const name = seen ? 'Send it to my wallet' : 'Take it with my wallet';
   const done = `T${prize.slice(1)} are yours.`;

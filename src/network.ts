@@ -162,6 +162,8 @@ export class Net {
   patience = 8;
   /** Milliseconds of silence after which the next server gets the same question. */
   hurry = 4000;
+  /** Milliseconds that the testnet's tap may take. Now and then it says nothing for minutes. */
+  thirst = 20_000;
   /** How many servers have refused to answer so far. */
   #turn = 0;
   /**
@@ -306,7 +308,8 @@ export class Net {
     if (!this.network.friendbot) throw new Error(`${this.network.name} has no free XLM`);
     for (let attempt = 1; ; attempt++) {
       const url = `${this.network.friendbot}?addr=${address}`;
-      const response = await fetch(url).catch(() => undefined);
+      const signal = AbortSignal.timeout(this.thirst);
+      const response = await fetch(url, { signal }).catch(() => undefined);
       if (response?.ok) {
         const { hash } = await response.json().catch(() => ({}));
         if (hash) await this.#arrival(hash);

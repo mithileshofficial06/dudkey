@@ -749,7 +749,6 @@ whether a test notices, and look for known bugs. Here is
 | [evidence](evidence)                                           | The last run that we kept, with a receipt for each transaction                                         |
 | [test](test)                                                   | Tests that need no network                                                                             |
 | [test/page](test/page/visit.test.ts)                           | The visitors that go through the page in a real browser, [one with a wallet](test/page/wallet.test.ts) |
-|                                                                |
 
 MIT licence. The typefaces are League Gothic and Routed Gothic, both under the SIL Open Font
 License. In the second one we have drawn the 0 and the 1 again, so that nobody takes them for an O
