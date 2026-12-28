@@ -381,7 +381,11 @@ export class Scenery {
     const { sign } = tag;
     tag.up = words !== undefined;
     sign.classList.toggle('alarm', alarm);
-    if (words === undefined) return;
+    if (words === undefined) {
+      // It fades. A program that reads the page would find the old words all the same.
+      setTimeout(() => tag.up || sign.replaceChildren(), 500);
+      return;
+    }
     change(sign, words);
     tag.wide = sign.offsetWidth;
   }
