@@ -633,6 +633,20 @@ has read them back from the network and checked the signatures, see
 | Put some up for sale, and take them back          |                                                                                                                                                                                                                                            | [17:30](https://stellar.expert/explorer/testnet/tx/d3be8af4f296cac221cab06a5719426ec618ed053dec2e52d75a368c04aba036), [17:57](https://stellar.expert/explorer/testnet/tx/2425977dadbac95df212c83e61113b32b31178867857f41b8097b2658c1f8346) |
 | Win a pot, with an allowance from before the lock | [10:59 on the next day](https://stellar.expert/explorer/testnet/tx/a421eb7efaf540480d4509f366257fa4941fae260b82a79502b566f9a13e2db9)                                                                                                       |                                                                                                                                                                                                                                            |
 
+### Tried by others
+
+Whoever tries it can [write down what they found](https://github.com/mithileshofficial06/dudkey/issues/new/choose), good or bad. Two people
+outside the team have done that so far, both on 28 December 2026:
+
+- [MariaSherlin-A](https://github.com/mithileshofficial06/dudkey/issues/5), a friend of the author, went through all seven steps, was not blocked
+  anywhere, and looked up a real token: "It is easy to try, with no wallet and no money, and you can look up
+  real tokens."
+- [jefrinmsa](https://github.com/mithileshofficial06/dudkey/issues/4) could not follow the film. It has no voice and shows too many details. We
+  have not changed that yet.
+
+[A third entry](https://github.com/mithileshofficial06/dudkey/issues/3) does not count: ChatGPT did that test for one of us, and it says so. All
+of this shows that the page can be used. It does not show that somebody needs it.
+
 ## Limits
 
 - A pot does not stop a thief. Whoever can make one unit can make a billion, and take the pot
