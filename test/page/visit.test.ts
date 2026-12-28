@@ -32,6 +32,7 @@ import {
   LIVE,
   PHONE,
   address,
+  hiddenLimits,
   press,
   tooSmall,
   visit,
@@ -133,6 +134,14 @@ suite('a visit while no network answers', { skip: LIVE }, () => {
         for (const link of [...proofs, ...(await linksIn(page, '#register'))]) {
           assert.ok(known.has(hashIn(link)), `${link} is not in evidence/`);
         }
+        if (guest !== LAPTOP) return;
+        // The last slip has the most to say now, and what to know first is still in sight on a low window.
+        await page.setViewportSize({ width: 1366, height: 600 });
+        await page.locator('.plan [data-go="road"]').click();
+        await isAt(page, 'road');
+        await page.waitForTimeout(1_000);
+        assert.equal(await page.locator('#proved .row.open').count(), 1);
+        assert.equal(await hiddenLimits(page), 0);
       }),
     );
   }

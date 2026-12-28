@@ -74,6 +74,8 @@ export class Guide {
   readonly #acts = new Map<StepId, () => void>();
   /** Things that belong into the row "You do", such as a field. */
   readonly #tools = new Map<StepId, HTMLElement>();
+  /** Other words for a step, where what somebody did before makes its own ones wrong. */
+  readonly #instead = new Map<StepId, Partial<Step>>();
   readonly #go: (stop: Stop) => void;
   readonly #live = el('p', { className: 'heard', ariaLive: 'polite' });
   /** Set if everything on the slips happened on another day. */
@@ -99,6 +101,11 @@ export class Guide {
   on(id: StepId, act: () => void, tool?: HTMLElement): void {
     this.#acts.set(id, act);
     if (tool) this.#tools.set(id, tool);
+  }
+
+  /** The words of a step from its next slip on. Without `words` it has its own again. */
+  reword(id: StepId, words: Partial<Step> = {}): void {
+    this.#instead.set(id, words);
   }
 
   /** Writes all slips again. */
@@ -219,8 +226,7 @@ export class Guide {
     const had = slip.contains(document.activeElement);
     const paper = el('div', { className: 'paper', tabIndex: -1 });
     if (this.#isPlayed(step)) {
-      const words = `A recording of ${this.#day}. Nothing is sent.`;
-      paper.append(el('p', { className: 'taped' }, words));
+      paper.append(taped(this.#day!));
     }
     paper.append(this.#head(step), this.#body(step, state), this.#foot(step, state));
     slip.replaceChildren(this.#stubs(stop, step), paper);
@@ -266,6 +272,11 @@ export class Guide {
     return el('ol', { className: 'stubs' }, ...stubs);
   }
 
+  /** A step with the words that are true for this visitor. */
+  #words(step: Step): Step {
+    return { ...step, ...this.#instead.get(step.id) };
+  }
+
   #head({ id, role }: Step): HTMLElement {
     const where = `Step ${numberOf(id)} of ${STEPS.length}`;
     return el('p', { className: 'head' }, el('span', {}, role), el('span', {}, where));
@@ -274,10 +285,11 @@ export class Guide {
   #body(step: Step, state: State): HTMLElement {
     switch (state.phase) {
       case 'before': {
-        const act = row('You do', step.act);
+        const { see, act: does, why } = this.#words(step);
+        const act = row('You do', does);
         const tool = this.#tools.get(step.id);
         if (tool) act.lastElementChild!.append(tool);
-        const all = [row('You see', step.see), act, row('Why', counted(step.why))];
+        const all = [row('You see', see), act, row('Why', counted(why))];
         const news = this.note && step.id !== 'look' && !this.isDone('check-in');
         return rows(...(news ? [row('News', this.note!)] : []), ...all);
       }
@@ -312,6 +324,7 @@ export class Guide {
 
   #foot(step: Step, state: State): HTMLElement {
     const foot = el('div', { className: 'foot' });
+    const words = this.#words(step);
     const button = ([words, act]: Way, quiet = false) => {
       const one = el('button', { className: 'arrow', type: 'button' }, words);
       if (quiet) one.classList.add('quiet');
@@ -324,11 +337,11 @@ export class Guide {
         if (step.after && !this.isDone(step.after)) {
           const first = stepOf(step.after);
           const soon = this.phase(first.id) === 'working';
-          const words = soon ? `Step ${numberOf(first.id)} is still going on` : step.before!;
-          button([words, () => this.open(first.id)], true);
+          const why = soon ? `Step ${numberOf(first.id)} is still going on` : step.before!;
+          button([why, () => this.open(first.id)], true);
         } else if (!this.#tools.has(step.id)) {
           const played = this.#isPlayed(step);
-          button([played ? PLAY : step.button, () => this.#acts.get(step.id)?.()]);
+          button([played ? PLAY : words.button, () => this.#acts.get(step.id)?.()]);
           if (!played) takes();
         }
         break;
@@ -340,7 +353,7 @@ export class Guide {
         break;
       case 'after': {
         const { go, other } = state.told;
-        button(go ?? [step.next, () => this.#next(step)]);
+        button(go ?? [words.next, () => this.#next(step)]);
         if (other) {
           const plain = el('button', { className: 'plain', type: 'button' }, other[0]);
           plain.onclick = other[1];
@@ -370,6 +383,10 @@ export class Guide {
     $('.plan').ariaLabel = `Floor plan. ${this.#finished.size} of ${STEPS.length} steps are done`;
   }
 }
+
+/** A band across a slip that tells of another day. */
+export const taped = (day: string) =>
+  el('p', { className: 'taped' }, `A recording of ${day}. Nothing is sent.`);
 
 function row(name: string, words: string): HTMLElement {
   return el('div', { className: 'row' }, el('dt', {}, name), el('dd', {}, ...rich(words)));

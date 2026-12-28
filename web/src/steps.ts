@@ -43,7 +43,7 @@ export const STEPS: Step[] = [
     stop: '101',
     title: 'Buy some',
     role: 'You play a buyer',
-    see: 'Room 101 is BYBOOK. Its team promises that there will never be more than a million, and 100 [XLM] in the window say so too.',
+    see: 'Room 101 stands for the token BYBOOK. Its team promises that there will never be more than a million, and 100 [XLM] in the window say so too.',
     act: 'Buy 10,000 BYBOOK for 50 XLM, with a [warranty]. The money is on the house.',
     why: 'If more can be made, yours are worth less. So 40 of your 50 XLM wait in the meter by the door. They come back if the promise breaks.',
     button: 'Pay 50 XLM',
@@ -85,7 +85,7 @@ export const STEPS: Step[] = [
     stop: '102',
     title: 'Seal it',
     role: 'You play the team',
-    see: 'Room 102 is SEALED. The same five things are out there, and it is still open.',
+    see: 'Room 102 stands for your other token. It is called SEALED, but nobody has sealed it yet: the same five things are out there.',
     act: 'Call the locksmith. Dudkey changes the lock, clears out what is left, puts 100 XLM in the window and melts the last key.',
     why: 'Keys may have been copied. So the lock changes first, and from then on nothing old can come back.',
     button: 'Call the locksmith',
@@ -121,6 +121,16 @@ export const STEPS: Step[] = [
     next: 'Out to the road',
   },
 ];
+
+/** Whoever has bought nothing in 101 hears what a buyer gets. Nothing in the meter is theirs. */
+export const BOUGHT_NONE = {
+  'break-in': { next: 'What a buyer gets now' },
+  'money-back': {
+    see: 'The window is empty, so the promise is broken. You bought none, so nothing in the meter is yours.',
+    act: 'Ask the [contract] all the same, and hear what a buyer gets.',
+    button: 'Ask the contract',
+  },
+} satisfies Partial<Record<StepId, Partial<Step>>>;
 
 /** What the button says while a recorded run is shown. Nobody pays anything then. */
 export const PLAY = 'Show this step';

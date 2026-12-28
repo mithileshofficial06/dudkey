@@ -8,12 +8,12 @@ import type { Report } from '../../src/report.ts';
 import { capital, shorten } from '../../src/shorten.ts';
 import { whoCan } from '../../src/signers.ts';
 import { timeInWords } from '../../src/time.ts';
-import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work } from './guide.ts';
+import { Guide, NEXT_PAGE, type Told, type Way as Choice, type Work, taped } from './guide.ts';
 import { $, away, el, line } from './parts.ts';
 import { motelAt } from './places.ts';
 import type { Look } from './scene/props.ts';
 import type { Scenery } from './scenery.ts';
-import type { StepId } from './steps.ts';
+import { BOUGHT_NONE, type StepId } from './steps.ts';
 import {
   CHECK_IN,
   type Entry,
@@ -316,7 +316,16 @@ export class Story {
     this.#visit = visit;
     this.#guide.reset('check-in');
     this.#guide.replay(visit.day);
+    this.#tape(visit.day);
     await this.#checkIn();
+  }
+
+  /** What happened on that day is not what the visitor has proved, so the last slip says whose it is. */
+  #tape(day: string): void {
+    $('#slip-road .taped')?.remove();
+    $('#slip-road .paper').prepend(taped(day));
+    $('#proved-title').textContent = 'What this recording shows';
+    $('#whose').textContent = 'The transactions of that run';
   }
 
   #open(lock: string | undefined): void {
@@ -366,6 +375,9 @@ export class Story {
     try {
       const { link, time, left } = await this.#visit!.buy();
       this.#warranty = timeInWords(time);
+      // Somebody may have broken in while the network was still at it.
+      this.#guide.reword('break-in');
+      this.#guide.reword('money-back');
       this.#scenery?.pay('101');
       void this.#scenery?.meter('101', left);
       this.#scenery?.tag('101 meter', '40 XLM wait');
@@ -425,7 +437,7 @@ export class Story {
         proofs: [['Your money back', link]],
         stamp: 'Paid back',
       });
-      this.#summary.set('Warranty', ['You got 40 of your 50 XLM back.', link]);
+      this.#summary.set('Warranty', ['The buyer got 40 of 50 XLM back.', link]);
       this.#conclude();
     } catch (error) {
       guide.fail('money-back', error, NOT_THE_LOCK, [['Try again', () => void this.#moneyBack()]]);
@@ -517,9 +529,14 @@ export class Story {
     if (room === '101') {
       const told = broken(door);
       if (told) {
+        // With a broken promise the contract sells none, so it stays like this.
+        if (!this.#warranty) {
+          guide.reword('break-in', BOUGHT_NONE['break-in']);
+          guide.reword('money-back', BOUGHT_NONE['money-back']);
+        }
         guide.done(step, told);
         this.#summary.set('101', [
-          'BYBOOK was locked the usual way. More was made all the same, and the pot paid 100 XLM for it.',
+          'The usual lock: more was made, and the pot paid 100 XLM for it.',
           told.proofs?.[0]?.[1],
         ]);
         this.#conclude();
@@ -544,7 +561,7 @@ export class Story {
       stamp: 'No way\u00a0in',
     };
     this.#summary.set('102', [
-      'SEALED was locked by Dudkey. Six tries, none worked, and the money is still there.',
+      'Dudkey’s lock: six tries, no way in.',
       outcomes.get('partner')?.link,
     ]);
     this.#conclude();
@@ -733,14 +750,14 @@ export class Story {
 
   // ---- The road ----
 
-  /** What the visitor has shown so far. */
+  /** What has been shown so far, by the visitor or by the recorded run. */
   #conclude(): void {
     const place = $('#proved');
     const steps: [string, StepId, string][] = [
-      ['101', 'break-in', 'You have not broken in yet.'],
-      ['Warranty', 'money-back', 'You have not got any money back yet.'],
-      ['102', 'try-again', 'You have not tried the better lock yet.'],
-      ['103', 'look', 'You have not looked at a real token yet.'],
+      ['101', 'break-in', 'Nobody has broken in yet.'],
+      ['Warranty', 'money-back', 'No money back yet.'],
+      ['102', 'try-again', 'The new lock is still untried.'],
+      ['103', 'look', 'No real token looked up yet.'],
     ];
     const lines = steps.map(([name, id, missing]) => {
       const [words, proof] = this.#summary.get(name) ?? [];

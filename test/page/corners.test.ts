@@ -4,8 +4,18 @@ import assert from 'node:assert/strict';
 import { suite, test } from 'node:test';
 import type { Page } from 'playwright-core';
 import lists from '../../data/lists.json' with { type: 'json' };
-import { PLAY } from '../../web/src/steps.ts';
-import { type Guest, KEYBOARD, LAPTOP, LIVE, PHONE, address, tooSmall, visit } from './guest.ts';
+import { BOUGHT_NONE, PLAY } from '../../web/src/steps.ts';
+import {
+  type Guest,
+  KEYBOARD,
+  LAPTOP,
+  LIVE,
+  PHONE,
+  address,
+  hiddenLimits,
+  tooSmall,
+  visit,
+} from './guest.ts';
 
 /** Most of this is about words. Without 3D it takes a few seconds. */
 const READER: Guest = { ...KEYBOARD, by: 'mouse' };
@@ -44,9 +54,27 @@ suite('a guest of the recorded run', { skip: LIVE }, () => {
     visit('bought nothing', READER, async (page) => {
       await checkIn(page);
       await breakIn(page);
-      await click(page, '101', 'Get your money back');
+      await click(page, '101', BOUGHT_NONE['break-in'].next);
+      // Before the button too. Nothing in the meter is theirs, so nobody may say so.
+      const before = await page.locator('#slip-101 .rows').innerText();
+      assert.match(before, /You bought none/);
+      assert.doesNotMatch(before, /Your 40 XLM/);
       await click(page, '101', PLAY);
       assert.match(await told(page, '101'), /You did not buy any/);
+    }));
+
+  test('is told at the end that it was a recording, and not their own visit', () =>
+    visit('whose visit', READER, async (page) => {
+      const slip = page.locator('#slip-road');
+      assert.match(await slip.innerText(), /what you have just proved/i);
+      await checkIn(page);
+      await breakIn(page);
+      await walkTo(page, 'road');
+      const words = await slip.innerText();
+      assert.match(words, /A recording of \d+ \w+ \d{4}\. Nothing is sent\./);
+      assert.match(words, /what this recording shows/i);
+      assert.match(words, /The transactions of that run: \d+/);
+      assert.doesNotMatch(words, /your visit|you have/i);
     }));
 
   test('cannot buy any more once the promise is broken', () =>
@@ -132,6 +160,21 @@ suite('the last stop', { skip: LIVE }, () => {
         assert.ok(smallest >= 10, `letters of ${smallest} pixels`);
       }));
   }
+
+  // An old laptop, with the bars of its browser. The band of the recorded run takes the most room.
+  test('what to know first is in sight on a low window, and large enough to read', () =>
+    visit('low window', screen(1366, 600), async (page) => {
+      await checkIn(page);
+      const smallest = await page
+        .locator('#slip-office :is(dt, dd, .head span)')
+        .evaluateAll((all) =>
+          Math.min(...all.map((one) => parseFloat(getComputedStyle(one).fontSize))),
+        );
+      assert.ok(smallest >= 11, `letters of ${smallest} pixels`);
+      await walkTo(page, 'road');
+      await page.waitForTimeout(1000);
+      assert.equal(await hiddenLimits(page), 0);
+    }));
 });
 
 suite('the lists of wallets', { skip: LIVE }, () => {

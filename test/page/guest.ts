@@ -120,6 +120,13 @@ export async function visit(name: string, guest: Guest, stay: (page: Page) => Pr
   }
 }
 
+/** How many pixels of "What to know first" are behind the buttons of the last slip. */
+export async function hiddenLimits(page: Page): Promise<number> {
+  const foot = (await page.locator('#slip-road .foot').boundingBox())!;
+  const last = (await page.locator('.limits li').last().boundingBox())!;
+  return Math.max(0, Math.round(last.y + last.height - foot.y));
+}
+
 /** Smaller than this, and a finger hits the one beside it. Links in the middle of a text may be. */
 const FINGER = 24;
 
