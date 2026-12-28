@@ -5,7 +5,8 @@
 :root {
   --text: clamp(13px, min(0.55vw + 0.75vh + 4px, 2.15vh), 28px);
   /* The slip on the left, the keys on the right, and as much of the motel as possible. */
-  --slip-text: calc(var(--text) * 0.95);
+  /* A low window would make the words too small to read, and there the slips have room above. */
+  --slip-text: max(var(--text) * 0.95, min(14.5px, 2.42vh));
   --slip: min(calc(var(--slip-text) * 29.5), 40vw);
   --slip-high: calc(var(--slip-text) * 24.5);
   --rail: 26.5vh;
@@ -19,6 +20,15 @@
   --coral-ink: #a53a22;
   --deep: #1f5d5b;
   color-scheme: dark;
+}
+
+/* On the first slip they stay smaller, or it would cover the neon sign. */
+@media (min-aspect-ratio: 1/1) and (min-height: 481px) {
+  #stop-sign {
+    --slip-text: calc(var(--text) * 0.95);
+    --slip: min(calc(var(--slip-text) * 29.5), 40vw);
+    --slip-high: calc(var(--slip-text) * 24.5);
+  }
 }
 
 html {
@@ -83,7 +93,8 @@ main {
 /* ---- The slip of paper. It says what to do, always at the same place. ---- */
 
 .slip {
-  --margin: 6.6em;
+  /* The longest name of a row has to fit in, also where the names have their smallest size. */
+  --margin: max(6.6em, 101px);
   --side: 1.3em;
   --below: 1.05em;
   position: absolute;
@@ -92,7 +103,7 @@ main {
   width: var(--slip);
   min-height: var(--slip-high);
   /* It grows with a long answer, up to the floor plan. */
-  max-height: calc(100svh - var(--foot) - 5.4em);
+  max-height: calc(100svh - var(--foot) - var(--text) * 5.1);
   display: flex;
   flex-direction: column;
   color: var(--ink);
@@ -200,6 +211,14 @@ main {
   font-size: 0.82em;
   color: #5b5140;
 }
+/* Whose place the visitor takes. It changes from step to step, so nobody should miss it. */
+.head > span:first-child {
+  font:
+    400 1.6em / 0.85 'League Gothic',
+    sans-serif;
+  letter-spacing: 0.03em;
+  color: var(--coral-ink);
+}
 /* A recording must not look as if it happened now. The band goes from edge to edge. */
 .paper:has(> .taped) {
   --head: 3.92em;
@@ -211,6 +230,16 @@ main {
   color: var(--cream);
   font-size: 0.88em;
 }
+/* The last slip has the most to say. There the band is its head. */
+#slip-road .taped ~ .head {
+  display: none;
+}
+#slip-road .paper:has(> .taped) {
+  --head: 2.1em;
+}
+#slip-road .row {
+  padding: 0.34em 0;
+}
 .rows .row {
   display: grid;
   grid-template-columns: calc(var(--margin) - 1em) minmax(0, 1fr);
@@ -221,7 +250,7 @@ main {
   padding-top: 0.24em;
   text-align: right;
   font:
-    400 0.7em / 1.25 'Dudkey Engraved Wide',
+    400 max(0.7em, 11px) / 1.25 'Dudkey Engraved Wide',
     'Dudkey Engraved',
     sans-serif;
   text-transform: uppercase;

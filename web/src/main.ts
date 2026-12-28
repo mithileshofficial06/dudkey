@@ -122,15 +122,15 @@ async function run(scenery: Scenery): Promise<void> {
   const billboard = $('#billboard');
   const road = $('#stop-road');
   const limits = $('.sheet.limits');
-  const foot = $('#slip-road .foot');
+  const proved = $('#proved');
 
   const pace = new Pace();
   const fit = () => {
     // Words that are too small to read are no use. Then the board has room for one thing, and
-    // the other goes on the slip.
+    // the other goes on the slip, before all that somebody could do next.
     const few = SMALL_BOARD.matches;
     billboard.classList.toggle('few', few);
-    if (few) foot.before(limits);
+    if (few) proved.after(limits);
     else billboard.append(limits);
     scenery.resize(innerWidth, innerHeight, pace.ratio);
     walk.stay();

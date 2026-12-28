@@ -75,7 +75,8 @@ That is as good as such a promise gets. Two things are missing all the same:
 - **Nobody pays if it turns out wrong.** We could have missed something, and nobody finds a copied
   key by looking. In 2024 somebody used a minter key of GALA that had
   [not been used for about six months](https://halborn.com/blog/post/explained-the-gala-games-hack-may-2024),
-  and made 5 billion tokens.
+  and made 5 billion tokens. GALA had no lock that could fail, its minters were meant to make more. But
+  it shows how long nobody notices an old key.
 - **A contract cannot look.** An exchange or a lending pool on the ledger should know whether more
   can be made before it takes a token. None of the
   [202 functions that Stellar gives a contract](https://github.com/stellar/rs-soroban-env/blob/v30.0.1/soroban-env-common/env.json)
@@ -636,9 +637,10 @@ has read them back from the network and checked the signatures, see
 
 - A pot does not stop a thief. Whoever can make one unit can make a billion, and take the pot
   too. The pot makes them show it, in public.
-- A full pot is no proof. It says what a lie would cost, so it has to be
-  [large enough](#how-large-a-pot-has-to-be), and to grow with the token. A team can also win its own
-  pot. It gets its money back, and the pot says "broken" for good.
+- A full pot is no proof. It says what others can win, so it has to be
+  [large enough](#how-large-a-pot-has-to-be), and to grow with the token. It does not say what a lie
+  costs the team, because a team can also win its own pot. It gets its money back. But the pot says
+  "broken" for good, and whoever bought with a warranty can take back the part that was held.
 - A sealed token is not a good token. Anybody can make one with a well-known name. The badge says who
   made it. It warns if the name is XLM, and on mainnet also if it belongs to one of the 500 tokens that
   most accounts know. Nothing here says what a token is worth.
