@@ -80,10 +80,20 @@ suite('a whole list', { skip: !LIVE }, () => {
         kept.notes[name].supply = '1';
         localStorage.setItem('dudkey list', JSON.stringify(kept));
       }, SEALED);
+      const changed = register.getByText(/^(This has changed:|Nothing has changed\.)$/);
+      const news = register
+        .getByRole('listitem')
+        .filter({ hasText: /There are [\d,.]+ (more|fewer)\.$/ });
+      // There can be more or fewer USDC at any moment, and then the page has to say that too.
+      const ofSealed = news.filter({ hasNotText: 'USDC' });
       await page.reload();
-      await register.getByText(/^There are [\d,.]+ more\.$/).waitFor();
+      await changed.waitFor();
+      assert.match(await ofSealed.innerText(), /^SEALED\s+There are 999,999 more\.$/);
       await page.reload();
-      await register.getByText('Nothing has changed.').waitFor();
+      await changed.waitFor();
+      assert.equal(await ofSealed.count(), 0);
+      const quiet = (await changed.innerText()) === 'Nothing has changed.';
+      assert.equal(await news.count(), quiet ? 0 : 1);
 
       // Somebody sends another list. It does not take the place of this one.
       await page.goto(listAt(`?${USDC.replace(':', '-')}`));
