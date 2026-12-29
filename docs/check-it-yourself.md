@@ -140,18 +140,18 @@ and stops if the result is another one. That says that the code is right.
 [The daily demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml) says that testnet
 works today. They are two different things, so they are two runs.
 
-**One revision through all of it, from an empty folder.** On 27 December 2026 GitHub's computers took
-[`c0e4a76`](https://github.com/mithileshofficial06/dudkey/commit/c0e4a76), with Node 22.18.0, 24.22.3 and 26.13.1, and
+**One revision through all of it, from an empty folder.** On 29 December 2026 GitHub's computers took
+[`f3d0b55`](https://github.com/mithileshofficial06/dudkey/commit/f3d0b55), with Node 22.18.0, 24.22.3 and 26.13.1, and
 Rust 1.100.1. Both runs went through on the first try:
 
-| Run                                                                            | What went through                                                                                                                                                                 | How long  |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| [CI](https://github.com/mithileshofficial06/dudkey/actions/runs/52156950833)   | `npm ci`, `npm run check` and 385 tests on each of the three, 53 tests of the contracts, both contracts built and compared with testnet, 32 checks in a browser without a network | 8 minutes |
-| [Demo](https://github.com/mithileshofficial06/dudkey/actions/runs/52157294841) | `npm run demo`, and every transaction of it read back from the network. Then ten visits to the published page in fresh browsers, three of them with the stand-in for a wallet     | 7 minutes |
+| Run                                                                            | What went through                                                                                                                                                                 | How long   |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| [CI](https://github.com/mithileshofficial06/dudkey/actions/runs/52537728853)   | `npm ci`, `npm run check` and 387 tests on each of the three, 53 tests of the contracts, both contracts built and compared with testnet, 34 checks in a browser without a network | 10 minutes |
+| [Demo](https://github.com/mithileshofficial06/dudkey/actions/runs/52538265278) | `npm run demo`, and every transaction of it read back from the network. Then ten visits to the published page in fresh browsers, three of them with the stand-in for a wallet     | 8 minutes  |
 
 The transactions of that run are attached to it, and GitHub wants an account from whoever downloads
 them. Those of [the recorded run](../evidence/testnet-run.md) are open to everybody.
-[What has changed since `c0e4a76`](https://github.com/mithileshofficial06/dudkey/compare/c0e4a76...main).
+[What has changed since `f3d0b55`](https://github.com/mithileshofficial06/dudkey/compare/f3d0b55...main).
 
 ## 5. What is missing
 
