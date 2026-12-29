@@ -14,9 +14,10 @@ to what the network itself says about the transaction.
 
 ## 1. Does it work?
 
-**Watch it first. Recorded, two and a half minutes.**
-[The film](https://mithileshofficial06.github.io/dudkey/film.mp4) shows a visit that went to testnet on 26 December 2026.
-Where we had to wait it runs faster, and says how much. Then try the same yourself.
+**Watch it first. Recorded, 2 minutes 22 seconds.**
+[The film](https://mithileshofficial06.github.io/dudkey/film.mp4) tells the idea as a story first, and that part is animation. What
+is marked "THE REAL PAGE" was filmed on 26 December 2026 (UTC): two parts with real transactions on testnet, and one that
+reads mainnet. Waiting is shortened there. The narrator is a computer voice. Then try the same yourself.
 
 **Look at a payout. Recorded, ten seconds.** Open
 [who got paid](https://mithileshofficial06.github.io/dudkey/payout/). Three buyers had paid 150 XLM: 30 went

@@ -9,7 +9,7 @@ network.
 
 | Start here                                                                                                                                                                                                                                                                      |                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Watch the film](https://mithileshofficial06.github.io/dudkey/film.mp4), two and a half minutes                                                                                                                                                                                 | A visit from the first key to the last, live on testnet, with captions. Waiting is played faster                                                  |
+| [Watch the film](https://mithileshofficial06.github.io/dudkey/film.mp4), 2 minutes 22 seconds                                                                                                                                                                                   | The idea as a short story, then the real page on testnet and mainnet. Waiting is shortened there. With a narrator and captions                    |
 | [See who got paid](https://mithileshofficial06.github.io/dudkey/payout/), ten seconds                                                                                                                                                                                           | A recorded run. Three buyers got 120 of their 150 XLM back, and 100 went to whoever had the proof                                                 |
 | [Do it yourself](https://mithileshofficial06.github.io/dudkey/), five minutes                                                                                                                                                                                                   | Break into a token that was locked the usual way, then lock one for good. Live on testnet, no wallet                                              |
 | [Look up any token](https://mithileshofficial06.github.io/dudkey/token/)                                                                                                                                                                                                        | Who can still make more of it, on mainnet and testnet                                                                                             |
@@ -642,8 +642,8 @@ outside the team have done that so far, all on 28 December 2026:
 - [MariaSherlin-A](https://github.com/mithileshofficial06/dudkey/issues/5), a friend of the author, went through all seven steps, was not blocked
   anywhere, and looked up a real token: "It is easy to try, with no wallet and no money, and you can look up
   real tokens."
-- [jefrinmsa](https://github.com/mithileshofficial06/dudkey/issues/4) could not follow the film. It has no voice and shows too many details. We
-  have not changed that yet.
+- [jefrinmsa](https://github.com/mithileshofficial06/dudkey/issues/4) could not follow the film that was on the page then. Nobody spoke
+  in it, and it showed too many details. So there is another one now, which tells the idea first, with a narrator.
 - [nasa777-debug](https://github.com/mithileshofficial06/dudkey/issues/6) used Firefox, where nothing broke, and would use it. But asked what
   Dudkey does, they wrote about rooms with vacancies, as if it were a real motel. So the first
   sentence on the page now says that it is none, and what the rooms stand for.
@@ -785,3 +785,7 @@ whether a test notices, and look for known bugs. Here is
 MIT licence. The typefaces are League Gothic and Routed Gothic, both under the SIL Open Font
 License. In the second one we have drawn the 0 and the 1 again, so that nobody takes them for an O
 and an I.
+
+The animation, tune and noises of [the film](https://mithileshofficial06.github.io/dudkey/film.mp4) are our own. Its narrator is a computer voice,
+[Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0), and its bass and guitar are played with samples by
+Karoryfer (CC0).
