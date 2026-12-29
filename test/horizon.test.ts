@@ -73,6 +73,30 @@ suite('a 404 from Horizon', () => {
   });
 });
 
+suite('a line that is down', () => {
+  const dead = () => {
+    throw new TypeError('fetch failed');
+  };
+  /** It has begun to answer, and then nothing more comes. */
+  const cut = () => new Response('{"_embedded":{"rec', { headers: { 'latest-ledger': '5000000' } });
+
+  test('may come back within half a minute', async (t) => {
+    const asked = answers(t, dead, cut, dead, dead, cut, dead, dead, () => list({ id: '7' }));
+    const { value } = await pagesOf('https://horizon.example/offers').next();
+    assert.deepEqual(value, [{ id: '7' }]);
+    assert.equal(asked(), 8);
+  });
+
+  test('is never an answer', async (t) => {
+    for (const nothing of [dead, cut]) {
+      answers(t, nothing);
+      const asked = ifKnown('https://horizon.example/accounts/G');
+      await assert.rejects(asked, /^Error: The network gave no answer$/);
+      t.mock.restoreAll();
+    }
+  });
+});
+
 suite('a receipt', () => {
   const ask = async () => ({ status: 'NOT_FOUND' });
   const net = { network: TESTNET, ask } as unknown as Net;

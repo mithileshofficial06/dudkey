@@ -31,18 +31,24 @@ async function ask<T>(url: string, since: number, mayBeUnknown: boolean): Promis
   let refusals = 0;
   const deadline = Date.now() + 60_000;
   for (;;) {
-    const response = await fetch(url, { cache: 'no-store' }).catch(() => undefined);
+    let response = await fetch(url, { cache: 'no-store' }).catch(() => undefined);
     if (response?.ok) {
-      if (Number(response.headers.get('latest-ledger')) >= since) return response.json();
-      if (Date.now() > deadline) throw new Error('Horizon is too far behind the ledger');
-      await sleep(1500);
-      continue;
+      if (Number(response.headers.get('latest-ledger')) >= since) {
+        const answer = (await response.json().catch(() => undefined)) as T | undefined;
+        if (answer) return answer;
+        // The line broke in the middle of it, which is as good as no answer.
+        response = undefined;
+      } else {
+        if (Date.now() > deadline) throw new Error('Horizon is too far behind the ledger');
+        await sleep(1500);
+        continue;
+      }
     }
     const { status = 503 } = response ?? {};
     if (mayBeUnknown && status === 404 && (await isHorizons(response!))) return undefined;
-    // One of the machines behind the address may not know yet what the others know.
+    // Too busy, down for half a minute, or one of its machines does not know yet what the others know.
     const [tries, pause] =
-      status === 429 ? [6, 5000] : status >= 500 || status === 404 ? [4, 1000] : [0, 0];
+      status === 429 ? [6, 5000] : status >= 500 ? [8, 1000] : status === 404 ? [4, 1000] : [0, 0];
     if (++refusals >= tries) {
       throw new Error(response ? `Horizon said ${status}` : 'The network gave no answer');
     }
