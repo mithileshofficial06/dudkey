@@ -2,9 +2,10 @@
 
 **"No more of this token will ever be made." Says who?**
 
-With Dudkey a team can put money on that sentence. Whoever shows a contract that more can be made
-takes the money, and whoever has bought the token with a warranty gets most of the price back. Nobody
-has to judge anything: the contracts look and pay. It runs on Stellar's test network.
+With Dudkey the team behind a crypto token can put money on that sentence. Whoever shows a contract
+that more can be made takes the money, and whoever has bought the token with a warranty gets most of
+the price back. Nobody has to judge anything: the contracts look and pay. It runs on Stellar's test
+network.
 
 | Start here                                                                                                                                                                                                                                                                      |                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -635,16 +636,19 @@ has read them back from the network and checked the signatures, see
 
 ### Tried by others
 
-Whoever tries it can [write down what they found](https://github.com/mithileshofficial06/dudkey/issues/new/choose), good or bad. Two people
-outside the team have done that so far, both on 28 December 2026:
+Whoever tries it can [write down what they found](https://github.com/mithileshofficial06/dudkey/issues/new/choose), good or bad. Three people
+outside the team have done that so far, all on 28 December 2026:
 
 - [MariaSherlin-A](https://github.com/mithileshofficial06/dudkey/issues/5), a friend of the author, went through all seven steps, was not blocked
   anywhere, and looked up a real token: "It is easy to try, with no wallet and no money, and you can look up
   real tokens."
 - [jefrinmsa](https://github.com/mithileshofficial06/dudkey/issues/4) could not follow the film. It has no voice and shows too many details. We
   have not changed that yet.
+- [nasa777-debug](https://github.com/mithileshofficial06/dudkey/issues/6) used Firefox, where nothing broke, and would use it. But asked what
+  Dudkey does, they wrote about rooms with vacancies, as if it were a real motel. So the first
+  sentence on the page now says that it is none, and what the rooms stand for.
 
-[A third entry](https://github.com/mithileshofficial06/dudkey/issues/3) does not count: ChatGPT did that test for one of us, and it says so. All
+[One more entry](https://github.com/mithileshofficial06/dudkey/issues/3) does not count: ChatGPT did that test for one of us, and it says so. All
 of this shows that the page can be used. It does not show that somebody needs it.
 
 ## Limits
