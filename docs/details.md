@@ -102,7 +102,8 @@ also where each of them cannot tell.
 Stellar has [a standard file](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0001.md)
 in which a team can promise how many there will be. Nothing stands behind it. We compared these
 files with the ledger, for all tokens with a hundred holders or more. They name 4,520 websites,
-and 726 of these answered. 615 tokens of 309 issuers have such a promise, and of **303** there are more
+and 726 of these answered on 25 December 2026. The page shows the last weekly count, so its numbers
+can differ from these. 615 tokens of 309 issuers have such a promise, and of **303** there are more
 already. Only 76 issuers have made those, and most of the tokens borrow names like XRP and USDT.
 Their line looks like everybody else's.
 

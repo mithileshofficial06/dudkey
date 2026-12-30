@@ -128,6 +128,7 @@ wrong.
 | `npm run check`                          | Types and formatting                                                              | seconds                |
 | `cargo test --locked`                    | Both contracts                                                                    | minutes                |
 | `npm run build:web && npm run test:page` | Visitors in a real browser. With `LIVE=1` they go to testnet, three with a wallet | 6 minutes, or up to 16 |
+| `npm run verify`                         | Our 120 recorded receipts, compared with what the network says                    | seconds                |
 | `npm run demo`                           | Everything on testnet, with real transactions                                     | 5 minutes              |
 
 What testnet runs is what is in this repository. The demo reads the code of both contracts from the
@@ -141,18 +142,18 @@ and stops if the result is another one. That says that the code is right.
 [The daily demo](https://github.com/mithileshofficial06/dudkey/actions/workflows/demo.yml) says that testnet
 works today. They are two different things, so they are two runs.
 
-**One revision through all of it, from an empty folder.** On 29 December 2026 GitHub's computers took
-[`f3d0b55`](https://github.com/mithileshofficial06/dudkey/commit/f3d0b55), with Node 22.18.0, 24.22.3 and 26.13.1, and
+**One revision through all of it, from an empty folder.** In the night to 31 December 2026 GitHub's computers took
+[`654efe8`](https://github.com/mithileshofficial06/dudkey/commit/654efe8), with Node 22.18.0, 24.22.3 and 26.13.1, and
 Rust 1.100.1. Both runs went through on the first try:
 
-| Run                                                                            | What went through                                                                                                                                                                 | How long   |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| [CI](https://github.com/mithileshofficial06/dudkey/actions/runs/52537728853)   | `npm ci`, `npm run check` and 387 tests on each of the three, 53 tests of the contracts, both contracts built and compared with testnet, 34 checks in a browser without a network | 10 minutes |
-| [Demo](https://github.com/mithileshofficial06/dudkey/actions/runs/52538265278) | `npm run demo`, and every transaction of it read back from the network. Then ten visits to the published page in fresh browsers, three of them with the stand-in for a wallet     | 8 minutes  |
+| Run                                                                            | What went through                                                                                                                                                                 | How long                                       |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| [CI](https://github.com/mithileshofficial06/dudkey/actions/runs/52822907416)   | `npm ci`, `npm run check` and 390 tests on each of the three, 53 tests of the contracts, both contracts built and compared with testnet, 34 checks in a browser without a network | 12 minutes, after four hours in GitHub's queue |
+| [Demo](https://github.com/mithileshofficial06/dudkey/actions/runs/52864252231) | `npm run demo`, and every transaction of it read back from the network. Then ten visits to the published page in fresh browsers, three of them with the stand-in for a wallet     | 6 minutes                                      |
 
 The transactions of that run are attached to it, and GitHub wants an account from whoever downloads
 them. Those of [the recorded run](../evidence/testnet-run.md) are open to everybody.
-[What has changed since `f3d0b55`](https://github.com/mithileshofficial06/dudkey/compare/f3d0b55...main).
+[What has changed since `654efe8`](https://github.com/mithileshofficial06/dudkey/compare/654efe8...main).
 
 ## 5. What is missing
 
