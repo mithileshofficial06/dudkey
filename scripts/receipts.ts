@@ -1,10 +1,12 @@
 /**
  * Reads every transaction of the recorded run back from the network, those of the four sales with
- * one proof, and those that the README links to, and keeps what it says in evidence/receipts.json: who got how much from whom, in which
- * ledger. The pages show that, also when the test network has started from zero again. `--check` changes nothing. It compares the file with the network,
- * and fails if one of them says something else.
+ * one proof, and those that the README and docs/details.md link to. It keeps what it says in
+ * evidence/receipts.json: who got how much from whom, in which ledger. The pages show that, also
+ * when the test network has started from zero again. `npm run verify` is this with `--check`, which
+ * changes nothing. It compares the file with the network, and fails if one of them says something else.
  */
 
+import '../src/proxy.ts';
 import { readFile, writeFile } from 'node:fs/promises';
 import { Net, TESTNET } from '../src/network.ts';
 import { NoSuchTransaction, type Receipt, inWords, readReceipt } from '../src/receipt.ts';
@@ -29,9 +31,8 @@ interface Race {
 }
 const run: Run = JSON.parse(await read('evidence/testnet-run.json'));
 const race: Race = JSON.parse(await read('evidence/deadlines.json'));
-const linked = [
-  ...(await read('README.md')).matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g),
-];
+const told = (await read('README.md')) + (await read('docs/details.md'));
+const linked = [...told.matchAll(/(?:testnet\/tx\/|receipt\/\?)([0-9a-f]{64})/g)];
 const hashes = new Set([
   ...[...run.steps, ...run.warranty.trades].map(({ hash }) => hash),
   ...run.attacks.flatMap(({ answers }) => Object.values(answers).flatMap(({ hash }) => hash ?? [])),

@@ -29,7 +29,10 @@ const text = (path: string) =>
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ');
 const page = text('../web/index.html');
-const readme = text('../README.md');
+const short = text('../README.md');
+const details = text('../docs/details.md');
+/** The README is the short version. What one of the two says is in here. */
+const readme = `${short} ${details}`;
 const security = text('../SECURITY.md');
 const comparison = text('../docs/comparison.md');
 const guide = text('../docs/check-it-yourself.md');
@@ -37,7 +40,7 @@ const guide = text('../docs/check-it-yourself.md');
 suite('the census', () => {
   const { leaking, promised, largest, websites, bytesRead } = census;
   const { locked, leaking: open, selling, contracts, holders } = summary(census);
-  const { entries, day, closed, covered } = summary(census);
+  const { entries, day, closed, covered, promising, broken } = summary(census);
   const at = (atLeast: number) =>
     census.tokens.find(({ holdersAtLeast }) => holdersAtLeast === atLeast)!;
   const says = (where: string, ...claims: string[]) =>
@@ -49,6 +52,7 @@ suite('the census', () => {
   test('is told right on the page', () => {
     says(
       page,
+      `${promising} issuers on Stellar name a limit on their website. ${broken} have gone past it already`,
       `${locked} tokens on the real network have a locked issuer`,
       `${open} of them can still grow: ${selling} through an offer that stayed open, ` +
         `${contracts} through another contract`,
@@ -174,6 +178,33 @@ suite('the census', () => {
       `more already of ${broken!.length} of them, which ${issuers(broken!)} issuers have made`,
       `The other ${kept!.length}, of ${issuers(kept!)} issuers, have kept their word so far`,
     );
+    // A few people have made most of them. We say what is left without these.
+    const mass = ({ site }: { site: string }) => /odin|airdrop/i.test(site);
+    const [many, others] = [passed.filter(mass), promised.filter((one) => !mass(one))];
+    says(
+      details,
+      `${many.length} of the ${passed.length} have their page at one of ` +
+        `${new Set(many.map(({ site }) => site)).size} addresses with`,
+      `${issuers(others.filter(passes))} of ${issuers(others)} issuers have still made more`,
+    );
+    says(
+      short,
+      `**${issuers(promised)} issuers name a limit on their website, and ${issuers(passed)} have gone past it ` +
+        `already.** They made ${passed.length} such tokens, and ${broken!.length} of these are not even locked`,
+    );
+  });
+
+  test('is told the same way in the short README and in the details', () => {
+    const { length: growing } = lists.tokens.filter(({ verdict }) =>
+      ['open', 'leaking'].includes(verdict),
+    );
+    says(
+      short,
+      `on ${day}`,
+      `${locked} tokens have a locked issuer, and more can still be made of **${open}**`,
+      `${lists.tokens.length} tokens that wallets call verified, looked at on mainnet. More can be made of ${growing}`,
+      `our ${recorded.receipts.length} recorded receipts`,
+    );
   });
 });
 
@@ -278,9 +309,8 @@ suite('the run on testnet', () => {
       const tried = answers.flatMap((answer) => (name in answer ? [answer[name]!] : []));
       return `${tried.filter(({ ok }) => ok).length} of ${tried.length}`;
     };
-    assert.ok(
-      readme.includes(`| ${score('OPENED')} | **${score('BYBOOK')}** | **${score('SEALED')}** |`),
-    );
+    const row = `| ${score('OPENED')} | **${score('BYBOOK')}** | **${score('SEALED')}** |`;
+    for (const text of [short, details]) assert.ok(text.includes(row));
   });
 
   test('is on the page with the payouts before its receipts are', () => {
@@ -312,8 +342,10 @@ suite('the run on testnet', () => {
     assert.ok(guide.includes(`On ${day} its sha256 was`));
     for (const code of Object.values(run.code)) assert.ok(guide.includes(`\`${code}\``));
     for (const contract of [run.pot, run.warranty.contract]) {
-      assert.ok(readme.includes(`explorer/testnet/contract/${contract}`));
-      assert.ok(readme.includes(`\`${contract}\``));
+      for (const text of [short, details]) {
+        assert.ok(text.includes(`explorer/testnet/contract/${contract}`));
+        assert.ok(text.includes(`\`${contract}\``));
+      }
     }
   });
 

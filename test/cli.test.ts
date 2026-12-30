@@ -16,8 +16,8 @@ const dudkey = (...words: string[]) => {
 };
 
 suite('the command line', () => {
-  test('knows every command of the README', () => {
-    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+  test('knows every command that we write about', () => {
+    const readme = readFileSync(new URL('../docs/details.md', import.meta.url), 'utf8');
     const shown = new Set([...readme.matchAll(/npm run dudkey (\w+)/g)].map(([, name]) => name));
     assert.ok(shown.size > 5);
     const { status, stdout } = dudkey();

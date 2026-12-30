@@ -35,7 +35,7 @@ npm run demo     # everything on testnet, about five minutes
 - **The contracts.** They have no owner and no upgrade, and CI compares what is on testnet with this
   source, byte for byte. So any change to `contracts/*/src/lib.rs` that ends up in the code means a
   new contract at a new address. More tests are always welcome.
-- **`data/` and `evidence/`.** Only scripts write there. The counts in the README come from these two
+- **`data/` and `evidence/`.** Only scripts write there. The counts in the README and in docs/details.md come from these two
   folders, and [test/claims.test.ts](test/claims.test.ts) compares them.
 - **Keys.** They are made while the code runs. None belongs in a commit, not even one of testnet.
 

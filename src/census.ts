@@ -134,9 +134,18 @@ export function summary({
   entriesRead,
   readAt,
   pots,
-}: Pick<Census, 'tokens' | 'leaking' | 'entriesRead' | 'readAt' | 'pots'>) {
+  promised,
+}: Pick<Census, 'tokens' | 'leaking' | 'entriesRead' | 'readAt' | 'pots'> & {
+  promised: { token: string; most: string; supply: string }[];
+}) {
   const thousand = pots.enough.find(({ xlm }) => xlm === 1000)?.tokens ?? 0;
   const selling = leaking.filter(({ ways }) => ways.some(({ way }) => way === 'offer'));
+  const passed = promised.filter(({ most, supply }) =>
+    isPassed({ most: toUnits(most), supply: toUnits(supply) }),
+  );
+  /** Some have made dozens of tokens, so whoever counts promises counts them once. */
+  const issuers = (of: { token: string }[]) =>
+    thousands(new Set(of.map(({ token }) => token.split(':')[1])).size);
   return {
     /** Tokens that somebody holds and whose issuer is locked. */
     locked: thousands(tokens[0]!.locked),
@@ -158,6 +167,10 @@ export function summary({
     closed: thousands(pots.tokens),
     /** For how many percent of these a pot of 1,000 XLM is worth more than selling new ones. */
     covered: String(Math.round((thousand / pots.tokens) * 100)),
+    /** Issuers whose website says how many there will be at most. */
+    promising: issuers(promised),
+    /** Those of them that have made more already. */
+    broken: issuers(passed),
   };
 }
 

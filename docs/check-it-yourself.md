@@ -80,7 +80,7 @@ one. `npm run demo -- --save` writes [a list like this one](../evidence/testnet-
 - **A lock that a copied key cannot disturb.** One transaction turns all old keys off and a new one
   on: [src/seal.ts](../src/seal.ts).
 - What others do, and when to take that instead, is
-  [in the README](../README.md#what-was-there-before-and-when-to-take-that). How other kinds of checks answer is in
+  [here](details.md#what-was-there-before-and-when-to-take-that). How other kinds of checks answer is in
   [the comparison](comparison.md).
 
 ## 3. Who needs it?
@@ -102,7 +102,7 @@ that matters: it only uses the public `dudkey.js`.
 and press "Try it with four known ones". These are real tokens of mainnet. On 26 December 2026 three of them
 could still grow, and the page says how. Press "Look at all of them" once more, or come back tomorrow: then
 it says what has changed. `npm run dudkey watch FILE` does the same on a server
-([how](../README.md#a-whole-list)). For the 52 tokens of StellarMint it took 68 seconds.
+([how](details.md#a-whole-list)). For the 52 tokens of StellarMint it took 68 seconds.
 
 **The tokens in a wallet. Recorded, half a minute.** Open
 [the board](https://mithileshofficial06.github.io/dudkey/wallet/). A new Varial wallet starts with four lists, and calls
@@ -117,14 +117,14 @@ still be made of 48. That is little, and nobody who buys one can see which.
 [a new count every Sunday](https://github.com/mithileshofficial06/dudkey/actions/workflows/pages.yml).
 
 Nobody uses Dudkey yet, and we have not shown that a warranty sells more.
-[The README](../README.md#from-here-to-the-first-user) says how to find out, and what would show that we are
+[The details](details.md#from-here-to-the-first-user) says how to find out, and what would show that we are
 wrong.
 
 ## 4. How is it built?
 
 | Command                                  | What it tries                                                                     | Takes                  |
 | ---------------------------------------- | --------------------------------------------------------------------------------- | ---------------------- |
-| `npm ci && npm test`                     | Scanner, seal, money, receipts, and every number in the README. Needs no network  | a minute               |
+| `npm ci && npm test`                     | Scanner, seal, money, receipts, and every number that we write. Needs no network  | a minute               |
 | `npm run check`                          | Types and formatting                                                              | seconds                |
 | `cargo test --locked`                    | Both contracts                                                                    | minutes                |
 | `npm run build:web && npm run test:page` | Visitors in a real browser. With `LIVE=1` they go to testnet, three with a wallet | 6 minutes, or up to 16 |
@@ -162,4 +162,4 @@ them. Those of [the recorded run](../evidence/testnet-run.md) are open to everyb
   [The test](../test/page/wallet.test.ts) does the same with a stand-in that answers like Varial.
 - Testnet forgets everything a few times a year. The receipts of the recorded run stay in
   [evidence/receipts.json](../evidence/receipts.json), and the page says when it shows one from there.
-- [The limits](../README.md#limits) of the idea itself.
+- [The limits](details.md#limits) of the idea itself.
