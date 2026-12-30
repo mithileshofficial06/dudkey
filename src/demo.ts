@@ -11,6 +11,7 @@
  * single answer is not the expected one.
  */
 
+import './proxy.ts';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { Keypair, Operation } from '@stellar/stellar-sdk';

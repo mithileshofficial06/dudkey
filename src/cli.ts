@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** The command line. `npm run dudkey` shows what it can do. The commands are in commands/. */
 
+import './proxy.ts';
 import type { Asset } from '@stellar/stellar-sdk';
 import { claimPots, refundPots } from './commands/claim.ts';
 import { decideToken, showPots, showReceipt, showWays } from './commands/look.ts';
