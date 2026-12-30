@@ -38,13 +38,14 @@ jobs:
       - uses: actions/checkout@v7
       - name: Scout, made by CoinFabrik for Stellar contracts
         # It builds helpers of its own, out of parts that by now need a newer Rust than it
-        # brings along. The variable and the first command make it take parts that fit.
+        # brings along. The variable and the first command make it take parts that fit: left
+        # alone, it installs the newest dylint-link, and 6.8.0 no longer builds with its Rust.
         run: |
           docker run --rm --volume "$PWD:/work" --workdir /work --env SCOUT_OFFLINE=1 \
             --env CARGO_RESOLVER_INCOMPATIBLE_RUST_VERSIONS=fallback --entrypoint bash \
             coinfabrik/scout:0.3.19@sha256:cd0cf6ae9687a340b8a511449c6594a7618475a94addacfb42ed233dd566647a \
             -euc '
-              sed -i "s/.arg(\"dylint-link\")/.arg(\"--locked\")&/" \
+              sed -i "s/.arg(\"dylint-link\")/.arg(\"--locked\").arg(\"dylint-link@6.7.0\")/" \
                 /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
               cargo scout-audit --local-detectors /scout-audit/nightly \
                 --scout-source /scout-audit --output-format md-gh,json || {
