@@ -47,7 +47,12 @@ jobs:
               sed -i "s/.arg(\"dylint-link\")/.arg(\"--locked\")&/" \
                 /scout-audit/apps/cargo-scout-audit/crates/cargo-scout-audit/build.rs
               cargo scout-audit --local-detectors /scout-audit/nightly \
-                --scout-source /scout-audit --output-format md-gh,json'
+                --scout-source /scout-audit --output-format md-gh,json || {
+                  # It does not say which of its helpers did not build, or why.
+                  cd /scout-audit/apps/cargo-scout-audit/crates/scout-driver
+                  rustup run nightly-2025-09-18 cargo build --release 2>&1 | tail -60
+                  exit 1
+                }'
       - run: cat report.md >> "$GITHUB_STEP_SUMMARY"
       - name: It says what scanner.txt explains, and nothing else
         run: |
