@@ -425,6 +425,7 @@ suite('what was tried on the contracts', () => {
     const tests = (name: string) => lines(`../contracts/${name}/src/test.rs`, /^\s*#\[test\]/);
     assert.ok(security.includes(`${tests('pot')} for [the pot]`));
     assert.ok(security.includes(`${tests('warranty')} for [the warranty]`));
+    assert.ok(readme.includes(`${tests('pot') + tests('warranty')} for the contracts`));
     for (const name of ['pot', 'warranty']) {
       assert.match(
         readme,

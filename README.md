@@ -78,13 +78,14 @@ on a clean computer. The commands for your own token are [here](docs/details.md#
 
 ## What works and what does not
 
-| What                             | How it stands                                                                                          |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Looking up tokens, lists, badges | Work for mainnet and testnet                                                                           |
-| Seal, pot, claims, warranty      | Work on testnet                                                                                        |
-| Signing with a wallet            | [Done by hand](docs/details.md#signed-by-hand) with Varial, ten transactions by two wallets of our own |
-| Audit                            | None. `seal` refuses mainnet until there is one                                                        |
-| Users                            | None yet                                                                                               |
+| What                             | How it stands                                                                                                                                              |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Looking up tokens, lists, badges | Work for mainnet and testnet                                                                                                                               |
+| Seal, pot, claims, warranty      | Work on testnet                                                                                                                                            |
+| Signing with a wallet            | [Done by hand](docs/details.md#signed-by-hand) with Varial, ten transactions by two wallets of our own                                                     |
+| Tests                            | [All pass](https://github.com/mithileshofficial06/dudkey/actions/workflows/ci.yml), on every push: 390 for the code, 53 for the contracts, 34 in a browser |
+| Audit                            | None. `seal` refuses mainnet until there is one                                                                                                            |
+| Users                            | None yet                                                                                                                                                   |
 
 The pot is
 [`CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA`](https://stellar.expert/explorer/testnet/contract/CCJUZ4GRVHP22EMQUBY3ZLKQVSWCYZMUYLPIPR73LPQZPSGH46KYXXJA),
